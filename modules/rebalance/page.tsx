@@ -18,7 +18,7 @@ import { clockTime, money } from "@/lib/format";
 import { useLocalFlag } from "@/lib/hooks/use-local-flag";
 import { env } from "@/lib/env";
 import { relativeTime } from "@/lib/format-time";
-import { mockPairStats, OPENING_SOON } from "@/modules/market/constants/pairs";
+import { noPairStats } from "@/modules/market/constants/pairs";
 import { buildPlan, driftRows, rebalanceInfo, totalDrift } from "@/modules/portfolio/utils/plan";
 import { FEE_RATE } from "@/modules/swap/utils/quote";
 import { BATCH_MINUTES } from "@/modules/swap/constants/swap";
@@ -40,22 +40,12 @@ export default function RebalanceScreen() {
 
   const rows = useMemo(() => driftRows(balances, target, priceOf), [balances, target, priceOf]);
   const plan = useMemo(() => buildPlan(rows, priceOf), [rows, priceOf]);
-  const info = useMemo(() => rebalanceInfo(plan, mockPairStats), [plan]);
+  const info = useMemo(() => rebalanceInfo(plan, noPairStats), [plan]);
   const sum = rows.reduce((s, r) => s + r.target, 0);
   const sumOk = sum === 100;
   const hasTrades = plan.trades.length > 0 && sumOk;
   const connected = ready && !!address;
   const last = activities.find((a) => a.kind === "rebalance" && !a.failed);
-
-  if (!env.mock) {
-    return (
-      <Card className="mx-auto my-10 max-w-130">
-        <EmptyState icon="rebalance" title="Rebalance is waiting for the API">
-          Your holdings and prices come from the SAMA API, which is not connected to this build yet. Set NEXT_PUBLIC_MOCK=1 to explore the screen with fixtures.
-        </EmptyState>
-      </Card>
-    );
-  }
 
   const step = (symbol: string, delta: number) => setTarget({ ...target, [symbol]: Math.min(100, Math.max(0, (Number(target[symbol]) || 0) + delta)) });
 
@@ -86,7 +76,7 @@ export default function RebalanceScreen() {
           <MixPanel rows={rows} off={totalDrift(rows)} info={info} hasTrades={hasTrades} lastRebalanced={last ? relativeTime(last.ts, now) : "Never"} now={now} onEditTarget={() => setEditing(true)} />
           <div className="mt-4 grid grid-cols-2 gap-4 max-[600px]:grid-cols-1">
             <CirclesJoined pairs={info.pairs} />
-            <OpeningSoon circles={OPENING_SOON} />
+            <OpeningSoon circles={[]} />
           </div>
         </InfoColumn>
       )}
@@ -109,7 +99,7 @@ export default function RebalanceScreen() {
           </DetailRow>
           <DetailRow label="SAMA fee">{hasTrades ? `${(FEE_RATE * 100).toFixed(2)}%  ·  ${money(info.feeUsd)}` : `${(FEE_RATE * 100).toFixed(2)}%`}</DetailRow>
           <DetailRow label="Longest wait">{BATCH_MINUTES} min</DetailRow>
-          <DetailRow label="Reference price">Mock · {clockTime(now)}</DetailRow>
+          <DetailRow label="Reference price">CoinGecko · {clockTime(now)}</DetailRow>
         </Collapse>
         {job ? (
           <JobCta job={job} />

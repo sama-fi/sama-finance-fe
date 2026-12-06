@@ -7,18 +7,22 @@ import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { circlesWith } from "@/modules/circles/constants/circles";
+import { useAssets } from "@/modules/assets/components/assets-provider";
 import { usePortfolio } from "@/modules/portfolio/components/portfolio-provider";
 import { tokenLabel } from "@/modules/swap/utils/quote";
 import { StockAbout } from "../components/stock-about";
 import { StockChart } from "../components/stock-chart";
 import { StockCircles, StockStats } from "../components/stock-side";
-import { STOCK_BY_SYMBOL } from "../utils/stocks";
 import { cx } from "@/utils/cx";
 
 /** The `/markets/[symbol]` screen: price chart, about, and the Circles and stats around it. */
 export default function StockPage({ symbol }: { symbol: string }) {
   const { balanceOf } = usePortfolio();
-  const stock = STOCK_BY_SYMBOL[symbol.toUpperCase()];
+  const { bySymbol, isLoading } = useAssets();
+  const found = bySymbol[symbol.toUpperCase()];
+  const stock = found && found.kind === "stock" ? { ...found, spark: [] as number[] } : undefined;
+
+  if (isLoading) return null;
 
   if (!stock) {
     return (

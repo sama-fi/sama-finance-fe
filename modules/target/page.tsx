@@ -21,17 +21,18 @@ export default function TargetScreen() {
   const [draft, setDraft] = useState<Target>(target);
 
   const sum = TARGET_SYMBOLS.reduce((s, t) => s + (Number(draft[t]) || 0), 0);
+  const liveUnavailable = true;
   const ok = sum === 100;
   const rows = useMemo(() => driftRows(balances, draft, priceOf), [balances, draft, priceOf]);
   const plan = useMemo(() => buildPlan(rows, priceOf), [rows, priceOf]);
   const preset = TARGET_PRESETS.find((p) => TARGET_SYMBOLS.every((t) => Number(draft[t]) === p.target[t]))?.label ?? "";
   const dirty = TARGET_SYMBOLS.some((t) => draft[t] !== target[t]);
 
-  if (!env.mock) {
+  if (liveUnavailable) {
     return (
       <Card className="mx-auto my-10 max-w-130">
-        <EmptyState icon="target" title="Target is waiting for the API">
-          Your holdings come from RPC and the SAMA API, which are not connected to this build yet. Set NEXT_PUBLIC_MOCK=1 to explore the screen with fixtures.
+        <EmptyState icon="target" title="Target needs the on-chain program">
+          Targets drive rebalance orders, and the SAMA program is not deployed on this cluster yet.
         </EmptyState>
       </Card>
     );

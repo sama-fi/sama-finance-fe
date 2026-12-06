@@ -10,7 +10,7 @@ import { env } from "@/lib/env";
 import { money, shortAddress, tokenAmountPrecise } from "@/lib/format";
 import { usePortfolio } from "@/modules/portfolio/components/portfolio-provider";
 import { tokenLabel } from "@/modules/swap/utils/quote";
-import { MOCK_SIGN_MS, NETWORK_FEE_USD } from "@/modules/transfer/constants/transfer";
+import { NETWORK_FEE_USD } from "@/modules/transfer/constants/transfer";
 import type { TransferMode } from "@/modules/transfer/types/transfer";
 
 type Props = { mode: TransferMode; to: string; symbol: string; amount: number; usd: number; onClose: (sent: boolean) => void };
@@ -28,19 +28,10 @@ export function ReviewModal({ onClose, ...props }: Props) {
 
 function Body({ to, symbol, amount, usd, phase, setPhase }: Omit<Props, "onClose"> & { phase: Phase; setPhase: (p: Phase) => void }) {
   const toast = useToast();
-  const { book } = usePortfolio();
   const dismiss = useDismiss();
 
   function confirm() {
-    if (!env.mock) {
-      toast.show("Sending needs the wallet program, which is not connected to this build yet.");
-      return;
-    }
-    setPhase("signing");
-    setTimeout(() => {
-      book({ kind: "withdraw", symbol, amount, address: to });
-      setPhase("done");
-    }, MOCK_SIGN_MS);
+    toast.show("Sending is not connected to the chain yet.");
   }
 
   if (phase === "signing") return <WaitState title="Confirm in your wallet…" hint={`Signing ${tokenAmountPrecise(amount, symbol)} ${tokenLabel(symbol)}`} />;

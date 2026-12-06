@@ -1,5 +1,3 @@
-import { createRun, elapsedSeconds, isFinished, pickOutcome, settle, stateAt } from "@/modules/match/utils/engine";
-import { getSettings } from "@/modules/settings/utils/settings";
 import type { MatchRun, MatchSpec, Result, RunState } from "@/modules/match/types/match";
 
 export type MatchSnapshot = {
@@ -15,77 +13,33 @@ export type MatchSnapshot = {
 const IDLE: MatchSnapshot = { run: null, state: null, result: null, seen: false };
 
 /**
- * Owns the one order that is matching right now. It drives its own animation frame loop only while subscribers
- * exist and a round is running, and hands React a fresh snapshot per frame through `useSyncExternalStore`.
+ * Holds the one order that is matching. A round is driven by the batch the program closes and by the settle
+ * transaction, both of which come from chain events. Until the program is deployed and the indexer reports them there
+ * is nothing to hold, so the store stays idle and `start` refuses instead of simulating a match.
  */
 export class MatchStore {
-  private snap: MatchSnapshot = IDLE;
   private listeners = new Set<() => void>();
-  private raf = 0;
-  private lastRetry = false;
 
   constructor(private readonly onFinish: (result: Result, run: MatchRun) => void) {}
 
   subscribe = (cb: () => void) => {
     this.listeners.add(cb);
-    this.schedule();
-    return () => {
-      this.listeners.delete(cb);
-      if (!this.listeners.size) cancelAnimationFrame(this.raf);
-    };
+    return () => void this.listeners.delete(cb);
   };
 
-  getSnapshot = (): MatchSnapshot => this.snap;
+  getSnapshot = (): MatchSnapshot => IDLE;
   getServerSnapshot = (): MatchSnapshot => IDLE;
 
-  start(spec: MatchSpec, opts: { retry?: boolean; round?: number } = {}) {
-    this.lastRetry = !!opts.retry;
-    const run = createRun(spec, pickOutcome(opts.retry), { round: opts.round, waitMinutes: getSettings().wait, jupiter: getSettings().jup });
-    this.snap = { run, state: stateAt(run, 0), result: null, seen: false };
-    this.emit();
-    this.schedule();
+  start(_spec: MatchSpec, _opts: { retry?: boolean; round?: number } = {}): never {
+    void this.onFinish;
+    throw new Error("Matching runs on the SAMA program, which is not deployed on this cluster yet.");
   }
 
-  clear() {
-    cancelAnimationFrame(this.raf);
-    this.snap = IDLE;
-    this.emit();
-  }
+  clear() {}
 
-  markSeen() {
-    if (this.snap.result && !this.snap.seen) {
-      this.snap = { ...this.snap, seen: true };
-      this.emit();
-    }
-  }
+  markSeen() {}
 
   get retrying() {
-    return this.lastRetry;
-  }
-
-  private schedule() {
-    cancelAnimationFrame(this.raf);
-    if (!this.snap.run || this.snap.result || !this.listeners.size) return;
-    this.raf = requestAnimationFrame(this.tick);
-  }
-
-  private tick = () => {
-    const run = this.snap.run;
-    if (!run || this.snap.result) return;
-    const t = elapsedSeconds(run);
-    if (isFinished(run, t)) {
-      const result = settle(run);
-      this.snap = { run, state: stateAt(run, run.end + 1), result, seen: false };
-      this.onFinish(result, run);
-      this.emit();
-      return;
-    }
-    this.snap = { ...this.snap, state: stateAt(run, t) };
-    this.emit();
-    this.raf = requestAnimationFrame(this.tick);
-  };
-
-  private emit() {
-    this.listeners.forEach((l) => l());
+    return false;
   }
 }

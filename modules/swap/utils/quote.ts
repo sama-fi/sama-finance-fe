@@ -4,7 +4,12 @@ export const FEE_RATE = 0.001;
 const MATCH_BAND: Record<PairStats["status"], [number, number]> = { busy: [0.6, 0.8], steady: [0.4, 0.6], quiet: [0.15, 0.35], none: [0, 0.2] };
 
 /** Token label as shown to the user: stocks carry the "x" suffix, USDC does not. */
-export const tokenLabel = (symbol: string): string => (symbol === "USDC" ? "USDC" : `${symbol}x`);
+/** Labels the API supplied (`NVDAx`, `NVDAon`), keyed by symbol. Empty in mock mode, where the `x` suffix rule applies. */
+const apiLabels = new Map<string, string>();
+export const setTokenLabels = (entries: Array<[string, string]>): void => {
+  for (const [symbol, label] of entries) apiLabels.set(symbol, label);
+};
+export const tokenLabel = (symbol: string): string => apiLabels.get(symbol) ?? (symbol === "USDC" ? "USDC" : `${symbol}x`);
 
 export type QuoteContext = {
   price: (symbol: string) => number;

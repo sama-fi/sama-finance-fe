@@ -9,14 +9,11 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { useSession } from "@/components/wallet/session-context";
 import { env } from "@/lib/env";
 import { tokenAmount } from "@/lib/format";
-import { MOCK_DEPOSIT_USDC } from "@/modules/transfer/constants/transfer";
 import { QrCode } from "@/modules/transfer/components/qr-code";
-import { usePortfolio } from "@/modules/portfolio/components/portfolio-provider";
 
 /** The `/receive` screen: the wallet address as text and QR, with what can be sent to it. */
 export default function ReceivePage() {
   const { address, ready, signIn } = useSession();
-  const { book } = usePortfolio();
   const toast = useToast();
   const [copied, setCopied] = useState(false);
 
@@ -77,20 +74,6 @@ export default function ReceivePage() {
         <p>Only send assets on the Solana network to this address. Anything sent on another network is lost and cannot be recovered.</p>
       </div>
 
-      {env.mock && (
-        <div className="mt-6">
-          <p className="mb-2 text-xs text-t3">Mock mode: there is no chain behind this build, so add test funds to try the app.</p>
-          <Button
-            wide
-            onClick={() => {
-              book({ kind: "deposit", symbol: "USDC", amount: MOCK_DEPOSIT_USDC, address: "Test faucet" });
-              toast.show(`${tokenAmount(MOCK_DEPOSIT_USDC)} USDC added (test funds)`);
-            }}
-          >
-            Add {tokenAmount(MOCK_DEPOSIT_USDC)} test USDC
-          </Button>
-        </div>
-      )}
     </div>
   );
 }

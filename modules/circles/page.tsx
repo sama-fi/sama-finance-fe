@@ -5,7 +5,6 @@ import { useMemo, useState } from "react";
 import { Icon } from "@/components/icons/icon";
 import { buttonClass } from "@/components/ui/button";
 import { useToast } from "@/components/shell/toast-provider";
-import { OPENING_SOON } from "@/modules/market/constants/pairs";
 import { OpeningSoon } from "./components/opening-soon";
 import { CircleList } from "./components/circle-list";
 import { CirclesStats } from "./components/circles-stats";
@@ -44,7 +43,7 @@ export default function CirclesPage() {
       </div>
       <CirclesStats matched={matched} swaps={swaps} circles={CIRCLES.length} savedPct={0.31} />
       <div className="my-4">
-        <OpeningSoon circles={OPENING_SOON} />
+        <OpeningSoon circles={[]} />
       </div>
       <CirclesToolbar tab={tab} onTab={setTab} counts={{ all: CIRCLES.length, yours: CIRCLES.filter((c) => c.mine).length }} sort={sort} onSort={setSort} view={view} onView={setView} />
       {list.length ? <CircleList circles={list} view={view} /> : <p className="py-6 text-t3">No pairs yet.</p>}

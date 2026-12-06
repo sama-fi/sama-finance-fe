@@ -1,91 +1,53 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
-import type { MatchRun, Result } from "@/modules/match/types/match";
-import { ASSET_BY_SYMBOL, MOCK_BALANCES } from "@/modules/market/constants/assets";
-import { mockActivities } from "@/modules/portfolio/constants/mock-activities";
-import { env } from "@/lib/env";
+import { useSession } from "@/components/wallet/session-context";
+import { useAssets } from "@/modules/assets/components/assets-provider";
+import { PORTFOLIO_QUERY_KEY, useFetchWalletBalances } from "@/modules/portfolio/hooks/useFetchWalletBalances";
 import { DEFAULT_TARGET, type Activity, type Balances, type Target } from "@/modules/portfolio/types/portfolio";
 
 type PortfolioApi = {
   balances: Balances;
+  /** History needs the indexer (`GET /v1/activity`); empty until then rather than invented. */
   activities: Activity[];
   target: Target;
   setTarget: (t: Target) => void;
   balanceOf: (symbol: string) => number;
-  /** Reference price in USD. */
+  /** Reference price in USD from the API. */
   priceOf: (symbol: string) => number;
-  /** Books a finished order: moves balances and adds the history line. */
-  settle: (result: Result) => void;
-  /** Books a deposit, withdrawal or send: moves the balance and adds the history line. */
-  book: (entry: { kind: "deposit" | "withdraw"; symbol: string; amount: number; address: string }) => void;
+  /** Re-reads the wallet from the chain, for after a transaction lands. */
+  refresh: () => void;
+  isLoading: boolean;
   /** Total value of everything held, in USD. */
   totalUsd: number;
 };
 
 const PortfolioContext = createContext<PortfolioApi | null>(null);
 
-export const priceOf = (symbol: string): number => ASSET_BY_SYMBOL[symbol]?.price ?? 0;
-
-/**
- * Balances, history and target of the signed-in wallet. In mock mode these are the demo fixtures and change when an
- * order settles. Live mode will read them from RPC and the API, so it starts empty rather than invented.
- */
+/** Balances come from the wallet on chain (RPC), prices from the API. Nothing here is a fixture. */
 export function PortfolioProvider({ children }: { children: ReactNode }) {
-  const [balances, setBalances] = useState<Balances>(() => (env.mock ? { ...MOCK_BALANCES } : {}));
-  const [activities, setActivities] = useState<Activity[]>(() => (env.mock ? mockActivities(Date.now()) : []));
+  const { address } = useSession();
+  const { byMint, priceOf } = useAssets();
+  const queryClient = useQueryClient();
+  const balancesQuery = useFetchWalletBalances(address);
   const [target, setTarget] = useState<Target>(DEFAULT_TARGET);
 
-  const settle = useCallback((result: Result) => {
-    const now = Date.now();
-    if (result.kind === "swap") {
-      const failed = result.outcome === "failed";
-      if (!failed) {
-        setBalances((b) => ({
-          ...b,
-          [result.from]: Math.max(0, (b[result.from] ?? 0) - result.spent),
-          [result.to]: (b[result.to] ?? 0) + result.received,
-        }));
-      }
-      setActivities((a) => [
-        {
-          id: `a${now}`,
-          kind: "swap",
-          ts: now,
-          from: [result.from, result.spent || result.amount],
-          to: [result.to, result.received],
-          matchedPct: result.matchedPct,
-          circleId: result.circleId,
-          circleName: result.circleName,
-          savedUsd: result.savedUsd,
-          failed,
-          returned: !failed && result.returnedUnits > 0,
-        },
-        ...a,
-      ]);
-      return;
+  const balances = useMemo<Balances>(() => {
+    const out: Balances = {};
+    for (const [mint, amount] of Object.entries(balancesQuery.data ?? {})) {
+      const asset = byMint[mint];
+      if (asset) out[asset.symbol] = (out[asset.symbol] ?? 0) + amount;
     }
-    if (result.outcome !== "failed") {
-      setBalances((b) => {
-        const next = { ...b };
-        for (const [symbol, delta] of Object.entries(result.deltas)) next[symbol] = Math.max(0, (next[symbol] ?? 0) + delta);
-        return next;
-      });
-    }
-    setActivities((a) => [{ id: `a${now}`, kind: "rebalance", ts: now, trades: result.legs.length, usd: result.total, matchedPct: result.matchedPct, savedUsd: result.savedUsd, failed: result.outcome === "failed" }, ...a]);
-  }, []);
+    return out;
+  }, [balancesQuery.data, byMint]);
 
-  const book = useCallback((entry: { kind: "deposit" | "withdraw"; symbol: string; amount: number; address: string }) => {
-    const now = Date.now();
-    const sign = entry.kind === "deposit" ? 1 : -1;
-    setBalances((b) => ({ ...b, [entry.symbol]: Math.max(0, (b[entry.symbol] ?? 0) + sign * entry.amount) }));
-    setActivities((a) => [{ id: `a${now}`, ts: now, ...entry }, ...a]);
-  }, []);
+  const refresh = useCallback(() => void queryClient.invalidateQueries({ queryKey: [PORTFOLIO_QUERY_KEY.BALANCES] }), [queryClient]);
 
   const value = useMemo<PortfolioApi>(() => {
     const totalUsd = Object.entries(balances).reduce((s, [sym, amt]) => s + amt * priceOf(sym), 0);
-    return { balances, activities, target, setTarget, balanceOf: (s) => balances[s] ?? 0, priceOf, settle, book, totalUsd };
-  }, [balances, activities, target, settle, book]);
+    return { balances, activities: [], target, setTarget, balanceOf: (s) => balances[s] ?? 0, priceOf, refresh, isLoading: !!address && balancesQuery.isPending, totalUsd };
+  }, [balances, target, priceOf, refresh, address, balancesQuery.isPending]);
 
   return <PortfolioContext.Provider value={value}>{children}</PortfolioContext.Provider>;
 }
@@ -95,5 +57,3 @@ export function usePortfolio(): PortfolioApi {
   if (!ctx) throw new Error("usePortfolio must be used inside <PortfolioProvider>");
   return ctx;
 }
-
-export type { MatchRun };

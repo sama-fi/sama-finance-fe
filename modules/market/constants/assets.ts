@@ -1,7 +1,7 @@
 import type { Asset } from "@/modules/swap/types/swap";
 
 /**
- * Fixture assets from the demo. In live mode this list comes from `GET /v1/assets` and prices from CoinGecko
+ * Static asset metadata. The live list comes from `GET /v1/assets` and prices from CoinGecko
  * through the API; none of these figures are market data.
  */
 const STOCK_ROWS: Array<[symbol: string, name: string, price: number, change24h: number, volumeM: number, matchedM: number]> = [
@@ -40,4 +40,3 @@ export const ASSETS: Asset[] = [
 export const ASSET_BY_SYMBOL: Record<string, Asset> = Object.fromEntries(ASSETS.map((a) => [a.symbol, a]));
 
 /** Demo wallet balances (raw UI amounts). Live mode reads these from the wallet through RPC. */
-export const MOCK_BALANCES: Record<string, number> = { NVDA: 2.4, AAPL: 3.84, TSLA: 3.09, NFLX: 0.37, USDC: 639.46 };

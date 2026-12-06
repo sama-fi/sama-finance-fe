@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { SessionProvider } from "@/components/wallet/session-provider";
+import { QueryProvider } from "@/provider/query-provider";
 import { ThemeProvider } from "@/components/shell/theme-provider";
 import { ToastProvider } from "@/components/shell/toast-provider";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme/theme";
@@ -48,7 +49,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <ThemeProvider>
           <ToastProvider>
-            <SessionProvider>{children}</SessionProvider>
+            <QueryProvider>
+              <SessionProvider>{children}</SessionProvider>
+            </QueryProvider>
           </ToastProvider>
         </ThemeProvider>
       </body>

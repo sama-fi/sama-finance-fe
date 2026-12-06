@@ -17,8 +17,8 @@ const MatchContext = createContext<MatchStore | null>(null);
 
 /** Holds the one order that is matching, so it keeps running while the person browses other screens. */
 export function MatchProvider({ children }: { children: ReactNode }) {
-  const { settle } = usePortfolio();
-  const [store] = useState(() => new MatchStore((result) => settle(result)));
+  const { refresh } = usePortfolio();
+  const [store] = useState(() => new MatchStore(() => refresh()));
   return <MatchContext.Provider value={store}>{children}</MatchContext.Provider>;
 }
 

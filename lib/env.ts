@@ -3,8 +3,6 @@
  * the browser bundle. See .env.example for what each one means.
  */
 export const env = {
-  /** `1` serves fixture data with an unhideable "Mock data" banner (PRD FR-F1). */
-  mock: process.env.NEXT_PUBLIC_MOCK === "1",
   apiUrl: process.env.NEXT_PUBLIC_API_URL ?? "",
   rpcUrl: process.env.NEXT_PUBLIC_RPC_URL ?? "https://api.mainnet-beta.solana.com",
   cluster: (process.env.NEXT_PUBLIC_CLUSTER ?? "mainnet-beta") as "mainnet-beta" | "devnet",

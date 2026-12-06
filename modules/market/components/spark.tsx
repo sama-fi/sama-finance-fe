@@ -1,5 +1,6 @@
 /** Tiny line of the last seven days, green when up and red when down. */
 export function Spark({ data, up, className }: { data: number[]; up: boolean; className?: string }) {
+  if (data.length < 2) return null;
   const min = Math.min(...data);
   const span = Math.max(...data) - min || 1;
   const points = data.map((v, i) => `${((i / (data.length - 1)) * 100).toFixed(1)},${(26 - ((v - min) / span) * 24).toFixed(1)}`).join(" ");

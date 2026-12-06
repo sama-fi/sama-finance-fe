@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { env } from "@/lib/env";
 import { useSettings } from "@/modules/settings/utils/settings";
-import { MOCK_ALERTS, type Alert } from "../constants/alerts";
+import type { Alert } from "../types/alert";
 
 /** Whether the person cleared the list this visit. Shared by the bell menu and the Notifications page. */
 let cleared = false;
@@ -18,11 +18,11 @@ export function clearAlerts(): void {
   listeners.forEach((fn) => fn());
 }
 
-/** Alerts to show: fixtures in mock mode (live mode streams `GET /v1/notifications`), filtered by the notification settings. */
+/** Alerts to show. `GET /v1/notifications` is not served yet, so there are none (never invented ones). */
 export function useAlerts(): Alert[] {
-  const settings = useSettings();
-  const isCleared = useSyncExternalStore(subscribe, () => cleared, () => false);
-  return isCleared || !env.mock ? [] : MOCK_ALERTS.filter((a) => !a.kind || settings[a.kind]);
+  useSettings();
+  useSyncExternalStore(subscribe, () => cleared, () => false);
+  return [];
 }
 
 export const alertAge = (minutes: number): string => (minutes < 60 ? `${minutes} min` : `${Math.round(minutes / 60)} h`);

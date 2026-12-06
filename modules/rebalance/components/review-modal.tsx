@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useMatch } from "@/modules/match/components/match-provider";
-import { priceOf } from "@/modules/portfolio/components/portfolio-provider";
+import { usePortfolio } from "@/modules/portfolio/components/portfolio-provider";
 import { useToast } from "@/components/shell/toast-provider";
 import { TokenLogo } from "@/components/token/token-logo";
 import { Button } from "@/components/ui/button";
@@ -25,6 +25,7 @@ export function RebalanceReviewModal({ plan, onClose }: { plan: RebalancePlan; o
 }
 
 function Body({ plan, signing, setSigning }: { plan: RebalancePlan; signing: boolean; setSigning: (v: boolean) => void }) {
+  const { priceOf } = usePortfolio();
   const toast = useToast();
   const match = useMatch();
   const dismiss = useDismiss();

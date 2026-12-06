@@ -8,20 +8,21 @@ import { compactMoney } from "@/lib/format";
 import { usePortfolio } from "@/modules/portfolio/components/portfolio-provider";
 import { MarketToolbar } from "./components/market-toolbar";
 import { StockList } from "./components/stock-list";
-import { TrendingCarousel } from "./components/trending-carousel";
 import type { MarketTab, MarketView } from "./types/market";
-import { filterStocks, STOCKS } from "./utils/stocks";
+import { useStocks } from "./hooks/useStocks";
+import { filterStocks } from "./utils/stocks";
 
 /** The `/markets` screen: trending carousel, then every stock with filters and a layout switch. */
 export default function MarketsPage() {
   const { balanceOf, priceOf } = usePortfolio();
+  const { stocks: all, isLoading, error } = useStocks();
   const [query, setQuery] = useState("");
   const [tab, setTab] = useState<MarketTab>("traded");
   const [view, setView] = useState<MarketView>("list");
 
-  const volume = STOCKS.reduce((s, x) => s + x.volume24h, 0);
-  const matched = STOCKS.reduce((s, x) => s + x.matched24h, 0);
-  const stocks = useMemo(() => filterStocks(STOCKS, { query, tab, held: (sym) => balanceOf(sym) * priceOf(sym) }), [query, tab, balanceOf, priceOf]);
+  const volume = all.reduce((s, x) => s + x.volume24h, 0);
+  const matched = all.reduce((s, x) => s + x.matched24h, 0);
+  const stocks = useMemo(() => filterStocks(all, { query, tab, held: (sym) => balanceOf(sym) * priceOf(sym) }), [all, query, tab, balanceOf, priceOf]);
 
   return (
     <div className="mx-auto w-full max-w-300">
@@ -29,12 +30,20 @@ export default function MarketsPage() {
       <p className="mt-1 mb-6 text-sm text-t2">
         <b className="font-semibold text-t1">{compactMoney(volume)}</b> traded today · <b className="font-semibold text-match">{compactMoney(matched)}</b> matched in SAMA
       </p>
-      <section className="mb-7">
-        <h2 className="mb-3 text-lg font-semibold">Trending in SAMA</h2>
-        <TrendingCarousel />
-      </section>
       <MarketToolbar query={query} onQuery={setQuery} tab={tab} onTab={setTab} view={view} onView={setView} />
-      {stocks.length ? (
+      {isLoading ? (
+        <Card>
+          <EmptyState icon="search" title="Loading markets…">
+            Reading the asset list from the SAMA API.
+          </EmptyState>
+        </Card>
+      ) : error ? (
+        <Card>
+          <EmptyState icon="search" title="Markets are unavailable">
+            {error.message}
+          </EmptyState>
+        </Card>
+      ) : stocks.length ? (
         <StockList stocks={stocks} view={view} />
       ) : (
         <Card>

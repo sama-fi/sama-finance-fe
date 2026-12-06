@@ -47,7 +47,7 @@ export default function SwapScreen({ from, to }: { from?: string; to?: string })
     return (
       <Card className="mx-auto my-10 max-w-130">
         <EmptyState icon="swap" title="Swap is waiting for the API">
-          Prices and batch times come from the SAMA API, which is not connected to this build yet. Set NEXT_PUBLIC_MOCK=1 to explore the screen with fixtures.
+          Prices and batch times come from the SAMA API, which is not connected to this build yet.
         </EmptyState>
       </Card>
     );

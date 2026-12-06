@@ -94,7 +94,7 @@ export function MixPanel({ rows, off, info, hasTrades, lastRebalanced, now, onEd
             { label: "Typical wait", value: hasTrades ? waitText(info.waitSeconds) : "–" },
           ]}
         />
-        <div className="mt-3.5 text-[11.5px] text-t3">Mock reference prices · {clockTime(now)}</div>
+        <div className="mt-3.5 text-[11.5px] text-t3">Prices from CoinGecko · {clockTime(now)}</div>
       </Card>
     </>
   );

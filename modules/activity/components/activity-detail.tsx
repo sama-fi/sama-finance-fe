@@ -7,7 +7,6 @@ import { MatchBar } from "@/components/ui/match-bar";
 import { KeyValue } from "@/components/ui/key-value";
 import { Drawer } from "@/components/ui/drawer";
 import { money, tokenAmountPrecise } from "@/lib/format";
-import { mockSignature } from "@/modules/activity/utils/signature";
 import type { Activity } from "@/modules/portfolio/types/portfolio";
 import { tokenLabel } from "@/modules/swap/utils/quote";
 import { PRICE_GUARD_PCT } from "@/modules/swap/constants/swap";
@@ -84,7 +83,6 @@ function Body({ a }: { a: Activity }) {
 export function ActivityDetail({ activity: a, onClose }: { activity: Activity; onClose: () => void }) {
   const toast = useToast();
   const failed = (a.kind === "swap" || a.kind === "rebalance") && !!a.failed;
-  const sig = mockSignature(a.id);
   return (
     <Drawer title={TITLE[a.kind]} onClose={onClose}>
       <div className="mb-3 flex items-center justify-between">
@@ -93,22 +91,6 @@ export function ActivityDetail({ activity: a, onClose }: { activity: Activity; o
       </div>
       <div className="[&>div]:border-t [&>div]:border-bd [&>div:first-child]:border-0">
         <Body a={a} />
-        <KeyValue label="Network fee">{failed ? money(0) : money(0.0021, 4)}</KeyValue>
-        {!failed && (
-          <KeyValue label="Transaction">
-            <button
-              type="button"
-              className="inline-flex items-center gap-1.5 font-mono text-[13px] hover:text-act"
-              onClick={() => {
-                void navigator.clipboard?.writeText(sig);
-                toast.show("Signature copied");
-              }}
-            >
-              {sig}
-              <Icon name="copy" size={16} />
-            </button>
-          </KeyValue>
-        )}
       </div>
     </Drawer>
   );

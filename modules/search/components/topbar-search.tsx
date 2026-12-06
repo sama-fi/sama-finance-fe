@@ -8,12 +8,15 @@ import { cx } from "@/utils/cx";
 import { searchApp } from "../utils/search";
 
 /** Search in the top bar: stocks, Circles and pages. Arrows move, Enter opens, Escape closes. */
+import { useAssets } from "@/modules/assets/components/assets-provider";
+
 export function TopbarSearch() {
   const router = useRouter();
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
-  const hits = searchApp(q);
+  const { assets } = useAssets();
+  const hits = searchApp(q, assets.filter((a) => a.kind === "stock"));
 
   const go = (href?: string) => {
     if (!href) return;

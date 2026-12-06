@@ -30,7 +30,7 @@ export function SwapDetails({ quote, open, now }: { quote: Quote; open: boolean;
       </DetailRow>
       <DetailRow label="Longest wait">{BATCH_MINUTES} min</DetailRow>
       <DetailRow label="Reference price">
-        {env.mock ? "Mock" : "CoinGecko"} · {clockTime(now)}
+        CoinGecko · {clockTime(now)}
       </DetailRow>
     </Collapse>
   );

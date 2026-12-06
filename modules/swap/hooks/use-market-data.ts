@@ -1,12 +1,12 @@
 "use client";
 
+import { useMemo } from "react";
+import { useAssets } from "@/modules/assets/components/assets-provider";
 import { usePortfolio } from "@/modules/portfolio/components/portfolio-provider";
-import { ASSETS, ASSET_BY_SYMBOL } from "@/modules/market/constants/assets";
-import { mockPairStats, mockRecentMatches, OPENING_SOON, type OpeningCircle, type RecentMatch } from "@/modules/market/constants/pairs";
-import { env } from "@/lib/env";
+import type { OpeningCircle, RecentMatch } from "@/modules/market/constants/pairs";
 import type { Asset, PairStats } from "@/modules/swap/types/swap";
 
-/** Everything the swap screen reads from outside. One seam, so swapping fixtures for the API touches only this file. */
+/** Everything the swap screen reads from outside. One seam, so a new data source touches only this file. */
 export type MarketData = {
   assets: Asset[];
   bySymbol: Record<string, Asset>;
@@ -16,16 +16,12 @@ export type MarketData = {
   openingSoon: OpeningCircle[];
 };
 
-const MOCK: Omit<MarketData, "balance"> = {
-  assets: ASSETS,
-  bySymbol: ASSET_BY_SYMBOL,
-  pairStats: mockPairStats,
-  recentMatches: (a, b, now) => mockRecentMatches(a, b, (s) => ASSET_BY_SYMBOL[s]?.price ?? 0, now),
-  openingSoon: OPENING_SOON,
-};
+/** Matching statistics need the indexer; until it serves them every pair reports "none" and zeros, never invented activity. */
+const NO_STATS: PairStats = { status: "none", people: 0, agents: 0, matched24h: 0, swapsMatched: 0, avgSavedPct: 0, waitSeconds: 0 };
 
-/** `null` means the API is not connected yet: the screen shows an honest empty state instead of invented numbers. */
+/** `null` while the API has not answered, so the screen shows an honest loading or error state. */
 export function useMarketData(): MarketData | null {
+  const { assets, bySymbol } = useAssets();
   const { balanceOf } = usePortfolio();
-  return env.mock ? { ...MOCK, balance: balanceOf } : null;
+  return useMemo(() => (assets.length === 0 ? null : { assets, bySymbol, balance: balanceOf, pairStats: () => NO_STATS, recentMatches: () => [], openingSoon: [] }), [assets, bySymbol, balanceOf]);
 }
