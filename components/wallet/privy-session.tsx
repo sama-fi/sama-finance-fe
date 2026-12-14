@@ -89,6 +89,7 @@ function Bridge({ children }: { children: React.ReactNode }) {
       walletName: wallet?.standardWallet.name ?? null,
       signIn: () => login(),
       signOut: () => void logout(),
+      signInterest: wallet ? async (message) => (await signMessage({ message, wallet })).signature : undefined,
       signAndSend: async (transaction) => {
         if (!wallet) throw new Error("Connect your wallet first.");
         const { signature } = await signAndSendTransaction({ transaction, wallet, chain: SOLANA_CHAIN, options: { uiOptions: { showWalletUIs: false } } });
@@ -97,7 +98,7 @@ function Bridge({ children }: { children: React.ReactNode }) {
       apiStatus,
       error: null,
     }),
-    [ready, walletsReady, address, wallet, login, logout, signAndSendTransaction, apiStatus],
+    [ready, walletsReady, address, wallet, login, logout, signMessage, signAndSendTransaction, apiStatus],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

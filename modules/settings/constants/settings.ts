@@ -44,6 +44,6 @@ export const NOTIFICATION_ROWS: Array<{ key: "nSwap" | "nPartial" | "nRebal" | "
   { key: "nSwap", label: "Swap complete" },
   { key: "nPartial", label: "Partial matches" },
   { key: "nRebal", label: "Rebalance reminders" },
-  { key: "nAgent", label: "Ring matches" },
+  { key: "nAgent", label: "Ring matches", hint: "Notify me when a potential Circle partner is found." },
   { key: "nPrice", label: "Price alerts", hint: "When a stock you hold moves 5% in a day." },
 ];

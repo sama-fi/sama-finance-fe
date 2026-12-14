@@ -18,7 +18,7 @@ export default function NotificationsScreen() {
         </button>
         <h1 className="flex-1 text-[26px] font-semibold tracking-tight">Notifications</h1>
         {alerts.length > 0 && (
-          <button type="button" onClick={clearAlerts} className="h-9 rounded-full bg-s2 px-4 text-sm font-medium transition active:scale-95">
+          <button type="button" onClick={() => clearAlerts(alerts[0]!.id)} className="h-9 rounded-full bg-s2 px-4 text-sm font-medium transition active:scale-95">
             Clear all
           </button>
         )}

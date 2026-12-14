@@ -1,3 +1,4 @@
+import { CircleSearchProvider } from "@/modules/circles/components/search-provider";
 import { MatchProvider } from "@/modules/match/components/match-provider";
 import { AssetsProvider } from "@/modules/assets/components/assets-provider";
 import { PortfolioProvider } from "@/modules/portfolio/components/portfolio-provider";
@@ -9,7 +10,9 @@ export default function ProductLayout({ children }: { children: React.ReactNode 
     <AssetsProvider>
       <PortfolioProvider>
         <MatchProvider>
-          <AppShell>{children}</AppShell>
+          <CircleSearchProvider>
+            <AppShell>{children}</AppShell>
+          </CircleSearchProvider>
         </MatchProvider>
       </PortfolioProvider>
     </AssetsProvider>
