@@ -26,8 +26,22 @@ export async function requestSearch(payload: object, timeout = 8000) {
     method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify(payload), signal: AbortSignal.timeout(timeout),
   });
-  if (!res.ok) throw new Error(res.status === 410 ? "Search expired. Run the analysis again." : "Circle search unavailable. Try again.");
+  if (!res.ok) throw new Error(res.status === 410 ? "Search expired. Run the analysis again." : res.status === 403 ? "The wallet signature was not accepted." : res.status === 404 ? "Circle search is only available on Devnet." : "Circle search unavailable. Try again.");
   return res.json();
+}
+
+// React Strict Mode runs an effect, its cleanup, then the effect again on mount. Leaving at once would end a search
+// the moment it starts, so the leave waits a moment and is cancelled when the same token is watched again.
+const pendingLeave = new Map<string, ReturnType<typeof setTimeout>>();
+function scheduleLeave(token: string) {
+  pendingLeave.set(token, setTimeout(() => {
+    pendingLeave.delete(token);
+    leave(token);
+  }, 400));
+}
+function cancelLeave(token: string) {
+  clearTimeout(pendingLeave.get(token));
+  pendingLeave.delete(token);
 }
 
 function leave(token: string) {
@@ -55,7 +69,8 @@ export function CircleSearchProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!token) return;
-    return () => leave(token);
+    cancelLeave(token);
+    return () => scheduleLeave(token);
   }, [token]);
 
   useEffect(() => {

@@ -53,6 +53,14 @@ export function CircleSearch() {
   );
 }
 
+/** Says why the analysis failed when the server told us, instead of one catch-all line. */
+function analyzeError(error: unknown) {
+  const code = error instanceof Error ? error.message : "";
+  if (code === "ai_not_configured") return "AI is not set up on this server.";
+  if (code === "ai_busy") return "AI is busy right now. Try again in a minute.";
+  return "The AI answer could not be used. Run the analysis again.";
+}
+
 function SearchDraft({ owner }: { owner: string }) {
   const { signInterest } = useSession();
   const { join } = useCircleSearch();
@@ -73,7 +81,9 @@ function SearchDraft({ owner }: { owner: string }) {
   const start = useMutation({
     mutationFn: async (ticket: Ticket) => {
       if (!signInterest || Date.now() >= ticket.expires) throw new Error("Refresh the analysis first.");
-      const bytes = await signInterest(new TextEncoder().encode(invitation(ticket)));
+      const bytes = await signInterest(new TextEncoder().encode(invitation(ticket))).catch(() => {
+        throw new Error("The wallet message was not signed.");
+      });
       const signature = btoa(String.fromCharCode(...bytes));
       const response = await requestSearch({ action: "join", owner, ticket: ticket.id, signature });
       join({ ...ticket, ...response });
@@ -112,8 +122,8 @@ function SearchDraft({ owner }: { owner: string }) {
           {analyze.isPending ? "Analyzing…" : loading || history.isPending ? "Reading market data…" : result ? "Refresh analysis" : "Analyze my allocation"}
         </button>
       </div>
-      {analyze.isError && <p role="alert">AI analysis unavailable. Try again shortly.</p>}
-      {start.isError && <p role="alert">Search could not start. Refresh the analysis and confirm the wallet message.</p>}
+      {analyze.isError && <p role="alert">{analyzeError(analyze.error)}</p>}
+      {start.isError && <p role="alert">{start.error.message || "Search could not start."} Refresh the analysis and try again.</p>}
     </div>
   );
 }
