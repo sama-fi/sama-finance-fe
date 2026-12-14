@@ -443,6 +443,7 @@ export type AssetFacts = {
 };
 
 export type AdviceFacts = {
+  circleSearch?: boolean;
   review?: Review;
   portfolioUsd: number;
   holdings: Array<{
@@ -450,6 +451,7 @@ export type AdviceFacts = {
     valueUsd: number;
     nowPct: number;
     targetPct: number;
+    estimatedGainPct?: number | null;
   }>;
   outside: Untracked[];
   band: {

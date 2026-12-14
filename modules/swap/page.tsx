@@ -1,12 +1,14 @@
 "use client";
 
+import { useCircleSearch } from "@/modules/circles/components/search-provider";
+import { useRoundWindow } from "@/modules/order/hooks/useRoundWindow";
 import { useMemo, useState } from "react";
 import { InfoColumn, OrderPane, TradeGrid } from "@/modules/trade/components/trade-layout";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
-import { editableAmount } from "@/lib/format";
+import { editableAmount, money } from "@/lib/format";
 import { useLocalFlag } from "@/lib/hooks/use-local-flag";
 import { slippagePct, useSettings } from "@/modules/settings/utils/settings";
 import { buildQuote } from "@/modules/swap/utils/quote";
@@ -28,11 +30,14 @@ type Draft = { from: string; to: string; amount: string; mode: SwapMode };
 const INITIAL: Draft = { from: "NVDAX", to: "TSLAX", amount: "0.50", mode: "in" };
 
 /** The `/swap` screen: pair info on the left, the order pane on the right. Owns the form state. */
-export default function SwapScreen({ from, to }: { from?: string; to?: string }) {
+export default function SwapScreen({ from, to, circleReview }: { from?: string; to?: string; circleReview?: boolean }) {
+  const { search } = useCircleSearch();
   const data = useMarketData();
+  const round = useRoundWindow().data;
   // `from` and `to` preselect the pair when a screen links here, such as the stock page.
   const [draft, setDraft] = useState<Draft>(() => ({
     ...INITIAL,
+    amount: circleReview ? "" : INITIAL.amount,
     from: from && from !== to ? from : INITIAL.from,
     to: to && to !== from ? to : INITIAL.to,
   }));
@@ -96,6 +101,23 @@ export default function SwapScreen({ from, to }: { from?: string; to?: string })
         </InfoColumn>
       )}
       <OrderPane>
+        {circleReview && (
+          <div className="mb-3 rounded-2xl border border-cardbd p-3 text-sm">
+            {search?.match && draft.from === search.from && draft.to === search.to && fromAsset.price > 0 ? (
+              <>
+                <b>Potential Circle match · {money(search.match.usd)}</b>
+                {round && <p className="mt-1">{round.paused ? "Trading paused" : round.open && round.closes_in_s >= 14
+                  ? `Round #${round.batch_no} · ${round.closes_in_s}s left` : "Waiting for the next round"}</p>}
+                <p className="text-xs text-t2">Both sides need to submit in the same round. Review the current price before signing.</p>
+                <button className="mt-2 font-semibold underline" onClick={() => {
+                  const amount = Math.min(data.balance(draft.from), search.match!.usd / fromAsset.price);
+                  const scale = 10 ** fromAsset.decimals;
+                  setDraft({ ...draft, mode: "in", amount: String(Math.floor(amount * scale) / scale) });
+                }}>Use suggested amount</button>
+              </>
+            ) : "No active match for this pair. Check Circles before trading."}
+          </div>
+        )}
         <SwapForm
           assets={data.assets}
           quote={quote}

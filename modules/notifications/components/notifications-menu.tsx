@@ -34,7 +34,7 @@ export function NotificationsMenu() {
         <div className="flex items-center justify-between px-2.5 pt-1.5 pb-2">
           <b className="text-[15px]">Notifications</b>
           {alerts.length > 0 && (
-            <button type="button" onClick={clearAlerts} className="text-[13px] font-medium text-t2 hover:text-t1">
+            <button type="button" onClick={() => clearAlerts(alerts[0]!.id)} className="text-[13px] font-medium text-t2 hover:text-t1">
               Clear all
             </button>
           )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { CircleSearch } from "./components/circle-search";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { ShowMore } from "@/modules/explorer/components/show-more";
@@ -52,6 +53,7 @@ export default function CirclesPage() {
           </Link>
         </div>
       </div>
+      <CircleSearch />
       <CirclesStats matched={matched} swaps={swaps} circles={CIRCLES.length} loading={isPending} />
       <div className="my-4">
         <OpeningSoon circles={opening} loading={opening.loading} />

@@ -1,3 +1,6 @@
+import { book } from "../../../../modules/circles/utils/interest-book.ts";
+import type { Ticket } from "@/modules/circles/utils/interest";
+import { env } from "../../../../lib/env.ts";
 import type {
   AdviceFacts,
   AssetFacts,
@@ -29,6 +32,7 @@ export type AdviceReply = {
   caution: string | null;
   target: Record<string, number> | null;
   model: string;
+  ticket?: Ticket;
 };
 
 const COMMON = `You are the advice voice inside SAMA, a Solana app that rebalances tokenized stocks and USDC by matching people's trades against each other.
@@ -51,6 +55,9 @@ The saved allocation is fixed. Never suggest a different target. Return target n
 Review "quarterly" is due regardless of the band. "drift" means the limit was exceeded. For "hold" or empty orders, use wait.
 Explain which overweight asset funds which underweight asset using only the given orders. Describe technical and fundamental evidence by symbol when available. Price movement alone does not establish profit.
 Return only JSON {"verdict":"rebalance_now|wait|add_cash","headline":"short summary","reasons":["..."],"caution":null,"target":null}.`;
+
+const CIRCLE_SYSTEM = FIXED_SYSTEM + `
+For Circle discovery, also return "orderIndex", the zero-based index of ONE existing order to prioritize if verdict is rebalance_now, otherwise null. Choose using allocation drift, estimated unrealized gain or loss from indexed purchases when present, momentum, company figures and liquidity. Explain the selected pair in the headline. Missing gain is unknown. Never claim a partner exists. Distinguish distance from target from excess beyond the limit.`;
 
 const SYMBOL = /^[A-Za-z0-9.]{1,12}$/;
 const num = (v: unknown, max = 1e13): number | null =>
@@ -88,6 +95,7 @@ function parseFacts(body: unknown): AdviceFacts | null {
       return s && SYMBOL.test(s) ? s : bad();
     };
     return {
+      circleSearch: b.circleSearch === true,
       review: b.review === "quarterly" || b.review === "hold" || b.review === "drift" ? b.review : undefined,
       portfolioUsd: need(num(b.portfolioUsd)),
       holdings: holdings.map((h) => {
@@ -96,6 +104,7 @@ function parseFacts(body: unknown): AdviceFacts | null {
           symbol: sym(o.symbol),
           valueUsd: need(num(o.valueUsd)),
           nowPct: need(num(o.nowPct, 100)),
+          estimatedGainPct: numOrNull(o.estimatedGainPct),
           targetPct: need(num(o.targetPct, 100)),
         };
       }),
@@ -246,6 +255,7 @@ export async function POST(request: Request) {
   const facts = parseFacts(body);
   if (!facts) return fail(400, "bad_facts");
 
+  const discovery = facts.circleSearch && facts.review && env.cluster === "devnet";
   let res: Response;
   try {
     res = await fetch(`${base}/chat/completions`, {
@@ -258,7 +268,7 @@ export async function POST(request: Request) {
         model,
         max_tokens: 1200,
         messages: [
-          { role: "system", content: facts.review ? FIXED_SYSTEM : SYSTEM },
+          { role: "system", content: discovery ? CIRCLE_SYSTEM : facts.review ? FIXED_SYSTEM : SYSTEM },
           { role: "user", content: `Facts (JSON):\n${JSON.stringify(facts)}` },
         ],
       }),
@@ -278,7 +288,7 @@ export async function POST(request: Request) {
   } | null;
   const content = data?.choices?.[0]?.message?.content;
   if (typeof content !== "string") return fail(502, "empty");
-  const parsed = extractJson(content) as Partial<AdviceReply> | null;
+  const parsed = extractJson(content) as (Partial<AdviceReply> & { orderIndex?: number }) | null;
   if (
     !parsed ||
     !parsed.verdict ||
@@ -316,5 +326,16 @@ export async function POST(request: Request) {
     target,
     model: data?.model ?? model,
   };
+  if (discovery && reply.verdict === "rebalance_now") {
+    const index = facts.orders.length === 1 ? 0 : parsed.orderIndex;
+    if (index == null || !Number.isInteger(index)) return fail(502, "bad_output");
+    const order = facts.orders[index];
+    if (!order) return fail(502, "bad_output");
+    const sell = facts.holdings.find((h) => h.symbol === order.from);
+    const buy = facts.holdings.find((h) => h.symbol === order.to);
+    if (sell && buy && sell.nowPct > sell.targetPct && buy.nowPct < buy.targetPct && sell.valueUsd >= order.usd) {
+      reply.ticket = book.issue(order, Date.now());
+    }
+  }
   return Response.json(reply);
 }
