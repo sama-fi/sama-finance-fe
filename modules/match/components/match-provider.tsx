@@ -1,5 +1,6 @@
 "use client";
 
+import { recordFullRebalance } from "@/modules/rebalance/hooks/useRebalanceReview";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useState, useSyncExternalStore, type ReactNode } from "react";
 import { MatchStore, type MatchSnapshot } from "@/modules/match/utils/store";
@@ -19,7 +20,12 @@ const MatchContext = createContext<MatchStore | null>(null);
 /** Holds the one order that is matching, so it keeps running while the person browses other screens. */
 export function MatchProvider({ children }: { children: ReactNode }) {
   const { refresh } = usePortfolio();
-  const [store] = useState(() => new MatchStore(() => refresh()));
+  const [store] = useState(() => new MatchStore((result, { spec }) => {
+    if (spec.kind === "rebalance" && spec.fullPlanOwner && result.outcome === "full") {
+      recordFullRebalance(spec.fullPlanOwner);
+    }
+    refresh();
+  }));
   return <MatchContext.Provider value={store}>{children}</MatchContext.Provider>;
 }
 

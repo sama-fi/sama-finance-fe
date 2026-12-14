@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { sizeTrades, bandStatus, minValueAfter } from "./rebalance-engine.ts";
+import { reviewTrigger, nextQuarter, sizeTrades, bandStatus, minValueAfter } from "./rebalance-engine.ts";
 
 const mk = (held, target) => {
   const total = Object.values(held).reduce((a, b) => a + b, 0) || 1;
@@ -60,3 +60,26 @@ const sum = (a) => a.reduce((s, x) => s + x, 0);
 }
 assert.equal(minValueAfter(1000, [{ from: "A", to: "B", usd: 100 }]), 999);
 console.log("engine ok");
+
+// Fixed 40/60 model. A price rise from 400 to 600 changes total value to 1200.
+{
+  const target = { NVDAX: 40, USDC: 60 };
+  const rows = mk({ NVDAX: 600, USDC: 600 }, target);
+  assert.equal(bandStatus(rows, 5, 0).breached, true);
+  assert.deepEqual(sizeTrades(rows).orders, [{ from: "NVDAX", to: "USDC", usd: 120 }]);
+  assert.equal(bandStatus(mk({ NVDAX: 450, USDC: 550 }, target), 5, 0).breached, false);
+  assert.equal(bandStatus(mk({ NVDAX: 451, USDC: 549 }, target), 5, 0).breached, true);
+  assert.deepEqual(sizeTrades(mk({ NVDAX: 300, USDC: 700 }, target)).orders,
+    [{ from: "USDC", to: "NVDAX", usd: 100 }]);
+  assert.deepEqual(sizeTrades(mk({ NVDAX: 480, USDC: 720 }, target)).orders, []);
+}
+{
+  const start = Date.UTC(2026, 11, 14);
+  const due = Date.UTC(2027, 0, 1);
+  assert.equal(nextQuarter(start), due);
+  assert.equal(reviewTrigger(false, start, 0, due - 1), "hold");
+  assert.equal(reviewTrigger(false, start, 0, due), "quarterly");
+  assert.equal(reviewTrigger(false, start, due, due + 1), "hold");
+  assert.equal(reviewTrigger(true, start, due, due + 1), "drift");
+  assert.equal(reviewTrigger(false, 0, 0, due), "hold");
+}

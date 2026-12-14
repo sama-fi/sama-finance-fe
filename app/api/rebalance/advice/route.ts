@@ -31,7 +31,7 @@ export type AdviceReply = {
   model: string;
 };
 
-const SYSTEM = `You are the advice voice inside SAMA, a Solana app that rebalances tokenized stocks and USDC by matching people's trades against each other.
+const COMMON = `You are the advice voice inside SAMA, a Solana app that rebalances tokenized stocks and USDC by matching people's trades against each other.
 You are given facts the app computed from the user's wallet: weights against target, a tolerance band, the orders a rebalance would make, a technical read of each stock's price history (trend, RSI, momentum, volatility, drawdown, share of portfolio risk), the company's reported figures from its annual report (P/E on last year's EPS, revenue growth, net margin), and the token's 24h volume.
 Write a short recommendation about the STRUCTURE of the portfolio: drift from target, the band, concentration, risk, correlation, liquidity, and whether trading now is worth it. Weigh the technical and fundamental facts as context for timing and sizing, not as a promise.
 Rules:
@@ -40,10 +40,17 @@ Rules:
 - The band is the research default (rebalance only when an asset leaves its band); inside the band, waiting is a valid answer. A backtest found rebalancing adds little return and mainly cuts trades, so do not oversell it.
 - If a field is null, the data is not available; do not guess it.
 - Plain English, no hype, no emojis. Each reason is one sentence. At most 3 reasons.
-target: a suggested new target for the whole portfolio, covering EXACTLY the symbols listed in holdings (USDC included), as whole percents that add up to 100. Suggest one when the facts show a clear reason (concentration, a dominant share of risk, high correlation, too little or too much cash); otherwise null. Do not move any symbol more than 15 points from its current targetPct, and say in the reasons why each big move is made.
+`;
+const SYSTEM = COMMON + `target: a suggested new target for the whole portfolio, covering EXACTLY the symbols listed in holdings (USDC included), as whole percents that add up to 100. Suggest one when the facts show a clear reason (concentration, a dominant share of risk, high correlation, too little or too much cash); otherwise null. Do not move any symbol more than 15 points from its current targetPct, and say in the reasons why each big move is made.
 Reply with ONLY a JSON object, no markdown, in this shape:
 {"verdict":"rebalance_now|wait|adjust_target|add_cash","headline":"<=90 characters","reasons":["..."],"caution":"one sentence or null","target":{"SYMBOL":percent} or null}
 verdict: rebalance_now = the band is breached and the orders look sensible; wait = inside the band or the signals argue for patience; adjust_target = the target itself looks concentrated, risky or leaves assets outside it; add_cash = buys had to be reduced for lack of USDC.`;
+
+const FIXED_SYSTEM = COMMON + `
+The saved allocation is fixed. Never suggest a different target. Return target null.
+Review "quarterly" is due regardless of the band. "drift" means the limit was exceeded. For "hold" or empty orders, use wait.
+Explain which overweight asset funds which underweight asset using only the given orders. Describe technical and fundamental evidence by symbol when available. Price movement alone does not establish profit.
+Return only JSON {"verdict":"rebalance_now|wait|add_cash","headline":"short summary","reasons":["..."],"caution":null,"target":null}.`;
 
 const SYMBOL = /^[A-Za-z0-9.]{1,12}$/;
 const num = (v: unknown, max = 1e13): number | null =>
@@ -81,6 +88,7 @@ function parseFacts(body: unknown): AdviceFacts | null {
       return s && SYMBOL.test(s) ? s : bad();
     };
     return {
+      review: b.review === "quarterly" || b.review === "hold" || b.review === "drift" ? b.review : undefined,
       portfolioUsd: need(num(b.portfolioUsd)),
       holdings: holdings.map((h) => {
         const o = h as Record<string, unknown>;
@@ -250,7 +258,7 @@ export async function POST(request: Request) {
         model,
         max_tokens: 1200,
         messages: [
-          { role: "system", content: SYSTEM },
+          { role: "system", content: facts.review ? FIXED_SYSTEM : SYSTEM },
           { role: "user", content: `Facts (JSON):\n${JSON.stringify(facts)}` },
         ],
       }),
@@ -280,6 +288,9 @@ export async function POST(request: Request) {
   )
     return fail(502, "bad_output");
 
+  if (facts.review && (parsed.verdict === "adjust_target" || parsed.target != null ||
+    (parsed.verdict === "rebalance_now" && (facts.review === "hold" || !facts.orders.length))))
+    return fail(502, "bad_output");
   const target = validTarget(parsed.target, facts);
   const allowed = [
     ...allowedNumbers(facts),
