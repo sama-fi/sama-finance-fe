@@ -26,6 +26,12 @@ export function editableAmount(n: number): string {
   return String(+n.toFixed(digits));
 }
 
+/** The whole balance as an editable string, never rounded up (rounding up would put Max above what the wallet holds). */
+export function maxAmount(n: number): string {
+  if (!Number.isFinite(n) || n <= 0) return "";
+  return n.toFixed(12).replace(/\.?0+$/, "");
+}
+
 /** Rate or amount with just enough digits to be useful: 2 for large numbers, up to 6 for small ones. "–" when unusable. */
 export function compactAmount(n: number): string {
   if (!Number.isFinite(n) || n <= 0) return "–";

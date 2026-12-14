@@ -8,7 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
-import { editableAmount, money } from "@/lib/format";
+import { editableAmount, maxAmount, money } from "@/lib/format";
 import { useLocalFlag } from "@/lib/hooks/use-local-flag";
 import { slippagePct, useSettings } from "@/modules/settings/utils/settings";
 import { buildQuote } from "@/modules/swap/utils/quote";
@@ -27,7 +27,7 @@ import { TopPicks } from "@/modules/swap/components/top-picks";
 import { PaneTabs } from "@/modules/trade/components/pane-tabs";
 
 type Draft = { from: string; to: string; amount: string; mode: SwapMode };
-const INITIAL: Draft = { from: "NVDAX", to: "TSLAX", amount: "0.50", mode: "in" };
+const INITIAL: Draft = { from: "NVDAX", to: "TSLAX", amount: "", mode: "in" };
 
 /** The `/swap` screen: pair info on the left, the order pane on the right. Owns the form state. */
 export default function SwapScreen({ from, to, circleReview }: { from?: string; to?: string; circleReview?: boolean }) {
@@ -37,7 +37,7 @@ export default function SwapScreen({ from, to, circleReview }: { from?: string; 
   // `from` and `to` preselect the pair when a screen links here, such as the stock page.
   const [draft, setDraft] = useState<Draft>(() => ({
     ...INITIAL,
-    amount: circleReview ? "" : INITIAL.amount,
+    amount: INITIAL.amount,
     from: from && from !== to ? from : INITIAL.from,
     to: to && to !== from ? to : INITIAL.to,
   }));
@@ -129,7 +129,7 @@ export default function SwapScreen({ from, to, circleReview }: { from?: string; 
           liveColumnHidden={liveHidden}
           onToggleLiveColumn={() => setLiveHidden(!liveHidden)}
           onEdit={(mode, amount) => setDraft((d) => ({ ...d, mode, amount }))}
-          onMax={() => setDraft((d) => ({ ...d, mode: "in", amount: editableAmount(data.balance(d.from)) }))}
+          onMax={() => setDraft((d) => ({ ...d, mode: "in", amount: maxAmount(data.balance(d.from)) }))}
           onFlip={() => setDraft((d) => ({ from: d.to, to: d.from, amount: d.mode === "in" ? editableAmount(quote.receive) : editableAmount(quote.sell), mode: "in" }))}
           onPickToken={(side, symbol) =>
             setDraft((d) => {

@@ -8,7 +8,7 @@ import { Button, buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useSession } from "@/components/wallet/session-context";
-import { editableAmount, money, shortAddress, tokenAmountPrecise } from "@/lib/format";
+import { maxAmount, money, shortAddress, tokenAmountPrecise } from "@/lib/format";
 import { useAssets } from "@/modules/assets/components/assets-provider";
 import { usePortfolio } from "@/modules/portfolio/components/portfolio-provider";
 import { sanitizeAmount } from "@/modules/swap/components/amount-box";
@@ -122,7 +122,7 @@ export function TransferForm({ mode = "send" }: { mode?: TransferMode }) {
           className={cx("w-full bg-transparent text-center text-[44px] leading-[1.1] font-semibold tracking-[-.02em] tabular-nums outline-none placeholder:text-t3/55", value > balance ? "text-neg" : "text-t1")}
         />
         <div className="mt-1 text-sm text-t2">≈ {money(usd)}</div>
-        <button type="button" onClick={() => setAmount(editableAmount(symbol === "SOL" ? Math.max(0, balance - SOL_RESERVE) : balance))} className="mt-3 rounded-full bg-s2 px-4 py-1.5 text-sm font-medium transition active:scale-95">
+        <button type="button" onClick={() => setAmount(maxAmount(symbol === "SOL" ? Math.max(0, balance - SOL_RESERVE) : balance))} className="mt-3 rounded-full bg-s2 px-4 py-1.5 text-sm font-medium transition active:scale-95">
           Max
         </button>
       </div>

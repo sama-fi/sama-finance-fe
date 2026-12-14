@@ -77,12 +77,12 @@ export function Sidebar({ collapsed, onToggleCollapsed }: { collapsed: boolean; 
         ))}
       </nav>
       <div className="mt-auto flex flex-col gap-0.5">
-        <a className={itemClass} href="https://docs.sama.finance" target="_blank" rel="noreferrer">
+        <a className={itemClass} href="https://docs.samafi.xyz" target="_blank" rel="noreferrer">
           <Icon name="docs" />
           <span className="desk:group-data-[collapsed]/app:hidden">Docs</span>
           <Tip>Docs</Tip>
         </a>
-        <a className={itemClass} href="https://docs.sama.finance/help" target="_blank" rel="noreferrer">
+        <a className={itemClass} href="https://docs.samafi.xyz/help" target="_blank" rel="noreferrer">
           <Icon name="help" />
           <span className="desk:group-data-[collapsed]/app:hidden">Get help</span>
           <Tip>Get help</Tip>

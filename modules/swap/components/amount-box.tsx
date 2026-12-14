@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Icon } from "@/components/icons/icon";
 import { TokenLogo } from "@/components/token/token-logo";
-import { nf } from "@/lib/format";
+import { tokenAmountPrecise } from "@/lib/format";
 import { tokenLabel } from "@/modules/swap/utils/quote";
 import { cx } from "@/utils/cx";
 
@@ -38,7 +38,7 @@ export function AmountBox({ title, symbol, balance, value, onChange, onPickToken
       <div className="flex justify-between gap-2.5 text-sm text-t2">
         <span>{title}</span>
         <span className="flex gap-2">
-          <span>Balance {nf(balance, 2)}</span>
+          <span>Balance {tokenAmountPrecise(balance, symbol)}</span>
           {onMax && (
             <button type="button" className="font-medium text-t1 hover:text-act" onClick={onMax}>
               Max

@@ -6,7 +6,7 @@ import { Cta, Note, type CtaTone } from "@/modules/trade/components/cta";
 import { PaneTabs } from "@/modules/trade/components/pane-tabs";
 import { DetailsToggle } from "@/components/ui/detail-row";
 import { useSession } from "@/components/wallet/session-context";
-import { compactAmount, money, nf } from "@/lib/format";
+import { compactAmount, money, nf, tokenAmountPrecise } from "@/lib/format";
 import { tokenLabel } from "@/modules/swap/utils/quote";
 import type { Asset, Quote, SwapMode } from "@/modules/swap/types/swap";
 import { AmountBox, FlipButton } from "@/modules/swap/components/amount-box";
@@ -104,7 +104,7 @@ export function SwapForm({ assets, quote, balance, sellText, receiveText, detail
     `One signature submits the order for matching. If it fills, you receive at least ${compactAmount(quote.minReceive)} ${tokenLabel(to)}.`
   ) : overBalance ? (
     <>
-      You have {nf(balance(from), 2)} {tokenLabel(from)}.{" "}
+      You have {tokenAmountPrecise(balance(from), from)} {tokenLabel(from)}.{" "}
       <button type="button" onClick={onMax}>
         Use max
       </button>
