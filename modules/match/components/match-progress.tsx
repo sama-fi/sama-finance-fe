@@ -15,11 +15,10 @@ function amountText(run: MatchRun, value: number): string {
   return run.spec.kind === "swap" ? tokenAmount(value) : money(value);
 }
 
-/** Counter, countdown, matched/Jupiter bar and the one-line status of a running round. */
+/** Counter, countdown, matched bar and the one-line status of a running round. */
 export function MatchProgress({ run, state }: { run: MatchRun; state: RunState }) {
   const swap = run.spec.kind === "swap";
   const pm = state.total ? Math.round((state.matched / state.total) * 100) : 0;
-  const pj = state.total ? Math.round((state.jupiter / state.total) * 100) : 0;
   const ended = state.phase === "settle" || state.phase === "done" || state.phase === "failed";
   const left = mmss(Math.floor(state.secondsLeft));
 
@@ -44,18 +43,12 @@ export function MatchProgress({ run, state }: { run: MatchRun; state: RunState }
             <span>{ended && run.outcome === "full" ? "Done" : left}</span>
           </div>
         </div>
-        <MatchBar className="mt-3.5 h-2" matched={pm} jupiter={pj} />
+        <MatchBar className="mt-3.5 h-2" matched={pm} />
         <div className="mt-2.5 flex flex-wrap gap-4 text-sm text-t2">
           <span className="flex items-center gap-2">
             <i className="size-2 rounded-full bg-match" />
             {pm}% matched with people
           </span>
-          {pj > 0 && (
-            <span className="flex items-center gap-2">
-              <i className="size-2 rounded-full bg-jup" />
-              {pj}% on Jupiter
-            </span>
-          )}
         </div>
       </div>
 

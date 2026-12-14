@@ -16,6 +16,7 @@ import { tokenLabel } from "@/modules/swap/utils/quote";
 import { usePhone } from "@/lib/hooks/use-phone";
 import { cx } from "@/utils/cx";
 import { SwapRemainder } from "@/modules/route/components/swap-remainder";
+import { JupiterGapRow } from "@/modules/swap/components/jupiter-gap-row";
 
 type Props = { run: MatchRun; result: SwapResult | RebalanceResult; onRetry: () => void; /** Called when the person leaves the result, so the progress button elsewhere can reset. */ onLeave: () => void; totalAfter: number };
 
@@ -51,6 +52,7 @@ export function MatchResult({ run, result, onRetry, onLeave, totalAfter }: Props
 
       {swap ? <SwapSummary run={run} result={result} /> : <RebalanceSummary run={run} result={result} totalAfter={totalAfter} />}
       {rows}
+      {result.kind === "rebalance" && (result.outcome === "partial" || result.outcome === "none") && <RebalanceLeftovers result={result} />}
       {swap && result.kind === "swap" && (result.outcome === "partial" || result.outcome === "none") && result.returnedUnits > 0 && <SwapRemainder from={result.from} to={result.to} units={result.returnedUnits} />}
 
       <div className="mt-5 flex flex-wrap justify-center gap-2 phone:mt-6 phone:w-full phone:flex-col phone:[&>*]:w-full">
@@ -79,6 +81,26 @@ export function MatchResult({ run, result, onRetry, onLeave, totalAfter }: Props
   );
 }
 
+/** The part of each rebalance order that nobody matched, as swaps the person can sign: a stock sells into USDC, a purchase buys with USDC. */
+function RebalanceLeftovers({ result }: { result: RebalanceResult }) {
+  const left = result.legs
+    .map((leg) => ({ leg, rest: 1 - Math.min(1, Math.max(0, leg.share)) }))
+    .filter(({ leg, rest }) => rest > 0.001 && leg.symbol !== "USDC" && (leg.side === "sell" ? leg.units * rest : leg.usd * rest) > 0);
+  const shown = left.slice(0, 4);
+  return (
+    <>
+      {shown.map(({ leg, rest }) => (
+        <SwapRemainder key={leg.symbol} from={leg.side === "sell" ? leg.symbol : "USDC"} to={leg.side === "sell" ? "USDC" : leg.symbol} units={leg.side === "sell" ? leg.units * rest : leg.usd * rest} />
+      ))}
+      {left.length > shown.length && (
+        <p className="mt-3 text-[13px] text-t2">
+          {left.length - shown.length} more orders were not matched. Swap them one by one from the <Link className="font-semibold text-act hover:underline" href="/swap">Swap page</Link>.
+        </p>
+      )}
+    </>
+  );
+}
+
 function SwapSummary({ run, result }: { run: MatchRun; result: SwapResult }) {
   if (result.outcome === "failed")
     return (
@@ -97,8 +119,8 @@ function SwapSummary({ run, result }: { run: MatchRun; result: SwapResult }) {
         {result.outcome === "full"
           ? `All of it matched in Circle ${where}.`
           : result.outcome === "partial"
-            ? `${Math.round(result.matchedPct)}% matched in Circle ${where}. ${run.jupiter ? "The rest filled on Jupiter." : `${tokenAmount(result.returnedUnits)} ${tokenLabel(result.from)} went back to your wallet.`}`
-            : `No one matched in ${run.waitMinutes} minutes. ${run.jupiter ? "All of it filled on Jupiter." : `Your ${tokenAmount(result.amount)} ${tokenLabel(result.from)} went back to your wallet.`}`}
+            ? `${Math.round(result.matchedPct)}% matched in Circle ${where}. ${tokenAmount(result.returnedUnits)} ${tokenLabel(result.from)} was not traded and stays in your wallet.`
+            : `No one matched in ${run.waitMinutes} minutes. Your ${tokenAmount(result.amount)} ${tokenLabel(result.from)} was not traded and stays in your wallet.`}
       </p>
     </>
   );
@@ -110,7 +132,6 @@ function SwapDetail({ run, result }: { run: MatchRun; result: SwapResult }) {
   if (result.outcome === "failed") return null;
   // The list of people is open on desktop and folded on phones until tapped.
   const open = toggled ?? !phone;
-  const jupiter = run.jupiter;
   return (
     <Card className="mt-5 w-full text-left">
       <KeyValue label="Matched in SAMA">
@@ -118,17 +139,15 @@ function SwapDetail({ run, result }: { run: MatchRun; result: SwapResult }) {
           {tokenAmount(result.matchedUnits)} {tokenLabel(result.from)} ({Math.round(result.matchedPct)}%)
         </span>
       </KeyValue>
-      <MatchBar className="my-1" matched={result.matchedPct} jupiter={(result.jupiterUnits / result.amount) * 100} />
-      <KeyValue label={jupiter ? "Filled on Jupiter" : "Returned to wallet"}>
-        {tokenAmount(jupiter ? result.jupiterUnits : result.returnedUnits)} {tokenLabel(result.from)}
+      <MatchBar className="my-1" matched={result.matchedPct} />
+      <KeyValue label="Not traded, stays in your wallet">
+        {tokenAmount(result.returnedUnits)} {tokenLabel(result.from)}
       </KeyValue>
       {run.outcome !== "none" && <KeyValue label="Matched in">Round #{run.round.toLocaleString("en-US")}, at the reference price</KeyValue>}
       <KeyValue label="Minimum you set">
         {tokenAmountPrecise(result.minReceive, result.to)} {tokenLabel(result.to)}
       </KeyValue>
-      <KeyValue label="Saved vs Jupiter alone">
-        <span className="text-pos">{money(result.savedUsd)}</span>
-      </KeyValue>
+      <JupiterGapRow from={result.from} to={result.to} units={result.amount} />
       {result.fills.length > 0 && (
         <>
           <button type="button" aria-expanded={open} onClick={() => setToggled(!open)} className="mt-3.5 mb-1 flex w-full items-center justify-between text-left">
@@ -167,7 +186,7 @@ function RebalanceSummary({ run, result, totalAfter }: { run: MatchRun; result: 
       <p className="mt-1 text-[13px] text-t2">Portfolio value after</p>
       <div className="text-[clamp(32px,6vw,44px)] leading-[1.1] font-bold tracking-tight tabular-nums">{money(totalAfter)}</div>
       <p className="mt-2 text-t2">
-        {result.outcome === "none" ? `No one matched in ${run.waitMinutes} minutes. ${run.jupiter ? "All trades filled on Jupiter." : "Your funds were returned."}` : `${Math.round(result.matchedPct)}% matched in Circles${result.outcome === "partial" && run.jupiter ? ", the rest on Jupiter" : ""}.`}
+        {result.outcome === "none" ? `No one matched in ${run.waitMinutes} minutes. Nothing was traded and your funds stay in your wallet.` : `${Math.round(result.matchedPct)}% matched in Circles${result.outcome === "partial" ? ", the rest was not traded" : ""}.`}
         {result.outcome === "full" && ` The estimated minimum was ${money(result.minAfter)}.`}
       </p>
     </>
@@ -183,7 +202,7 @@ function RebalanceDetail({ run, result }: { run: MatchRun; result: RebalanceResu
           <TokenLogo symbol={leg.symbol} size={28} />
           <span className="flex-1">
             <b className="font-semibold">
-              {leg.side === "sell" ? "Sold" : "Bought"} {tokenAmount(leg.units * leg.share + (run.jupiter ? leg.units * (1 - leg.share) : 0))} {tokenLabel(leg.symbol)}
+              {leg.side === "sell" ? "Sold" : "Bought"} {tokenAmount(leg.units * leg.share)} {tokenLabel(leg.symbol)}
             </b>
             <small className="block text-t3">
               {Math.round(leg.share * 100)}% matched in {leg.circleName}
@@ -193,9 +212,6 @@ function RebalanceDetail({ run, result }: { run: MatchRun; result: RebalanceResu
         </div>
       ))}
       {run.outcome !== "none" && <KeyValue label="Matched in">Round #{run.round.toLocaleString("en-US")}, at the reference price</KeyValue>}
-      <KeyValue label="Saved vs Jupiter alone">
-        <span className="text-pos">{money(result.savedUsd)}</span>
-      </KeyValue>
     </Card>
   );
 }

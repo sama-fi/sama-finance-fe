@@ -61,7 +61,7 @@ export class MatchStore {
       ? [{ side: "sell", symbol: spec.from, units: spec.amount, usd: spec.amount * (spec.priceTo * spec.rate), circleName: spec.circleName, circleId: spec.circleId, share: 1, landings: [], orders: 1, foundAt: 0 }]
       : spec.trades.map((t) => ({ ...t, share: 1, landings: [], orders: 1, foundAt: 0 }));
     const run: MatchRun = {
-      id: this.placed[0]!.order, spec, outcome: "full", legs, round: this.placed[0]!.round, waitMinutes: Math.max(1, Math.ceil((closesAt - now) / 60000)), jupiter: false,
+      id: this.placed[0]!.order, spec, outcome: "full", legs, round: this.placed[0]!.round, waitMinutes: Math.max(1, Math.ceil((closesAt - now) / 60000)),
       startedAt: now, matchEnd: (closesAt - now) / 1000, settleFor: 10, failAt: 1e9, end: (closesAt - now) / 1000 + 10, move: 0,
     };
     this.emit({ run, state: this.stateAt(run, now), result: null, seen: false });
@@ -118,7 +118,7 @@ export class MatchStore {
     const phase: Phase = any ? "settle" : now < closesAt ? "find" : "match";
     const total = run.spec.kind === "swap" ? run.spec.amount : run.spec.total;
     const matched = this.matchedAmount(run);
-    return { t, phase, matched, jupiter: 0, total, secondsLeft: Math.max(0, (closesAt - now) / 1000), legs: run.legs.map((l) => ({ matched: this.legMatched(l), jupiter: 0 })) };
+    return { t, phase, matched, total, secondsLeft: Math.max(0, (closesAt - now) / 1000), legs: run.legs.map((l) => ({ matched: this.legMatched(l) })) };
   }
 
   private legMatched(l: Leg): number {
@@ -155,14 +155,14 @@ export class MatchStore {
     if (run.spec.kind === "swap") {
       const f = fills[0]?.f;
       result = {
-        kind: "swap", outcome, from: run.spec.from, to: run.spec.to, amount: run.spec.amount, matchedUnits: f?.give_ui ?? 0, jupiterUnits: 0, returnedUnits: f ? 0 : run.spec.amount, received: f?.receive_ui ?? 0,
-        savedUsd: 0, matchedPct: f ? 100 : 0, minReceive: run.spec.minReceive, spent: f?.give_ui ?? 0, fills: landings, circleName: run.spec.circleName, circleId: f?.circle ?? run.spec.circleId,
+        kind: "swap", outcome, from: run.spec.from, to: run.spec.to, amount: run.spec.amount, matchedUnits: f?.give_ui ?? 0, returnedUnits: f ? 0 : run.spec.amount, received: f?.receive_ui ?? 0,
+        matchedPct: f ? 100 : 0, minReceive: run.spec.minReceive, spent: f?.give_ui ?? 0, fills: landings, circleName: run.spec.circleName, circleId: f?.circle ?? run.spec.circleId,
         headline: f ? `Swapped ${run.spec.from} for ${run.spec.to}` : "Swap ended without a confirmed fill",
       };
     } else {
       const usd = fills.reduce((s, x) => s + x.f.usd, 0);
       result = {
-        kind: "rebalance", outcome, matchedUsd: usd, jupiterUsd: 0, total: run.spec.total, savedUsd: 0, matchedPct: run.spec.total ? Math.min(100, (usd / run.spec.total) * 100) : 0, minAfter: run.spec.minAfter,
+        kind: "rebalance", outcome, matchedUsd: usd, total: run.spec.total, matchedPct: run.spec.total ? Math.min(100, (usd / run.spec.total) * 100) : 0, minAfter: run.spec.minAfter,
         legs: run.legs.map((l) => ({ ...l, share: l.units ? this.legMatched(l) / l.units : 0 })), deltas: {},
         headline: all ? `Rebalanced with ${fills.length} trade${fills.length > 1 ? "s" : ""}` : fills.length ? "Part of the rebalance settled" : "Rebalance ended without a confirmed fill",
       };

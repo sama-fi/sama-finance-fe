@@ -30,7 +30,7 @@ export function JobPill() {
     [done, run],
   );
   const failed = result?.outcome === "failed";
-  const pct = done ? (failed ? 0 : 100) : state && state.total ? ((state.matched + state.jupiter) / state.total) * 100 : 0;
+  const pct = done ? (failed ? 0 : 100) : state && state.total ? (state.matched / state.total) * 100 : 0;
   const text = done ? (failed ? "Stopped" : `${run?.spec.kind === "swap" ? "Swap" : "Rebalance"} done`) : state?.phase === "find" ? "Sealed…" : state && state.matched > 0 ? `${Math.round((state.matched / state.total) * 100)}% matched` : "Matching…";
 
   return (

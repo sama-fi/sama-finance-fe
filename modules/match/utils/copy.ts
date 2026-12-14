@@ -13,8 +13,8 @@ export function statusText(run: MatchRun, phase: Phase): string {
   }
   if (phase === "settle") {
     if (run.outcome === "full") return "Fully matched. Settling on Solana";
-    if (run.outcome === "none") return run.jupiter ? `No one matched in ${run.waitMinutes} minutes. Filling on Jupiter` : `No one matched in ${run.waitMinutes} minutes. Returning your funds`;
-    return run.jupiter ? "Filling the rest on Jupiter" : "Returning the unmatched part";
+    if (run.outcome === "none") return `No one matched in ${run.waitMinutes} minutes. Nothing was traded, and your funds stay in your wallet`;
+    return "Nothing was traded for the unmatched part";
   }
   if (phase === "failed") return "No fill confirmed for this order";
   return "Done";
@@ -27,7 +27,7 @@ export function jobLabel(run: MatchRun, state: RunState, done: { matchedPct: num
   if (done) return done.failed ? `${noun} ended without a fill` : `${noun} done · ${Math.round(done.matchedPct)}% matched`;
   if (state.phase === "find") return "Sealed until the round closes…";
   if (state.phase === "failed") return "No fill confirmed";
-  if (state.phase === "settle") return run.outcome === "full" ? "Settling on Solana…" : run.jupiter ? "Sending the rest via Jupiter…" : "Returning the unmatched part…";
+  if (state.phase === "settle") return run.outcome === "full" ? "Settling on Solana…" : "Leaving the unmatched part in your wallet…";
   const pct = state.total ? Math.round((state.matched / state.total) * 100) : 0;
   return pct === 0 ? (run.outcome === "none" ? "Waiting for orders…" : "Matching…") : `Matching · ${pct}% matched`;
 }
