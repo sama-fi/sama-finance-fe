@@ -1,4 +1,4 @@
-import { CASH, bandStatus, sizeTrades, type Row } from "../../portfolio/utils/rebalance-engine.ts";
+import { CASH, bandStatus, partialTargets, sizeTrades, type Row } from "../../portfolio/utils/rebalance-engine.ts";
 
 /**
  * Daily backtest of a rebalancing policy. It calls the same `bandStatus` and `sizeTrades` the app uses, so what is
@@ -9,6 +9,8 @@ export type Policy =
   | { kind: "hold" }
   | { kind: "calendar"; everyDays: number }
   | { kind: "band"; absPts: number; rel: number }
+  /** Band trigger, but only the assets outside their band move, and only `share` of the way to target. */
+  | { kind: "band-partial"; absPts: number; rel: number; share: number; onlyBreached: boolean }
   /** Band, but a buy of an asset in a downtrend is held back (strategic rebalancing). `skip(sym, t)` says whether to hold a buy back. */
   | { kind: "band-defer"; absPts: number; rel: number; skip: (symbol: string, day: number) => boolean };
 
@@ -44,7 +46,7 @@ export function simulate({ prices, target, policy, costBps, days, from = 0, init
       return { symbol, value: held[i]!, current, target: target[symbol]!, diff: target[symbol]! - current };
     });
     if (policy.kind === "calendar") act = (t - from) > 0 && (t - from) % policy.everyDays === 0;
-    else if (policy.kind === "band" || policy.kind === "band-defer") act = bandStatus(rows, policy.absPts, policy.rel).breached;
+    else if (policy.kind === "band" || policy.kind === "band-defer" || policy.kind === "band-partial") act = bandStatus(rows, policy.absPts, policy.rel).breached;
 
     if (act) {
       let plan = rows;
@@ -55,6 +57,7 @@ export function simulate({ prices, target, policy, costBps, days, from = 0, init
         // The freed money stays in cash: put the leftover share on USDC.
         plan = plan.map((r) => (r.symbol === CASH ? { ...r, target: r.target + (100 - sum), diff: r.target + (100 - sum) - r.current } : r));
       }
+      if (policy.kind === "band-partial") plan = partialTargets(rows, { share: policy.share, onlyBreached: policy.onlyBreached, absPts: policy.absPts, rel: policy.rel });
       const z = sizeTrades(plan);
       if (z.orders.length) {
         rebalances++;

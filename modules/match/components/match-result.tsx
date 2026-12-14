@@ -15,6 +15,7 @@ import { money, tokenAmount, tokenAmountPrecise } from "@/lib/format";
 import { tokenLabel } from "@/modules/swap/utils/quote";
 import { usePhone } from "@/lib/hooks/use-phone";
 import { cx } from "@/utils/cx";
+import { SwapRemainder } from "@/modules/route/components/swap-remainder";
 
 type Props = { run: MatchRun; result: SwapResult | RebalanceResult; onRetry: () => void; /** Called when the person leaves the result, so the progress button elsewhere can reset. */ onLeave: () => void; totalAfter: number };
 
@@ -50,6 +51,7 @@ export function MatchResult({ run, result, onRetry, onLeave, totalAfter }: Props
 
       {swap ? <SwapSummary run={run} result={result} /> : <RebalanceSummary run={run} result={result} totalAfter={totalAfter} />}
       {rows}
+      {swap && result.kind === "swap" && (result.outcome === "partial" || result.outcome === "none") && result.returnedUnits > 0 && <SwapRemainder from={result.from} to={result.to} units={result.returnedUnits} />}
 
       <div className="mt-5 flex flex-wrap justify-center gap-2 phone:mt-6 phone:w-full phone:flex-col phone:[&>*]:w-full">
         {failed ? (

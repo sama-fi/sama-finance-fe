@@ -103,7 +103,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
         <Block label="While matching" help="Show in the button keeps you on the page while the button fills as orders match. Open details shows each match as it lands. You can always open details from the button.">
           <Segmented full label="While matching" value={s.track} onChange={(v) => setSetting("track", v)} options={TRACK_OPTIONS} />
         </Block>
-        <ToggleRow k="jup" label="Fill the rest on Jupiter" hint="If part of your order is not matched in time, it fills on Jupiter at the market price." />
+        <ToggleRow k="jup" label="Offer to swap the rest" hint="If part of your order is not matched in time, the result page offers a swap for it. You sign it yourself." />
         <Row label="Price guard" hint="Every fill stays within 1.0% of the CoinGecko price.">
           <span className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--pos)_14%,transparent)] pr-3 pl-2 text-[13px] font-semibold whitespace-nowrap text-pos">
             <Icon name="shield" size={16} />

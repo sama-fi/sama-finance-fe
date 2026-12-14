@@ -9,8 +9,8 @@ export const PROGRAM_CHECKS: Array<[string, string]> = [
   ["Price", "Every fill within 1.0% of the reference price"],
   ["Your minimum", "You never get less than you set"],
   ["All or nothing", "The round settles at once, or not at all"],
-  ["Leftovers", "Fill on Jupiter after your max wait"],
-  ["Saving", "Measured against the Jupiter quote at close"],
+  ["Leftovers", "Unmatched orders expire and trade nothing"],
+  ["Saving", "Measured against a real Jupiter quote, see the Gap Monitor"],
 ];
 
 export const OPEN_QUESTIONS: Array<[string, string]> = [

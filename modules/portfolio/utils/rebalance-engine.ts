@@ -56,6 +56,34 @@ export function bandStatus(rows: Row[], absPts: number = ABS_BAND_PTS, rel: numb
   return { breached: !!worst && worst.ratio > 1 + 1e-12, worst };
 }
 
+export type PartialOptions = {
+  /** Share of the distance back to target that is closed for each asset that is moved: 1 is all the way, 0.5 halfway. */
+  share: number;
+  /** When true only assets outside their band are moved; the rest stay where they are. */
+  onlyBreached: boolean;
+  absPts?: number;
+  rel?: number;
+  cash?: string;
+};
+
+/**
+ * Turns the real mix into the mix the plan should aim for. The default plan moves every asset to its target; this
+ * variant moves only the assets that broke their band, and only part of the way. Fewer and smaller orders mean
+ * less turnover, and with a sealed batch that is less to match. USDC absorbs whatever the moved assets free or need.
+ */
+export function partialTargets(rows: Row[], opts: PartialOptions): Row[] {
+  const { share, onlyBreached, absPts = ABS_BAND_PTS, rel = REL_BAND, cash = CASH } = opts;
+  const moved = rows.map((r) => {
+    if (r.symbol === cash) return r;
+    const out = Math.abs(r.current - r.target) > bandFor(r.target, absPts, rel);
+    if (onlyBreached && !out) return { ...r, target: r.current, diff: 0 };
+    const target = r.current + (r.target - r.current) * share;
+    return { ...r, target, diff: target - r.current };
+  });
+  const sum = moved.filter((r) => r.symbol !== cash).reduce((s, r) => s + r.target, 0);
+  return moved.map((r) => (r.symbol === cash ? { ...r, target: 100 - sum, diff: 100 - sum - r.current } : r));
+}
+
 export type Move = { side: "sell" | "buy"; symbol: string; usd: number };
 
 /** One sealed order: sell `usd` worth of `from` for `to`. */

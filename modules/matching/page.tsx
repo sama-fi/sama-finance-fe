@@ -26,7 +26,7 @@ export default function MatchingPage() {
     <div className="mx-auto flex w-full max-w-250 flex-col gap-5">
       <div>
         <h1 className="text-[26px] font-semibold tracking-tight">How matching works</h1>
-        <p className="mt-1 text-sm text-t2">Rotate stocks with one signature, at a fair price. Jupiter is the safety net.</p>
+        <p className="mt-1 text-sm text-t2">Rotate stocks with one signature, at a fair price. Nothing trades unless it is matched.</p>
       </div>
       <StepGrid />
       <div className="grid grid-cols-4 gap-4 max-[900px]:grid-cols-2">
