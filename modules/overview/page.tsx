@@ -12,6 +12,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { AssetTable, type AssetLine } from "@/modules/overview/components/asset-table";
 import { QuickActions } from "@/modules/overview/components/quick-actions";
 import { RecentActivity } from "@/modules/overview/components/recent-activity";
+import { TradingVolume } from "@/modules/overview/components/trading-volume";
 import { FaucetButton } from "@/modules/faucet/components/faucet-button";
 import { ValueHero } from "@/modules/overview/components/value-hero";
 
@@ -71,6 +72,7 @@ export default function OverviewScreen() {
         <AssetTable lines={lines} total={totalUsd} />
       )}
       <div className="narrow:mt-6">
+        {connected && <TradingVolume address={address} />}
         <RecentActivity activities={activities} now={now} pending={!ready} />
       </div>
     </div>
