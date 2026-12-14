@@ -17,6 +17,7 @@ import { useToast } from "@/components/shell/toast-provider";
 import { Spinner } from "@/components/ui/spinner";
 import { signingStore, useSigning } from "@/modules/match/utils/signing";
 import { useAssets } from "@/modules/assets/components/assets-provider";
+import { requestSearch, useCircleSearch } from "@/modules/circles/components/search-provider";
 import { useMatch } from "@/modules/match/components/match-provider";
 import { submitOrder } from "@/modules/swap/utils/submit-order";
 
@@ -46,6 +47,7 @@ export function SwapForm({ assets, quote, balance, sellText, receiveText, detail
   const { ready, address, signIn, signAndSend } = useSession();
   const toast = useToast();
   const match = useMatch();
+  const { search } = useCircleSearch();
   const { bySymbol } = useAssets();
   const job = useJob("swap");
   const [picker, setPicker] = useState<Side | null>(null);
@@ -63,6 +65,11 @@ export function SwapForm({ assets, quote, balance, sellText, receiveText, detail
     signingStore.set({ kind: "swap", status: "Confirm in your wallet…" });
     try {
       const placed = await submitOrder(quote, { address, signAndSend, bySymbol, onStatus: (text) => signingStore.set({ kind: "swap", status: text }) });
+      if (search?.match && placed.from === search.from && placed.to === search.to && !placed.matcherPending) {
+        await requestSearch({
+          action: "submitted", token: search.token, matchId: search.match.id, closesAt: placed.closesAtSec * 1000,
+        }, 1500).catch(() => undefined);
+      }
       match.start(
         {
           kind: "swap",

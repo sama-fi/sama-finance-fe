@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { env } from "@/lib/env";
 import { useMemo, useState } from "react";
 import { useOpeningSoon } from "@/modules/circles/hooks/useOpeningSoon";
 import { OpeningSoon } from "@/modules/circles/components/opening-soon";
@@ -155,6 +157,9 @@ export default function RebalanceScreen() {
         </Collapse>
         {connected && !blocked && hasTrades && !editing && (
           <OrderReview key={address} input={advisorInput} priceOf={priceOf} disabled={!!job || matching || signing || otherSigning} onSign={sign} />
+        )}
+        {due && !editing && !job && env.cluster === "devnet" && (
+          <Link href="/circles#circle-search" className="mb-3 block text-center text-sm font-semibold underline">Find a Circle partner with AI</Link>
         )}
         {job ? (
           <JobCta job={job} />

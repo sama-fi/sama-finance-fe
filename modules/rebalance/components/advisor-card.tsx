@@ -17,6 +17,7 @@ import {
 import { cx } from "@/utils/cx";
 
 type AiReply = {
+  ticket?: import("@/modules/circles/utils/interest").Ticket;
   verdict: "rebalance_now" | "wait" | "adjust_target" | "add_cash";
   headline: string;
   reasons: string[];
@@ -40,7 +41,7 @@ const NOTE: Record<string, string> = {
   ai_busy: "The AI is busy right now. Try again shortly.",
 };
 
-async function askAi(facts: AdviceFacts): Promise<AiReply> {
+export async function askAi(facts: AdviceFacts): Promise<AiReply> {
   const res = await fetch("/api/rebalance/advice", {
     method: "POST",
     headers: { "content-type": "application/json" },
