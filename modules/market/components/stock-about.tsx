@@ -27,7 +27,7 @@ export function StockAbout({ stock, circles }: { stock: Stock; circles: Circle[]
                 </Link>
               </span>
             ))}
-            . People going opposite ways are matched at the reference price, and the rest fills on Jupiter.
+            . People going opposite ways are matched at the reference price, and an unmatched order expires without trading.
           </>
         ) : (
           "It has no Circle on SAMA yet, so swaps fill on Jupiter at the market price."

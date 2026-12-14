@@ -1,0 +1,593 @@
+{
+ "fetched_at": 1797241234649,
+ "method": "Jupiter mainnet quote for the real mint pair vs CoinGecko reference price (api.samafi.xyz/v1/prices); cost_bps = 1 - jupiter_out / reference_out, in basis points, negative means Jupiter beat the reference.",
+ "source": {
+  "quotes": "Jupiter lite-api /swap/v1/quote",
+  "reference": "CoinGecko via SAMA prices"
+ },
+ "sizes_usd": [
+  1000,
+  10000
+ ],
+ "measured": 72,
+ "attempted": 72,
+ "median_cost_bps": 45,
+ "rows": [
+  {
+   "from": "USDC",
+   "to": "NVDAX",
+   "usd": 1000,
+   "cost_bps": 19.2,
+   "price_impact_pct": 0.0004047012061460177,
+   "route": "GoonFi V2"
+  },
+  {
+   "from": "USDC",
+   "to": "NVDAX",
+   "usd": 10000,
+   "cost_bps": 30.6,
+   "price_impact_pct": 0.00163044340480054,
+   "route": "GoonFi V2 > BisonFi > Raydium CLMM > Raydium CLMM"
+  },
+  {
+   "from": "USDC",
+   "to": "TSLAX",
+   "usd": 1000,
+   "cost_bps": -4.3,
+   "price_impact_pct": 0.00033672633923923867,
+   "route": "GoonFi V2"
+  },
+  {
+   "from": "USDC",
+   "to": "TSLAX",
+   "usd": 10000,
+   "cost_bps": 6.7,
+   "price_impact_pct": 0.0014318268737510851,
+   "route": "GoonFi V2 > Denali > Meteora DLMM > Raydium CLMM"
+  },
+  {
+   "from": "USDC",
+   "to": "AAPLX",
+   "usd": 1000,
+   "cost_bps": 25.3,
+   "price_impact_pct": 0.0023877994698056036,
+   "route": "Raydium CLMM"
+  },
+  {
+   "from": "USDC",
+   "to": "AAPLX",
+   "usd": 10000,
+   "cost_bps": 55.9,
+   "price_impact_pct": 0.005450736584225312,
+   "route": "Raydium CLMM > Raydium CLMM > Whirlpool"
+  },
+  {
+   "from": "USDC",
+   "to": "MSFTX",
+   "usd": 1000,
+   "cost_bps": 79.6,
+   "price_impact_pct": 0.0026820333145142474,
+   "route": "Raydium CLMM"
+  },
+  {
+   "from": "USDC",
+   "to": "MSFTX",
+   "usd": 10000,
+   "cost_bps": 107.3,
+   "price_impact_pct": 0.005470493982321233,
+   "route": "Raydium CLMM > Raydium CLMM > BisonFi > Raydium CLMM"
+  },
+  {
+   "from": "USDC",
+   "to": "GOOGLX",
+   "usd": 1000,
+   "cost_bps": 26.5,
+   "price_impact_pct": 0,
+   "route": "Whirlpool"
+  },
+  {
+   "from": "USDC",
+   "to": "GOOGLX",
+   "usd": 10000,
+   "cost_bps": 41.5,
+   "price_impact_pct": 0.0010539498711506453,
+   "route": "Whirlpool > Raydium CLMM > Whirlpool"
+  },
+  {
+   "from": "USDC",
+   "to": "AMZNX",
+   "usd": 1000,
+   "cost_bps": 1.6,
+   "price_impact_pct": 0.004215564085910833,
+   "route": "Denali > Whirlpool"
+  },
+  {
+   "from": "USDC",
+   "to": "AMZNX",
+   "usd": 10000,
+   "cost_bps": 19.1,
+   "price_impact_pct": 0.005955633641841187,
+   "route": "Denali > Whirlpool > Whirlpool > Raydium CLMM"
+  },
+  {
+   "from": "USDC",
+   "to": "METAX",
+   "usd": 1000,
+   "cost_bps": 43.7,
+   "price_impact_pct": 0.004790124081588215,
+   "route": "Whirlpool > Whirlpool"
+  },
+  {
+   "from": "USDC",
+   "to": "METAX",
+   "usd": 10000,
+   "cost_bps": 62,
+   "price_impact_pct": 0.006622186522651044,
+   "route": "Raydium CLMM > Whirlpool > Whirlpool"
+  },
+  {
+   "from": "USDC",
+   "to": "COINX",
+   "usd": 1000,
+   "cost_bps": 35.1,
+   "price_impact_pct": 0,
+   "route": "BisonFi > Whirlpool"
+  },
+  {
+   "from": "USDC",
+   "to": "COINX",
+   "usd": 10000,
+   "cost_bps": 128.7,
+   "price_impact_pct": 0.007770769913128244,
+   "route": "Raydium CLMM > BisonFi > Whirlpool > Raydium CLMM"
+  },
+  {
+   "from": "NVDAX",
+   "to": "TSLAX",
+   "usd": 1000,
+   "cost_bps": -23.6,
+   "price_impact_pct": 0.00014377450662238507,
+   "route": "GoonFi V2 > Meteora DLMM > BisonFi > GoonFi V2"
+  },
+  {
+   "from": "NVDAX",
+   "to": "TSLAX",
+   "usd": 10000,
+   "cost_bps": -17.8,
+   "price_impact_pct": 0.0007220626172634987,
+   "route": "Meteora DLMM > BisonFi > GoonFi V2 > GoonFi V2"
+  },
+  {
+   "from": "NVDAX",
+   "to": "AAPLX",
+   "usd": 1000,
+   "cost_bps": 4.4,
+   "price_impact_pct": 0.0010762553924195738,
+   "route": "GoonFi V2 > Raydium CLMM > Whirlpool > Whirlpool"
+  },
+  {
+   "from": "NVDAX",
+   "to": "AAPLX",
+   "usd": 10000,
+   "cost_bps": 43.1,
+   "price_impact_pct": 0.0040159378899320645,
+   "route": "GoonFi V2 > Raydium CLMM > Raydium CLMM > Whirlpool"
+  },
+  {
+   "from": "NVDAX",
+   "to": "MSFTX",
+   "usd": 1000,
+   "cost_bps": 60.1,
+   "price_impact_pct": 0.002159741319605496,
+   "route": "GoonFi V2 > Raydium CLMM > Raydium CLMM > Whirlpool"
+  },
+  {
+   "from": "NVDAX",
+   "to": "MSFTX",
+   "usd": 10000,
+   "cost_bps": 96.1,
+   "price_impact_pct": 0.0057690395874022485,
+   "route": "GoonFi V2 > Raydium CLMM > Raydium CLMM > Whirlpool"
+  },
+  {
+   "from": "NVDAX",
+   "to": "GOOGLX",
+   "usd": 1000,
+   "cost_bps": 9.6,
+   "price_impact_pct": 0,
+   "route": "Meteora DLMM > BisonFi > GoonFi V2 > Whirlpool"
+  },
+  {
+   "from": "NVDAX",
+   "to": "GOOGLX",
+   "usd": 10000,
+   "cost_bps": 30,
+   "price_impact_pct": 0.0011012351607506971,
+   "route": "GoonFi V2 > Whirlpool > Raydium CLMM"
+  },
+  {
+   "from": "NVDAX",
+   "to": "AMZNX",
+   "usd": 1000,
+   "cost_bps": -14.4,
+   "price_impact_pct": 0.004053918215832808,
+   "route": "GoonFi V2 > Denali > Whirlpool"
+  },
+  {
+   "from": "NVDAX",
+   "to": "AMZNX",
+   "usd": 10000,
+   "cost_bps": 13.8,
+   "price_impact_pct": 0.006857144334776104,
+   "route": "GoonFi V2 > Denali > Whirlpool > Raydium CLMM"
+  },
+  {
+   "from": "NVDAX",
+   "to": "METAX",
+   "usd": 1000,
+   "cost_bps": 20.9,
+   "price_impact_pct": 0.003947167937368948,
+   "route": "GoonFi V2 > Raydium CLMM > Whirlpool"
+  },
+  {
+   "from": "NVDAX",
+   "to": "METAX",
+   "usd": 10000,
+   "cost_bps": 49.6,
+   "price_impact_pct": 0.006813255204618457,
+   "route": "GoonFi V2 > Raydium CLMM > Whirlpool > Whirlpool"
+  },
+  {
+   "from": "NVDAX",
+   "to": "COINX",
+   "usd": 1000,
+   "cost_bps": 22.2,
+   "price_impact_pct": 0,
+   "route": "GoonFi V2 > BisonFi > Whirlpool > Raydium CLMM"
+  },
+  {
+   "from": "NVDAX",
+   "to": "COINX",
+   "usd": 10000,
+   "cost_bps": 132.8,
+   "price_impact_pct": 0.009606597190846191,
+   "route": "GoonFi V2 > BisonFi > Whirlpool > Raydium CLMM"
+  },
+  {
+   "from": "TSLAX",
+   "to": "AAPLX",
+   "usd": 1000,
+   "cost_bps": 37,
+   "price_impact_pct": 0.0016703690805267423,
+   "route": "GoonFi V2 > Raydium CLMM"
+  },
+  {
+   "from": "TSLAX",
+   "to": "AAPLX",
+   "usd": 10000,
+   "cost_bps": 69.2,
+   "price_impact_pct": 0.0048988459008962185,
+   "route": "GoonFi V2 > Raydium CLMM > Raydium CLMM > Whirlpool"
+  },
+  {
+   "from": "TSLAX",
+   "to": "MSFTX",
+   "usd": 1000,
+   "cost_bps": 87.5,
+   "price_impact_pct": 0.002416963256308159,
+   "route": "GoonFi V2 > Raydium CLMM"
+  },
+  {
+   "from": "TSLAX",
+   "to": "MSFTX",
+   "usd": 10000,
+   "cost_bps": 121.3,
+   "price_impact_pct": 0.005821171917455772,
+   "route": "GoonFi V2 > Raydium CLMM > Raydium CLMM > Raydium CLMM"
+  },
+  {
+   "from": "TSLAX",
+   "to": "GOOGLX",
+   "usd": 1000,
+   "cost_bps": 35.9,
+   "price_impact_pct": 0,
+   "route": "GoonFi V2 > Whirlpool"
+  },
+  {
+   "from": "TSLAX",
+   "to": "GOOGLX",
+   "usd": 10000,
+   "cost_bps": 54.5,
+   "price_impact_pct": 0.0010556133669171863,
+   "route": "GoonFi V2 > Whirlpool > Raydium CLMM > Whirlpool"
+  },
+  {
+   "from": "TSLAX",
+   "to": "AMZNX",
+   "usd": 1000,
+   "cost_bps": 12,
+   "price_impact_pct": 0.004195042443669523,
+   "route": "GoonFi V2 > Denali > Whirlpool"
+  },
+  {
+   "from": "TSLAX",
+   "to": "AMZNX",
+   "usd": 10000,
+   "cost_bps": 38.9,
+   "price_impact_pct": 0.006879618807144297,
+   "route": "GoonFi V2 > Denali > Whirlpool > Raydium CLMM"
+  },
+  {
+   "from": "TSLAX",
+   "to": "METAX",
+   "usd": 1000,
+   "cost_bps": 53.4,
+   "price_impact_pct": 0.007857863894897076,
+   "route": "GoonFi V2 > Whirlpool > Whirlpool"
+  },
+  {
+   "from": "TSLAX",
+   "to": "METAX",
+   "usd": 10000,
+   "cost_bps": 74.9,
+   "price_impact_pct": 0.009999273716918614,
+   "route": "GoonFi V2 > Raydium CLMM > Whirlpool > Whirlpool"
+  },
+  {
+   "from": "TSLAX",
+   "to": "COINX",
+   "usd": 1000,
+   "cost_bps": 49.6,
+   "price_impact_pct": 0,
+   "route": "GoonFi V2 > BisonFi > Whirlpool"
+  },
+  {
+   "from": "TSLAX",
+   "to": "COINX",
+   "usd": 10000,
+   "cost_bps": 156.9,
+   "price_impact_pct": 0.00955139736776869,
+   "route": "GoonFi V2 > BisonFi > Whirlpool > Raydium CLMM"
+  },
+  {
+   "from": "AAPLX",
+   "to": "MSFTX",
+   "usd": 1000,
+   "cost_bps": 79.9,
+   "price_impact_pct": 0.003607596531945403,
+   "route": "Raydium CLMM > Whirlpool > Raydium CLMM > Raydium CLMM"
+  },
+  {
+   "from": "AAPLX",
+   "to": "MSFTX",
+   "usd": 10000,
+   "cost_bps": 134.4,
+   "price_impact_pct": 0.00907696268639069,
+   "route": "Raydium CLMM > Whirlpool > Raydium CLMM > Raydium CLMM"
+  },
+  {
+   "from": "AAPLX",
+   "to": "GOOGLX",
+   "usd": 1000,
+   "cost_bps": 27.5,
+   "price_impact_pct": 0.0002998269557616794,
+   "route": "Raydium CLMM > Whirlpool > Raydium CLMM > Whirlpool"
+  },
+  {
+   "from": "AAPLX",
+   "to": "GOOGLX",
+   "usd": 10000,
+   "cost_bps": 66.1,
+   "price_impact_pct": 0.004176540937294489,
+   "route": "Raydium CLMM > Whirlpool > Whirlpool > Raydium CLMM"
+  },
+  {
+   "from": "AAPLX",
+   "to": "AMZNX",
+   "usd": 1000,
+   "cost_bps": 14.4,
+   "price_impact_pct": 0.006378292999665988,
+   "route": "Raydium CLMM > Archer > Whirlpool > Whirlpool"
+  },
+  {
+   "from": "AAPLX",
+   "to": "AMZNX",
+   "usd": 10000,
+   "cost_bps": 61.4,
+   "price_impact_pct": 0.011057868495042977,
+   "route": "Raydium CLMM > Whirlpool > Raydium CLMM > Whirlpool"
+  },
+  {
+   "from": "AAPLX",
+   "to": "METAX",
+   "usd": 1000,
+   "cost_bps": 38.7,
+   "price_impact_pct": 0.008330729803901354,
+   "route": "Whirlpool > Raydium CLMM > Raydium CLMM > Whirlpool"
+  },
+  {
+   "from": "AAPLX",
+   "to": "METAX",
+   "usd": 10000,
+   "cost_bps": 88.3,
+   "price_impact_pct": 0.013270101584914176,
+   "route": "Raydium CLMM > Raydium CLMM > Whirlpool > Whirlpool"
+  },
+  {
+   "from": "AAPLX",
+   "to": "COINX",
+   "usd": 1000,
+   "cost_bps": 45,
+   "price_impact_pct": 0.00028961976523975315,
+   "route": "Whirlpool > Raydium CLMM > Whirlpool > Whirlpool"
+  },
+  {
+   "from": "AAPLX",
+   "to": "COINX",
+   "usd": 10000,
+   "cost_bps": 171.6,
+   "price_impact_pct": 0.013008379005107094,
+   "route": "Raydium CLMM > BisonFi > Whirlpool > Raydium CLMM"
+  },
+  {
+   "from": "MSFTX",
+   "to": "GOOGLX",
+   "usd": 1000,
+   "cost_bps": -21,
+   "price_impact_pct": 0,
+   "route": "Raydium CLMM > Whirlpool"
+  },
+  {
+   "from": "MSFTX",
+   "to": "GOOGLX",
+   "usd": 10000,
+   "cost_bps": 50.3,
+   "price_impact_pct": 0.0069732884190636755,
+   "route": "Raydium CLMM > Raydium CLMM > Whirlpool > Whirlpool"
+  },
+  {
+   "from": "MSFTX",
+   "to": "AMZNX",
+   "usd": 1000,
+   "cost_bps": -47.8,
+   "price_impact_pct": 0.004592236888166792,
+   "route": "Raydium CLMM > Denali > Whirlpool"
+  },
+  {
+   "from": "MSFTX",
+   "to": "AMZNX",
+   "usd": 10000,
+   "cost_bps": 55.9,
+   "price_impact_pct": 0.014864528540265817,
+   "route": "Raydium CLMM > Raydium CLMM > Raydium CLMM"
+  },
+  {
+   "from": "MSFTX",
+   "to": "METAX",
+   "usd": 1000,
+   "cost_bps": -10.3,
+   "price_impact_pct": 0.007841459477848157,
+   "route": "Raydium CLMM > Raydium CLMM > Whirlpool"
+  },
+  {
+   "from": "MSFTX",
+   "to": "METAX",
+   "usd": 10000,
+   "cost_bps": 67.1,
+   "price_impact_pct": 0.015508981273091433,
+   "route": "Raydium CLMM > Raydium CLMM > Raydium CLMM"
+  },
+  {
+   "from": "MSFTX",
+   "to": "COINX",
+   "usd": 1000,
+   "cost_bps": -6.4,
+   "price_impact_pct": 0,
+   "route": "Raydium CLMM > BisonFi > Whirlpool > Raydium CLMM"
+  },
+  {
+   "from": "MSFTX",
+   "to": "COINX",
+   "usd": 10000,
+   "cost_bps": 188.8,
+   "price_impact_pct": 0.01902471162285461,
+   "route": "Raydium CLMM > BisonFi > Whirlpool > Raydium CLMM"
+  },
+  {
+   "from": "GOOGLX",
+   "to": "AMZNX",
+   "usd": 1000,
+   "cost_bps": -13.2,
+   "price_impact_pct": 0.006066868487622236,
+   "route": "Whirlpool > Denali > Whirlpool"
+  },
+  {
+   "from": "GOOGLX",
+   "to": "AMZNX",
+   "usd": 10000,
+   "cost_bps": 39.7,
+   "price_impact_pct": 0.011326010528308091,
+   "route": "Whirlpool > Denali > Whirlpool > Whirlpool"
+  },
+  {
+   "from": "GOOGLX",
+   "to": "METAX",
+   "usd": 1000,
+   "cost_bps": 24.9,
+   "price_impact_pct": 0.009388194937275234,
+   "route": "Whirlpool > Raydium CLMM > Whirlpool"
+  },
+  {
+   "from": "GOOGLX",
+   "to": "METAX",
+   "usd": 10000,
+   "cost_bps": 74.2,
+   "price_impact_pct": 0.014286504188427715,
+   "route": "Raydium CLMM > Whirlpool > Raydium CLMM > Whirlpool"
+  },
+  {
+   "from": "GOOGLX",
+   "to": "COINX",
+   "usd": 1000,
+   "cost_bps": 30.3,
+   "price_impact_pct": 0.0012283174300767872,
+   "route": "Whirlpool > Whirlpool > Whirlpool > Raydium CLMM"
+  },
+  {
+   "from": "GOOGLX",
+   "to": "COINX",
+   "usd": 10000,
+   "cost_bps": 160.9,
+   "price_impact_pct": 0.014306311289260961,
+   "route": "Whirlpool > Whirlpool > Raydium CLMM > BisonFi > Whirlpool"
+  },
+  {
+   "from": "AMZNX",
+   "to": "METAX",
+   "usd": 1000,
+   "cost_bps": 66.4,
+   "price_impact_pct": 0.006169809996052576,
+   "route": "Whirlpool > Whirlpool > Whirlpool"
+  },
+  {
+   "from": "AMZNX",
+   "to": "METAX",
+   "usd": 10000,
+   "cost_bps": 103.1,
+   "price_impact_pct": 0.009846468219825842,
+   "route": "Whirlpool > Raydium CLMM > Raydium CLMM > Whirlpool"
+  },
+  {
+   "from": "AMZNX",
+   "to": "COINX",
+   "usd": 1000,
+   "cost_bps": 66.2,
+   "price_impact_pct": 0,
+   "route": "Whirlpool > BisonFi > Whirlpool"
+  },
+  {
+   "from": "AMZNX",
+   "to": "COINX",
+   "usd": 10000,
+   "cost_bps": 192.7,
+   "price_impact_pct": 0.010189536117990915,
+   "route": "Whirlpool > BisonFi > Raydium CLMM > Whirlpool > Whirlpool"
+  },
+  {
+   "from": "METAX",
+   "to": "COINX",
+   "usd": 1000,
+   "cost_bps": 52.4,
+   "price_impact_pct": 0,
+   "route": "Raydium CLMM > Whirlpool > Whirlpool"
+  },
+  {
+   "from": "METAX",
+   "to": "COINX",
+   "usd": 10000,
+   "cost_bps": 176.7,
+   "price_impact_pct": 0.009038248988394518,
+   "route": "Raydium CLMM > BisonFi > Whirlpool > Raydium CLMM"
+  }
+ ]
+}

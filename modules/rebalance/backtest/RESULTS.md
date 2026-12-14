@@ -36,3 +36,23 @@ One year, one market regime (falling), one data source. The 300 portfolios share
 300 independent trials and no significance is claimed. The cost per order is assumed (SAMA charges no fee; the real
 cost is the unmatched part sent to Jupiter, which is unknown until more rounds run). Fundamentals are shown as context
 and were **not** backtested; the filings give point-in-time data, but that test has not been built.
+
+## Partial rebalancing (tested 14 Dec, `node run-partial.mjs`)
+
+Question: does moving only the assets that broke their band, and only part of the way, beat the shipped full rebalance?
+Costs swept: 0 bps (order matched inside SAMA) and 45 bps (median Jupiter cost measured by `scripts/gapmon.mjs`, 72 quotes,
+$1k and $10k, 8 xStocks plus USDC). Variants were fixed before running and reported for both halves of the year.
+
+| Policy (full year) | Turnover | vs buy & hold at 0 bps | vs buy & hold at 45 bps |
+|---|---|---|---|
+| Band 5/20, full (shipped) | 0.33x | +0.55 pts | +0.41 pts |
+| Breached only, full | 0.40x | +0.56 pts | +0.43 pts |
+| Breached only, half | 0.22x | +0.22 pts | +0.13 pts |
+| All assets, half | 0.19x | +0.20 pts | +0.13 pts |
+
+Reading: partial plans cut turnover by 35 to 45% but give up about the same share of the edge, so return per dollar traded
+does not improve. In the second half every variant is within 0.1 pts of buy & hold. Verdict: the shipped band stays; the
+partial plan is not offered. `partialTargets` stays in the engine only for this test.
+
+The 45 bps figure is Jupiter against the CoinGecko reference on mainnet, so it also contains any lag in the reference
+price. It is a cost for orders that are not matched, not a promise about SAMA's match rate.

@@ -7,7 +7,7 @@ export function StepGrid() {
     <Card>
       <h2 className="text-[22px] leading-tight font-semibold">One signature. One fair price. Always a result.</h2>
       <p className="mt-1.5 max-w-170 text-sm leading-relaxed text-t2">
-        You sign one order to move from one stock to another, or to rebalance to a target. You never need to know who is on the other side or how a ring works. SAMA collects orders into short sealed rounds and matches them at the reference price. Whatever is not matched fills on Jupiter, never below your minimum, so you always get your trade.
+        You sign one order to move from one stock to another, or to rebalance to a target. You never need to know who is on the other side or how a ring works. SAMA collects orders into short sealed rounds and matches them at the reference price. An order that is not matched expires and nothing is traded, and you can then swap the rest yourself.
       </p>
       <div className="mt-5 grid grid-cols-4 gap-3 max-[1100px]:grid-cols-2 max-[600px]:grid-cols-1">
         {HOW_STEPS.map((s, i) => (
