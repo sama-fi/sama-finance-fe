@@ -3,6 +3,12 @@ import type { Asset, Quote, SwapInput } from "@/modules/swap/types/swap";
 /** SAMA takes no fee: the program charges none and the API's `protocol_bps` is 0. Kept as one constant so the quote math and every screen agree. */
 export const FEE_RATE = 0;
 
+/** Fee of SAMA's own Meteora DAMM v2 benchmark pools (`fee_bps` in public/data/pool-bench.json: 25 bps on each pool listed there). */
+export const POOL_FEE_BPS = 25;
+
+/** What the same swap would pay in pool fees on those pools: one hop against USDC, two hops (through USDC) stock to stock. */
+export const poolFeePct = (from: string, to: string): number => (POOL_FEE_BPS / 100) * (from === "USDC" || to === "USDC" ? 1 : 2);
+
 /** Token label as shown to the user: stocks carry the "x" suffix, USDC does not. */
 /** Labels the API supplied (`NVDAx`, `NVDAon`), keyed by symbol. Empty in mock mode, where the `x` suffix rule applies. */
 const apiLabels = new Map<string, string>();
