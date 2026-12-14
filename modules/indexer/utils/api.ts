@@ -22,4 +22,5 @@ export const getSol = (signal?: AbortSignal) => onGet<IdxSol>("/idx/sol", o(sign
 export const getChart = (symbols: string[], days: number, signal?: AbortSignal) => onGet<IdxChart>("/idx/chart", o(signal, { symbols: symbols.join(","), days }));
 export const getOhlc = (symbols: string[], days: number, signal?: AbortSignal) => onGet<IdxOhlc>("/idx/ohlc", o(signal, { symbols: symbols.join(","), days }));
 export const getCoin = (symbol: string, signal?: AbortSignal) => onGet<IdxCoin | null>("/idx/coin", o(signal, { symbol }));
-export const getNews = (symbol: string, signal?: AbortSignal) => onGet<IdxNews>("/idx/news", o(signal, { symbol, limit: 5 }));
+export const getNews = (symbol: string | null, signal?: AbortSignal) =>
+  onGet<IdxNews>("/idx/news", o(signal, symbol === null ? { scope: "market", limit: 10 } : { symbol, limit: 10 }));

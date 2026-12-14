@@ -1,0 +1,229 @@
+{
+ "fetched_at": 1797244964646,
+ "method": "Exact-in quote from the on-chain state of SAMA's own Meteora DAMM v2 benchmark pools vs the CoinGecko reference price. cost_bps = 1 - pool_out / (input valued at the pool's own spot price), so it is the fee plus price impact and depends on the depth we seeded. vs_reference_bps = 1 - pool_out / reference_out, which also holds how far the unarbitraged pool price sits from the reference. Stock to stock = two hops through USDC.",
+ "pools": {
+  "NVDAB": {
+   "pool": "3CL7tK89Y3HM3akDVTk1zoDweWeTYdTnXXXv2N5FM1bv",
+   "mint": "4aymuwQu9c41jZ5bhvNbeGY3YTT3ggMi6cHpDXdzbg98",
+   "fee_bps": 25
+  },
+  "TSLAB": {
+   "pool": "8dCDka12ex6YN3YYsPjeCySJ299Rz9pagpJHtMdU9Fbo",
+   "mint": "4KEUog7wwvf7i6pU27fkzxjVBDi7KvtkdS7vTjMjJaWF",
+   "fee_bps": 25
+  },
+  "AAPLB": {
+   "pool": "8sybteaMmBZN9ZXRNN7b6eq9AKMcQHcaXuQaEqUibU6u",
+   "mint": "ESp4TuEwxp325uxGrPnzhAzXF6SjiTtTAR9yFq6EA9Zd",
+   "fee_bps": 25
+  }
+ },
+ "depth_note": "Meteora DAMM v2, 25 bps fee, about $250k of mock tokens per side seeded by SAMA. Depth is our choice, not market depth.",
+ "sizes_usd": [
+  1000,
+  10000
+ ],
+ "median_cost_bps": 408.5,
+ "rows": [
+  {
+   "from": "USDC",
+   "to": "NVDAB",
+   "usd": 1000,
+   "hops": 1,
+   "cost_bps": 64.7,
+   "vs_reference_bps": 158.3
+  },
+  {
+   "from": "USDC",
+   "to": "NVDAB",
+   "usd": 10000,
+   "hops": 1,
+   "cost_bps": 408.5,
+   "vs_reference_bps": 498.9
+  },
+  {
+   "from": "USDC",
+   "to": "TSLAB",
+   "usd": 1000,
+   "hops": 1,
+   "cost_bps": 64.5,
+   "vs_reference_bps": 60.5
+  },
+  {
+   "from": "USDC",
+   "to": "TSLAB",
+   "usd": 10000,
+   "hops": 1,
+   "cost_bps": 408.6,
+   "vs_reference_bps": 404.7
+  },
+  {
+   "from": "USDC",
+   "to": "AAPLB",
+   "usd": 1000,
+   "hops": 1,
+   "cost_bps": 64.5,
+   "vs_reference_bps": 64.8
+  },
+  {
+   "from": "USDC",
+   "to": "AAPLB",
+   "usd": 10000,
+   "hops": 1,
+   "cost_bps": 408.8,
+   "vs_reference_bps": 408.8
+  },
+  {
+   "from": "NVDAB",
+   "to": "TSLAB",
+   "usd": 1000,
+   "hops": 2,
+   "cost_bps": 129.3,
+   "vs_reference_bps": 31.5
+  },
+  {
+   "from": "NVDAB",
+   "to": "TSLAB",
+   "usd": 10000,
+   "hops": 2,
+   "cost_bps": 792.5,
+   "vs_reference_bps": 701.1
+  },
+  {
+   "from": "NVDAB",
+   "to": "AAPLB",
+   "usd": 1000,
+   "hops": 2,
+   "cost_bps": 129.2,
+   "vs_reference_bps": 35.7
+  },
+  {
+   "from": "NVDAB",
+   "to": "AAPLB",
+   "usd": 10000,
+   "hops": 2,
+   "cost_bps": 792.6,
+   "vs_reference_bps": 705.2
+  },
+  {
+   "from": "NVDAB",
+   "to": "USDC",
+   "usd": 1000,
+   "hops": 1,
+   "cost_bps": 65,
+   "vs_reference_bps": -29.3
+  },
+  {
+   "from": "NVDAB",
+   "to": "USDC",
+   "usd": 10000,
+   "hops": 1,
+   "cost_bps": 412.1,
+   "vs_reference_bps": 320.9
+  },
+  {
+   "from": "TSLAB",
+   "to": "NVDAB",
+   "usd": 1000,
+   "hops": 2,
+   "cost_bps": 128.6,
+   "vs_reference_bps": 225.9
+  },
+  {
+   "from": "TSLAB",
+   "to": "NVDAB",
+   "usd": 10000,
+   "hops": 2,
+   "cost_bps": 785.8,
+   "vs_reference_bps": 876.5
+  },
+  {
+   "from": "TSLAB",
+   "to": "AAPLB",
+   "usd": 1000,
+   "hops": 2,
+   "cost_bps": 128.3,
+   "vs_reference_bps": 133
+  },
+  {
+   "from": "TSLAB",
+   "to": "AAPLB",
+   "usd": 10000,
+   "hops": 2,
+   "cost_bps": 785.9,
+   "vs_reference_bps": 790
+  },
+  {
+   "from": "TSLAB",
+   "to": "USDC",
+   "usd": 1000,
+   "hops": 1,
+   "cost_bps": 64.7,
+   "vs_reference_bps": 68.9
+  },
+  {
+   "from": "TSLAB",
+   "to": "USDC",
+   "usd": 10000,
+   "hops": 1,
+   "cost_bps": 408.5,
+   "vs_reference_bps": 412.6
+  },
+  {
+   "from": "AAPLB",
+   "to": "NVDAB",
+   "usd": 1000,
+   "hops": 2,
+   "cost_bps": 128.6,
+   "vs_reference_bps": 221.8
+  },
+  {
+   "from": "AAPLB",
+   "to": "NVDAB",
+   "usd": 10000,
+   "hops": 2,
+   "cost_bps": 786.1,
+   "vs_reference_bps": 873
+  },
+  {
+   "from": "AAPLB",
+   "to": "TSLAB",
+   "usd": 1000,
+   "hops": 2,
+   "cost_bps": 128.5,
+   "vs_reference_bps": 124.6
+  },
+  {
+   "from": "AAPLB",
+   "to": "TSLAB",
+   "usd": 10000,
+   "hops": 2,
+   "cost_bps": 786.2,
+   "vs_reference_bps": 782.4
+  },
+  {
+   "from": "AAPLB",
+   "to": "USDC",
+   "usd": 1000,
+   "hops": 1,
+   "cost_bps": 64.7,
+   "vs_reference_bps": 64.8
+  },
+  {
+   "from": "AAPLB",
+   "to": "USDC",
+   "usd": 10000,
+   "hops": 1,
+   "cost_bps": 408.8,
+   "vs_reference_bps": 408.8
+  }
+ ],
+ "executed": {
+  "sig": "4EgbUbpw8Rj5aMRpkrNa6yhazNWdoa62cBbeiyxk9LcAAq8KXLfDh3U4RdGYVpEf6Y4xw9s9vVTDvGQMqBKdgW4k",
+  "pair": "USDC->NVDAB",
+  "usd": 1000,
+  "quoted_out_atoms": "773232588",
+  "actual_out_atoms": "773232588",
+  "matches_quote": true
+ }
+}

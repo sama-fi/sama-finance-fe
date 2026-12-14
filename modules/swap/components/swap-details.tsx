@@ -1,3 +1,4 @@
+import { FreeFee } from "@/components/brand/free-fee";
 import { Collapse } from "@/components/ui/collapse";
 import { DetailRow } from "@/components/ui/detail-row";
 import { Flash } from "@/components/ui/flash";
@@ -12,7 +13,7 @@ export function SwapDetails({ quote, open }: { quote: Quote; open: boolean }) {
         <Flash>{quote.minReceive > 0 ? `${tokenAmountPrecise(quote.minReceive, quote.to)} ${tokenLabel(quote.to)}` : "–"}</Flash>
       </DetailRow>
       <DetailRow label="SAMA fee">
-        <Flash>None</Flash>
+        <FreeFee />
       </DetailRow>
       <DetailRow label="Reference price">CoinGecko</DetailRow>
     </Collapse>

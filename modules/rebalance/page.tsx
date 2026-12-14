@@ -1,5 +1,6 @@
 "use client";
 
+import { FreeFee } from "@/components/brand/free-fee";
 import { useMemo, useState } from "react";
 import { useOpeningSoon } from "@/modules/circles/hooks/useOpeningSoon";
 import { OpeningSoon } from "@/modules/circles/components/opening-soon";
@@ -150,7 +151,9 @@ export default function RebalanceScreen() {
           <DetailRow label="Minimum if all orders fill">{hasTrades ? money(plan.minAfter) : "–"}</DetailRow>
           <DetailRow label="Rebalance band">{`±${ABS_BAND_PTS} pts`}</DetailRow>
           <DetailRow label="Sealed orders">{hasTrades ? String(plan.orders.length) : "–"}</DetailRow>
-          <DetailRow label="SAMA fee">None</DetailRow>
+          <DetailRow label="SAMA fee">
+            <FreeFee />
+          </DetailRow>
           <DetailRow label="Reference price">CoinGecko · {clockTime(now)}</DetailRow>
         </Collapse>
         {connected && !blocked && hasTrades && !editing && (

@@ -17,10 +17,14 @@ export function StockFundamentals({ symbol }: { symbol: string }) {
   const q = useFetchCoin(symbol);
   const c = q.data;
   if (q.isPending) return <Card><Skeleton className="h-6 w-36" /><SkeletonLines lines={5} className="mt-4" /></Card>;
-  if (!c) return null;
+  if (!c) return <Card><p className="text-sm text-t2">CoinGecko market data is currently unavailable for {symbol}.</p></Card>;
   return (
     <Card>
       <h2 className="mb-1 text-lg font-semibold">Fundamentals</h2>
+      {q.isError && <p role="status" className="mb-2 text-xs text-warn">Couldn’t refresh market data. Showing the last available figures.</p>}
+      {c.last_updated && Number.isFinite(Date.parse(c.last_updated)) && (
+        <p className="mb-2 text-xs text-t3">Updated by CoinGecko <time dateTime={c.last_updated}>{new Date(c.last_updated).toLocaleString()}</time></p>
+      )}
       <p className="mb-3 text-[13px] text-t2">Market data of the {c.name} token from CoinGecko, counted across all chains it trades on{c.categories.length ? `, listed under ${c.categories.slice(0, 2).join(" and ")}` : ""}.</p>
       <div className="grid grid-cols-2 gap-x-8 max-[700px]:grid-cols-1">
         <div>

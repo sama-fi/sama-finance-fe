@@ -17,13 +17,19 @@ export const useFetchActivity = (address: string | null | undefined) => useQuery
 export const useFetchVolume = (hours = 24) => useQuery({ queryKey: [IDX_QUERY_KEY.VOLUME, hours], queryFn: ({ signal }) => api.getVolume(hours, signal), select: (r) => r.data, refetchInterval: 30_000 });
 export const useFetchPricebook = (hours = 72) => useQuery({ queryKey: [IDX_QUERY_KEY.PRICEBOOK, hours], queryFn: ({ signal }) => api.getPricebook(hours, signal), select: (r) => r.data.items, refetchInterval: 30_000 });
 export const useFetchSol = () => useQuery({ queryKey: [IDX_QUERY_KEY.SOL], queryFn: ({ signal }) => api.getSol(signal), select: (r) => r.data, refetchInterval: 30_000 });
-export const useFetchChart = (symbols: string[], days: string) => useQuery({ queryKey: [IDX_QUERY_KEY.CHART, [...symbols].sort().join(","), days], queryFn: ({ signal }) => api.getChart(symbols, Number(days), signal), select: (r) => r.data, enabled: symbols.length > 0, refetchInterval: 120_000, staleTime: 60_000 });
+export const useFetchChart = (symbols: string[], days: string) => useQuery({ queryKey: [IDX_QUERY_KEY.CHART, [...symbols].sort().join(","), days], queryFn: ({ signal }) => api.getChart(symbols, Number(days), signal), select: (r) => r.data, enabled: symbols.length > 0, refetchInterval: 120_000, staleTime: 60_000, refetchOnWindowFocus: true });
 // The /ohlc route is newer than some indexers: once one answers 404, stop asking and let the charts use the price line.
 let ohlcMissing = false;
 export const useFetchOhlc = (symbols: string[], days: string) => useQuery({
   queryKey: [IDX_QUERY_KEY.CHART, "ohlc", [...symbols].sort().join(","), days],
   queryFn: ({ signal }) => api.getOhlc(symbols, Number(days), signal).catch((e: unknown) => { if ((e as { status?: number })?.status === 404) ohlcMissing = true; throw e; }),
-  select: (r) => r.data, enabled: symbols.length > 0 && !ohlcMissing, refetchInterval: 120_000, staleTime: 60_000, retry: false,
+  select: (r) => r.data, enabled: symbols.length > 0 && !ohlcMissing, refetchInterval: 120_000, staleTime: 60_000, refetchOnWindowFocus: true, retry: false,
 });
-export const useFetchCoin = (symbol: string) => useQuery({ queryKey: [IDX_QUERY_KEY.COIN, symbol], queryFn: ({ signal }) => api.getCoin(symbol, signal), select: (r) => r.data, staleTime: 300_000 });
-export const useFetchNews = (symbol: string) => useQuery({ queryKey: [IDX_QUERY_KEY.NEWS, symbol], queryFn: ({ signal }) => api.getNews(symbol, signal), select: (r) => r.data.items, staleTime: 600_000 });
+export const useFetchCoin = (symbol: string) => useQuery({
+  queryKey: [IDX_QUERY_KEY.COIN, symbol], queryFn: ({ signal }) => api.getCoin(symbol, signal), select: (r) => r.data,
+  staleTime: 120_000, refetchInterval: 300_000, refetchOnWindowFocus: true,
+});
+export const useFetchNews = (symbol: string | null, enabled = true) => useQuery({
+  queryKey: [IDX_QUERY_KEY.NEWS, symbol], queryFn: ({ signal }) => api.getNews(symbol, signal), select: (r) => r.data,
+  enabled, staleTime: 60_000, refetchInterval: 120_000, refetchOnWindowFocus: true, retry: 1,
+});

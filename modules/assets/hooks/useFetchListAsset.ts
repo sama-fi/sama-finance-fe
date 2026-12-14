@@ -9,5 +9,6 @@ export const useFetchListAsset = (enabled = true) =>
     queryFn: ({ signal }) => getListAsset(signal),
     select: (res) => ({ assets: res.data.map(toLiveAsset), meta: res.meta }),
     enabled,
+    refetchOnWindowFocus: true,
     refetchInterval: 30_000,
   });

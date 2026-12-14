@@ -31,7 +31,7 @@ export function StockChart({ stock }: { stock: Stock }) {
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <div className="text-4xl leading-none font-semibold tracking-tight tabular-nums">{price(stock.price)}</div>
-          <div className={cx("mt-2 text-sm font-semibold tabular-nums", up ? "text-pos" : "text-neg")}>{pct(stock.change24h)} today</div>
+          <div className={cx("mt-2 text-sm font-semibold tabular-nums", up ? "text-pos" : "text-neg")}>{pct(stock.change24h)} · 24h</div>
         </div>
         <div className="flex items-center gap-1.5 max-sm:justify-between">
           <RangeSelect range={range} onRange={setRange} />
@@ -46,7 +46,11 @@ export function StockChart({ stock }: { stock: Stock }) {
       <HistoryChart bare loading={chart.isLoading} className="mt-4" points={points} range={range} onRange={setRange} format={price} label={`${stock.symbol} price`} empty={chart.isPending ? "Loading the price history…" : "CoinGecko has no price history for this token yet."} />
       )}
       {chart.data?.thin?.length ? <p className="mt-2 text-[11.5px] text-t3">Thinly traded right now: this shows the latest prices available, not a full range.</p> : null}
-      <p className="mt-3 text-[11.5px] text-t3">{stock.symbol === "SOL" ? "Chart: CoinGecko market price of SOL." : "Chart: CoinGecko market price of this xStock. SAMA settles at this reference price on Solana."}</p>
+      <p className="mt-3 text-[11.5px] text-t3">
+        Price history via <a href="https://www.coingecko.com/" target="_blank" rel="noopener noreferrer" className="underline">CoinGecko</a>
+        {kind === "line" && points.length > 0 && <> · Last point {new Date(points.at(-1)!.ts).toLocaleString()}</>}
+        {chart.isError && " · Couldn’t refresh price history"}
+      </p>
     </Card>
   );
 }
