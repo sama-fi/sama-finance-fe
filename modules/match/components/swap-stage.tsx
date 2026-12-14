@@ -20,7 +20,7 @@ function Avatar({ agent, children }: { agent?: boolean; children: React.ReactNod
 
 /**
  * The picture of a swap being matched: your order in the middle, other people's orders arriving on curved paths
- * and locking in, and Jupiter appearing for whatever is left. Everything is a function of the round's clock, so
+ * and locking in. Everything is a function of the round's clock, so
  * `motion` only has to animate between the few discrete states (arriving, landed, failed).
  */
 export function SwapStage({ run, state }: { run: MatchRun; state: RunState }) {
@@ -35,9 +35,7 @@ export function SwapStage({ run, state }: { run: MatchRun; state: RunState }) {
   const coreR = narrow ? 40 : 52;
   const rings = narrow ? [coreR + 18, coreR + 48] : [coreR + 14, coreR + 42, coreR + 100, coreR + 165];
 
-  const showJupiter = run.jupiter && run.outcome !== "full" && run.outcome !== "failed" && leg.share < 1;
-  const jupiterOn = showJupiter && t >= run.matchEnd - 0.2;
-  const count = leg.landings.length + (showJupiter ? 1 : 0);
+  const count = leg.landings.length;
   const gap = Math.min(74, (H - 40) / Math.max(1, count));
   const startX = cx0 + coreR + 12;
   // Chips have a fixed width on phones so they never run past the edge; on desktop they size to their text.
@@ -77,7 +75,6 @@ export function SwapStage({ run, state }: { run: MatchRun; state: RunState }) {
               const visible = phase === "failed" && t < l.at - LEAD ? false : t >= l.at - LEAD;
               return <motion.path key={k} d={path(k)} fill="none" stroke="var(--match)" strokeWidth={1.6} strokeLinecap="round" initial={false} animate={{ pathLength: visible ? 1 : 0, opacity: visible ? 1 : 0 }} transition={{ duration: 0.7, ease: "easeOut" }} />;
             })}
-            {showJupiter && <motion.path d={path(leg.landings.length)} fill="none" stroke="var(--jup)" strokeWidth={1.6} strokeLinecap="round" strokeDasharray="3 4" initial={false} animate={{ opacity: jupiterOn ? 1 : 0 }} transition={{ duration: 0.5 }} />}
           </svg>
 
           <div className="absolute z-3 flex -translate-x-1/2 -translate-y-13 flex-col items-center gap-0.5 text-center" style={{ left: cx0, top: cy }}>
@@ -117,16 +114,6 @@ export function SwapStage({ run, state }: { run: MatchRun; state: RunState }) {
               </motion.div>
             );
           })}
-
-          {showJupiter && (
-            <motion.div style={chipStyle} className="absolute top-0 left-0 z-4 flex items-center gap-3 rounded-[20px] border border-dashed border-bd bg-field py-2.5 pr-3.5 pl-2.5 whitespace-nowrap" initial={false} animate={{ opacity: jupiterOn ? 1 : 0, x: chipX + (jupiterOn ? 0 : 18), y: chipY(leg.landings.length) - 28 }} transition={{ duration: 0.6, ease: [0.2, 0.8, 0.2, 1] }}>
-              <Avatar>J</Avatar>
-              <span>
-                <b className="block text-[15px] font-medium phone:text-sm">Jupiter</b>
-                <small className="block text-[13px] text-t3">Fills the rest</small>
-              </span>
-            </motion.div>
-          )}
         </>
       )}
     </div>

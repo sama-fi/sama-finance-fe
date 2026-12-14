@@ -9,7 +9,7 @@ export function brief(a: Activity): { icon: IconName; title: string; status: str
     return {
       icon: "swap",
       title: `${tokenLabel(a.from[0])} → ${tokenLabel(a.to[0])}`,
-      status: a.failed ? "Not sent · price moved" : a.savedUsd > 0 ? `Completed · saved ${money(a.savedUsd)}` : "Completed · filled on Jupiter",
+      status: a.failed ? "Not sent · price moved" : "Completed",
       bad: !!a.failed,
     };
   }

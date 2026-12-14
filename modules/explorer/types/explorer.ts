@@ -19,7 +19,6 @@ export type Tx = {
   qty: number;
   usd: number;
   out: number;
-  savedUsd: number;
   feeUsd: number;
   wallet: string;
   counterparties: string[];
@@ -38,7 +37,6 @@ export type Round = {
   txCount: number;
   rings: number;
   volumeUsd: number;
-  savedUsd: number;
   circleIds: string[];
   /** Seconds from the round closing to its last ring settling. */
   duration: number;

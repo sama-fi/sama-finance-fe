@@ -19,7 +19,6 @@ export type MatchRun = {
   legs: Leg[];
   round: number;
   waitMinutes: number;
-  jupiter: boolean;
   startedAt: number;
   matchEnd: number;
   settleFor: number;
@@ -32,13 +31,12 @@ export type MatchRun = {
 export type RunState = {
   t: number;
   phase: Phase;
-  /** Matched / on Jupiter / total, in units of the token for a swap and in USD for a rebalance. */
+  /** Matched and total, in units of the token for a swap and in USD for a rebalance. */
   matched: number;
-  jupiter: number;
   total: number;
   /** Seconds left in the window, for the countdown. */
   secondsLeft: number;
-  legs: Array<{ matched: number; jupiter: number }>;
+  legs: Array<{ matched: number }>;
 };
 
 export type SwapResult = {
@@ -48,11 +46,9 @@ export type SwapResult = {
   to: string;
   amount: number;
   matchedUnits: number;
-  jupiterUnits: number;
   returnedUnits: number;
   /** Amount of `to` received. */
   received: number;
-  savedUsd: number;
   matchedPct: number;
   minReceive: number;
   /** Units of `from` actually spent. */
@@ -67,9 +63,7 @@ export type RebalanceResult = {
   kind: "rebalance";
   outcome: Outcome;
   matchedUsd: number;
-  jupiterUsd: number;
   total: number;
-  savedUsd: number;
   matchedPct: number;
   minAfter: number;
   legs: Leg[];

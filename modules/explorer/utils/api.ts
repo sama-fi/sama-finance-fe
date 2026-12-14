@@ -7,8 +7,8 @@ export type FillQuery = { limit?: number; offset?: number; sig?: string; round?:
 export type Daily = { day: string; volume_usd: number; rings: number; fills: number };
 export type SearchRaw = { rounds: { n: number }[]; txs: { sig: string }[]; wallets: { owner: string }[] };
 
-export const toTx = (f: RawFill): Tx => ({ id: f.id, sig: f.sig, ts: f.ts, circleId: f.circle || null, kind: f.kind, a: f.a, b: f.b, third: f.third, qty: f.qty, usd: f.usd, out: f.out, savedUsd: 0, feeUsd: 0, wallet: f.wallet, counterparties: f.counterparties, failed: f.failed, round: f.round, slot: f.slot, bot: f.bot });
-export const toRound = (r: RawRound): Round => ({ ...r, savedUsd: 0 });
+export const toTx = (f: RawFill): Tx => ({ id: f.id, sig: f.sig, ts: f.ts, circleId: f.circle || null, kind: f.kind, a: f.a, b: f.b, third: f.third, qty: f.qty, usd: f.usd, out: f.out, feeUsd: 0, wallet: f.wallet, counterparties: f.counterparties, failed: f.failed, round: f.round, slot: f.slot, bot: f.bot });
+export const toRound = (r: RawRound): Round => ({ ...r });
 
 export const getFills = async (q: FillQuery, signal?: AbortSignal) => {
   const res = await onGet<{ items: RawFill[]; total: number }>("/idx/fills", { signal, params: { limit: q.limit ?? 50, offset: q.offset ?? 0, sig: q.sig, round: q.round, address: q.address, token: q.token, circle: q.circle, kind: q.kind && q.kind !== "all" ? q.kind : undefined } });

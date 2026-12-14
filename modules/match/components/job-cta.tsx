@@ -40,7 +40,6 @@ export function JobCta({ job }: { job: Job }) {
     : state.total
       ? (state.matched / state.total) * 100
       : 0;
-  const pj = done ? 0 : state.total ? (state.jupiter / state.total) * 100 : 0;
   const swap = run.spec.kind === "swap";
   const label = jobLabel(
     run,
@@ -59,12 +58,6 @@ export function JobCta({ job }: { job: Job }) {
               className="absolute inset-y-0 left-0 bg-[color-mix(in_srgb,var(--ac)_30%,transparent)]"
               initial={false}
               animate={{ width: `${pm}%`, opacity: done ? 0 : 1 }}
-              transition={SPRING}
-            />
-            <motion.i
-              className="absolute inset-y-0 bg-[color-mix(in_srgb,var(--ac)_18%,transparent)]"
-              initial={false}
-              animate={{ left: `${pm}%`, width: `${pj}%` }}
               transition={SPRING}
             />
           </>

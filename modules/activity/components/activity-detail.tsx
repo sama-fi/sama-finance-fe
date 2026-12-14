@@ -15,13 +15,13 @@ import { cx } from "@/utils/cx";
 
 const TITLE = { swap: "Swap", rebalance: "Rebalance", deposit: "Deposit", withdraw: "Withdrawal", faucet: "Faucet claim" } as const;
 
-function Matched({ pct, rest }: { pct: number; rest: number }) {
+function Matched({ pct }: { pct: number }) {
   return (
     <>
       <KeyValue label="Matched in SAMA">
         <span className="text-match">{Math.round(pct)}%</span>
       </KeyValue>
-      <MatchBar className="mb-1" matched={pct} jupiter={rest} />
+      <MatchBar className="mb-1" matched={pct} />
     </>
   );
 }
@@ -40,7 +40,7 @@ function Body({ a }: { a: Activity }) {
             </span>
           </KeyValue>
         )}
-        <Matched pct={a.matchedPct} rest={a.failed || a.returned ? 0 : 100 - a.matchedPct} />
+        <Matched pct={a.matchedPct} />
         <KeyValue label="Circle">
           {a.circleId ? (
             <Link href={`/circles/${a.circleId}`} className="text-act hover:underline">
@@ -50,10 +50,7 @@ function Body({ a }: { a: Activity }) {
             "None"
           )}
         </KeyValue>
-        <KeyValue label="Rest">{a.failed ? "Nothing traded" : a.returned ? "Returned to wallet" : a.matchedPct >= 100 ? "None" : "Filled on Jupiter"}</KeyValue>
-        <KeyValue label="Saved vs Jupiter">
-          <span className="text-pos">{money(a.savedUsd)}</span>
-        </KeyValue>
+        <KeyValue label="Rest">{a.failed ? "Nothing traded" : a.matchedPct >= 100 ? "None" : "Not traded, stays in your wallet"}</KeyValue>
         <KeyValue label="Price vs reference">{a.failed ? `Moved past ${PRICE_GUARD_PCT.toFixed(1)}% guard` : `Within ${PRICE_GUARD_PCT.toFixed(1)}% of reference`}</KeyValue>
       </>
     );
@@ -63,10 +60,7 @@ function Body({ a }: { a: Activity }) {
       <>
         <KeyValue label="Trades">{a.trades}</KeyValue>
         <KeyValue label="Value traded">{money(a.usd)}</KeyValue>
-        <Matched pct={a.matchedPct} rest={a.failed ? 0 : 100 - a.matchedPct} />
-        <KeyValue label="Saved vs Jupiter">
-          <span className="text-pos">{money(a.savedUsd)}</span>
-        </KeyValue>
+        <Matched pct={a.matchedPct} />
       </>
     );
   }
