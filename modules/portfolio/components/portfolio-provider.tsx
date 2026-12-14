@@ -7,6 +7,7 @@ import { useAssets } from "@/modules/assets/components/assets-provider";
 import { useFaucetInfo } from "@/modules/faucet/hooks/useClaimFaucet";
 import { useFetchActivity } from "@/modules/indexer/hooks/useIndexer";
 import { PORTFOLIO_QUERY_KEY, useFetchWalletBalances } from "@/modules/portfolio/hooks/useFetchWalletBalances";
+import { useWalletStream } from "@/modules/portfolio/hooks/useWalletStream";
 import { DEFAULT_TARGET, type Activity, type Balances, type Target } from "@/modules/portfolio/types/portfolio";
 
 type PortfolioApi = {
@@ -83,6 +84,9 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
   }, [activityQuery.data, faucetHistory]);
 
   const refresh = useCallback(() => void queryClient.invalidateQueries({ queryKey: [PORTFOLIO_QUERY_KEY.BALANCES] }), [queryClient]);
+
+  // The chain pushes balance changes over WebSocket; the 20 s poll covers a dropped socket.
+  useWalletStream(address, refresh);
 
   const value = useMemo<PortfolioApi>(() => {
     const totalUsd = Object.entries(balances).reduce((s, [sym, amt]) => s + amt * priceOf(sym), 0);
