@@ -82,7 +82,7 @@ export function AdvisorCard({ input, marketLoading, compact, onApplyTarget, onRe
   const error = ask.isError ? (NOTE[ask.error.message] ?? "The AI could not answer. The advice here still applies.") : null;
   const empty = input.plan.portfolioUsd <= 0;
 
-  const hero = insights.find((i) => i.level === "warn") ?? insights[0];
+  const hero = (input.review && insights.find((i) => i.id === "status")) || insights.find((i) => i.level === "warn") || insights[0];
   const rest = insights.filter((i) => i !== hero);
   const act = (i: Insight) => (i.action!.kind === "setTarget" ? onApplyTarget(i.action!.target) : onReview());
 
@@ -110,7 +110,7 @@ export function AdvisorCard({ input, marketLoading, compact, onApplyTarget, onRe
             </button>
           )}
           {!empty && !fresh && (
-            <button type="button" className={hero?.action ? quiet : solid} disabled={ask.isPending} onClick={() => ask.mutate()} title="Reads your holdings, prices and company figures, then suggests a target. It never sees your address.">
+            <button type="button" className={hero?.action ? quiet : solid} disabled={ask.isPending} onClick={() => ask.mutate()} title="Reads your holdings, prices and company figures, then explains the plan. It never sees your address.">
               {ask.isPending ? "Thinking…" : error ? "Try again" : "Ask AI"}
             </button>
           )}
@@ -129,9 +129,9 @@ export function AdvisorCard({ input, marketLoading, compact, onApplyTarget, onRe
               <li key={r}>{r}</li>
             ))}
           </ul>
-          {fresh.target && <AiTarget current={input.target} next={fresh.target} onApply={() => onApplyTarget(fresh.target!)} />}
+          {!input.review && fresh.target && <AiTarget current={input.target} next={fresh.target} onApply={() => onApplyTarget(fresh.target!)} />}
           {fresh.caution && <p className="text-xs text-t3">{fresh.caution}</p>}
-          <p className="text-[11.5px] text-t3">AI words the numbers it was given and adds none. Not financial advice.</p>
+          <p className="text-[11.5px] text-t3">AI analysis can be wrong. Check the order amounts before signing.</p>
         </div>
       )}
 

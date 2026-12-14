@@ -2,7 +2,7 @@ import type { Trade } from "@/modules/match/types/match";
 import { FEE_RATE } from "@/modules/swap/utils/quote";
 import type { PairStats } from "@/modules/swap/types/swap";
 import type { Balances, Target } from "@/modules/portfolio/types/portfolio";
-import { CASH, bandStatus, minValueAfter, sizeTrades, type Band, type Order, type Row } from "@/modules/portfolio/utils/rebalance-engine";
+import { ABS_BAND_PTS, CASH, bandStatus, minValueAfter, sizeTrades, type Band, type Order, type Row } from "@/modules/portfolio/utils/rebalance-engine";
 
 export type DriftRow = Row;
 
@@ -45,7 +45,7 @@ export function buildPlan(rows: DriftRow[], priceOf: (s: string) => number): Reb
   const portfolioUsd = rows.reduce((s, r) => s + r.value, 0);
   const sized = sizeTrades(rows);
   const trades: PlanTrade[] = sized.moves.map((m) => ({ side: m.side, symbol: m.symbol, units: m.usd / (priceOf(m.symbol) || 1), usd: m.usd, ...circleOf(m.symbol, CASH) }));
-  return { trades, orders: sized.orders, band: bandStatus(rows), scaledBuys: sized.scaledBuys, total: Math.max(sized.sells, sized.buys), minAfter: minValueAfter(portfolioUsd, sized.orders), portfolioUsd };
+  return { trades, orders: sized.orders, band: bandStatus(rows, ABS_BAND_PTS, 0), scaledBuys: sized.scaledBuys, total: Math.max(sized.sells, sized.buys), minAfter: minValueAfter(portfolioUsd, sized.orders), portfolioUsd };
 }
 
 export type PairLeg = { a: string; b: string; usd: number; stats: PairStats };
@@ -80,6 +80,16 @@ export function rebalanceInfo(plan: RebalancePlan, statsOf: (a: string, b: strin
 /** Preset targets offered on the Target screen. */
 export const TARGET_PRESETS: Array<{ label: string; target: Target }> = [
   { label: "SAMA suggested", target: { NVDAX: 30, TSLAX: 15, AAPLX: 25, MSFTX: 20, USDC: 10 } },
+  { label: "40/60 · NVDAX / USDC", target: { NVDAX: 40, USDC: 60 } },
   { label: "Stocks only 40/30/30", target: { NVDAX: 40, AAPLX: 30, TSLAX: 30, MSFTX: 0, USDC: 0 } },
   { label: "Equal", target: { NVDAX: 20, AAPLX: 20, TSLAX: 20, MSFTX: 20, USDC: 20 } },
 ];
+
+/** Keep the original pair and amount when the user approves just one order. */
+export function singleOrderPlan(plan: RebalancePlan, order: Order, priceOf: (s: string) => number): RebalancePlan {
+  if (!plan.orders.includes(order)) throw new Error("Review the updated plan first.");
+  const trades = plan.trades
+    .filter((t) => t.symbol === order.from || t.symbol === order.to)
+    .map((t) => ({ ...t, usd: order.usd, units: order.usd / priceOf(t.symbol), ...circleOf(order.from, order.to) }));
+  return { ...plan, trades, orders: [order], total: order.usd, minAfter: minValueAfter(plan.portfolioUsd, [order]) };
+}

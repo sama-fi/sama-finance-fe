@@ -21,6 +21,7 @@ type PortfolioApi = {
   /** Re-reads the wallet from the chain, for after a transaction lands. */
   refresh: () => void;
   isLoading: boolean;
+  balanceError: boolean;
   /** Total value of everything held, in USD. */
   totalUsd: number;
 };
@@ -85,8 +86,8 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<PortfolioApi>(() => {
     const totalUsd = Object.entries(balances).reduce((s, [sym, amt]) => s + amt * priceOf(sym), 0);
-    return { balances, activities, target, setTarget, balanceOf: (s) => balances[s] ?? 0, priceOf, refresh, isLoading: !!address && balancesQuery.isPending, totalUsd };
-  }, [balances, activities, target, setTarget, priceOf, refresh, address, balancesQuery.isPending]);
+    return { balances, activities, target, setTarget, balanceOf: (s) => balances[s] ?? 0, priceOf, refresh, balanceError: balancesQuery.isError, isLoading: !!address && balancesQuery.isPending, totalUsd };
+  }, [balances, activities, target, setTarget, priceOf, refresh, address, balancesQuery.isPending, balancesQuery.isError]);
 
   return <PortfolioContext.Provider value={value}>{children}</PortfolioContext.Provider>;
 }

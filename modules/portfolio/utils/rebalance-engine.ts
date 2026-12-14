@@ -53,7 +53,7 @@ export function bandStatus(rows: Row[], absPts: number = ABS_BAND_PTS, rel: numb
     const ratio = driftPts / limitPts;
     if (!worst || ratio > worst.ratio) worst = { symbol: r.symbol, ratio, limitPts, driftPts };
   }
-  return { breached: !!worst && worst.ratio > 1, worst };
+  return { breached: !!worst && worst.ratio > 1 + 1e-12, worst };
 }
 
 export type Move = { side: "sell" | "buy"; symbol: string; usd: number };
@@ -147,3 +147,14 @@ export function pairOrders(moves: Move[], cash: string = CASH, minUsd: number = 
 
 /** Lowest value the wallet can end with: every order is guaranteed at least (1 - SLIPPAGE) of its reference value. */
 export const minValueAfter = (portfolioUsd: number, orders: Order[]): number => portfolioUsd - orders.reduce((s, o) => s + o.usd, 0) * SLIPPAGE;
+
+/** Calendar quarters use UTC so a change of device timezone cannot retrigger a review. */
+export function nextQuarter(timestamp: number) {
+  const date = new Date(timestamp);
+  return Date.UTC(date.getUTCFullYear(), (Math.floor(date.getUTCMonth() / 3) + 1) * 3, 1);
+}
+
+export function reviewTrigger(breached: boolean, quarterlySince: number, lastFull: number, now: number) {
+  if (quarterlySince > 0 && now >= nextQuarter(Math.max(quarterlySince, lastFull))) return "quarterly";
+  return breached ? "drift" : "hold";
+}

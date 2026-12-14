@@ -5,7 +5,7 @@ export type Trade = { side: "sell" | "buy"; symbol: string; units: number; usd: 
 
 export type MatchSpec = (
   | { kind: "swap"; from: string; to: string; amount: number; minReceive: number; rate: number; priceTo: number; circleName: string; circleId: string | null }
-  | { kind: "rebalance"; trades: Trade[]; total: number; minAfter: number; prices: Record<string, number>; expectedOrders: number }
+  | { kind: "rebalance"; trades: Trade[]; total: number; minAfter: number; prices: Record<string, number>; expectedOrders: number; fullPlanOwner?: string }
 ) & { submissionNotice?: string };
 
 /** `pending`: an order that sits in the same round but is not yet known to be your ring partner. */

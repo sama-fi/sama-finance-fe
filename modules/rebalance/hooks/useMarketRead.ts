@@ -32,11 +32,10 @@ export function useMarketRead(rows: Row[], priceOf: (s: string) => number): { ma
   const fundKey = funds.map((c) => c.dataUpdatedAt).join(",");
 
   const market = useMemo<MarketInput | undefined>(() => {
-    if (!series) return undefined;
     const assets: Record<string, AssetRead> = {};
     const fundOf = new Map(symbols.filter((s) => s in FUNDAMENTALS_MAP).map((s, i) => [s, funds[i]?.data ?? null] as const));
     symbols.forEach((symbol, i) => {
-      const v = series[symbol];
+      const v = series?.[symbol];
       const coin = coins[i]?.data;
       const c = coin && "market_cap_usd" in coin ? coin : null;
       assets[symbol] = {
@@ -47,9 +46,9 @@ export function useMarketRead(rows: Row[], priceOf: (s: string) => number): { ma
         price: priceOf(symbol),
       };
     });
-    const stockRows = rows.filter((r) => r.symbol !== CASH && r.value > 0 && series[r.symbol]);
+    const stockRows = rows.filter((r) => r.symbol !== CASH && r.value > 0 && series?.[r.symbol]);
     const stockValue = stockRows.reduce((s, r) => s + r.value, 0);
-    const { closes } = alignCloses(Object.fromEntries(stockRows.map((r) => [r.symbol, series[r.symbol]!])));
+    const { closes } = alignCloses(Object.fromEntries(stockRows.map((r) => [r.symbol, series![r.symbol]!])));
     const risk = stockValue > 0 ? riskRead(Object.fromEntries(stockRows.map((r) => [r.symbol, r.value / stockValue])), closes) : null;
     return { assets, risk };
     // `funds` and `coins` change by identity every render; their data timestamps stand in for them.

@@ -73,7 +73,9 @@ export type Insight = {
     | { kind: "rebalance"; label: string };
 };
 
+export type Review = "quarterly" | "drift" | "hold";
 export type AdvisorInput = {
+  review?: Review;
   rows: Row[];
   plan: RebalancePlan;
   target: Target;
@@ -305,6 +307,14 @@ export function advise(input: AdvisorInput): Insight[] {
       title: "On target",
       detail: "Every asset is where you set it. Nothing to trade.",
     });
+  } else if (input.review === "quarterly") {
+    out.push({
+      id: "status",
+      level: "warn",
+      title: "Quarterly review due",
+      detail: "Your scheduled review is due. Check the orders against your saved weights.",
+      action: { kind: "rebalance", label: "Review rebalance" },
+    });
   } else if (band.breached && worst) {
     const dir =
       (rows.find((r) => r.symbol === worst.symbol)?.diff ?? 0) > 0
@@ -322,7 +332,7 @@ export function advise(input: AdvisorInput): Insight[] {
       id: "status",
       level: "info",
       title: "Inside your band, waiting is fine",
-      detail: `The furthest asset, ${worst.symbol}, is ${pts(worst.driftPts)} points off, inside its ±${pts(worst.limitPts)} point band. Rebalancing now would make ${plan.orders.length} order${plan.orders.length === 1 ? "" : "s"} for a small gain; you can still do it.`,
+      detail: `The furthest asset, ${worst.symbol}, is ${pts(worst.driftPts)} points off, inside its ±${pts(worst.limitPts)} point band. Rebalancing now would make ${plan.orders.length} order${plan.orders.length === 1 ? "" : "s"}. You can wait.`,
     });
   }
 
@@ -405,6 +415,9 @@ export function advise(input: AdvisorInput): Insight[] {
   if (market) out.push(...marketInsights(input, market));
 
   const order = { warn: 0, info: 1, good: 2 } as const;
+  if (input.review) {
+    for (const note of out) if (note.action?.kind === "setTarget") delete note.action;
+  }
   return out.sort((a, b) => order[a.level] - order[b.level]);
 }
 
@@ -430,6 +443,7 @@ export type AssetFacts = {
 };
 
 export type AdviceFacts = {
+  review?: Review;
   portfolioUsd: number;
   holdings: Array<{
     symbol: string;
@@ -452,7 +466,7 @@ export type AdviceFacts = {
 };
 
 export function adviceFacts(
-  { rows, plan, untracked, market }: AdvisorInput,
+  { rows, plan, untracked, market, review }: AdvisorInput,
   insights: Insight[],
 ): AdviceFacts {
   const facts: AssetFacts[] = market
@@ -483,6 +497,7 @@ export function adviceFacts(
         })
     : [];
   return {
+    review,
     portfolioUsd: r2(plan.portfolioUsd),
     holdings: rows.map((r) => ({
       symbol: r.symbol,
