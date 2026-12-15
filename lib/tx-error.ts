@@ -74,6 +74,12 @@ function samaCode(text: string): number | null {
 /** One plain sentence describing what went wrong and what to do next. */
 export function describeTxError(e: unknown): string {
   const text = clues(e).join("\n");
+  const message = pick(e, text);
+  if (message === GENERIC) console.warn("[tx-error] shown as generic; raw cause:", text.slice(0, 1500) || e);
+  return message;
+}
+
+function pick(e: unknown, text: string): string {
   if (
     /user rejected|rejected the request|request rejected|denied|declined|cancel+ed|user closed|closed the (modal|window)/i.test(
       text,
