@@ -101,6 +101,7 @@ export function MatchResult({ run, result, onRetry, onLeave, totalAfter }: Props
         <RebalanceSummary run={run} result={result} totalAfter={totalAfter} />
       )}
       <ExecutionBreakdown result={result} />
+      <SavingsSummary result={result} />
       {rows}
       {result.executions.map(
         (entry) =>
@@ -135,6 +136,39 @@ export function MatchResult({ run, result, onRetry, onLeave, totalAfter }: Props
         </div>
       )}
     </motion.div>
+  );
+}
+
+/**
+ * What the matched part saved against swapping the same input in the Meteora pool just before settlement. Only fills the
+ * indexer could compare count; a negative total is shown as it is, not hidden.
+ */
+function SavingsSummary({ result }: { result: Props["result"] }) {
+  const fills = result.executions.flatMap((x) => x.execution.fills);
+  if (!fills.length) return null;
+  const compared = fills.filter((f) => f.saved_usd != null);
+  const total = compared.reduce((sum, f) => sum + (f.saved_usd ?? 0), 0);
+  return (
+    <Card className="mt-3 w-full text-left">
+      <KeyValue label="Saved with SAMA vs Meteora pool">
+        {compared.length ? (
+          <>
+            <b>
+              <SavingAmount value={total} />
+            </b>
+            <span className="ml-1.5 text-xs text-t2">
+              {compared.length}/{fills.length} fill{fills.length > 1 ? "s" : ""} compared
+            </span>
+          </>
+        ) : (
+          <span className="text-t2">Not compared for this fill</span>
+        )}
+      </KeyValue>
+      <p className="mt-1 text-xs text-t2">
+        Compares what you received with a Devnet Meteora quote for the same input, taken just before settlement.
+        Negative means the pool would have paid more. Network fees are excluded.
+      </p>
+    </Card>
   );
 }
 
