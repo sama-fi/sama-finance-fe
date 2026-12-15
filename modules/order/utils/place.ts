@@ -119,7 +119,16 @@ export async function placeOrder(
   });
   const signature = await deps.signAndSend(built.tx);
   deps.onStatus?.("Order sent. Confirming on Solana…");
-  await confirm(signature);
+  try {
+    await confirm(signature);
+  } catch (e) {
+    // The wallet already sent it, so "nothing was traded" would be a guess. Say what is known and where to look.
+    if ((e as { txErr?: unknown } | null)?.txErr != null) throw e;
+    throw Object.assign(
+      new Error("Your order was sent but not confirmed yet. Check Activity in a minute before trying again."),
+      { cause: e, signature },
+    );
+  }
   deps.onStatus?.("Matching your order…");
   const placed = {
     program: pid,
@@ -138,7 +147,7 @@ export async function placeOrder(
     minReceive: o.minReceive,
   };
   try {
-    const reply = await postUserOrder({
+    const body = {
       owner: deps.address,
       order: built.order,
       nonce: String(built.nonce),
@@ -147,7 +156,20 @@ export async function placeOrder(
       sell_amount: String(built.sellAtoms),
       min_receive: String(built.minReceiveAtoms),
       salt: built.salt,
-    });
+    };
+    // The matcher only takes an order while its round is open, so a network blip is retried quickly, a few times,
+    // and only for failures that can pass (not for an answer like "wrong round" or "price moved").
+    let reply: Awaited<ReturnType<typeof postUserOrder>> | undefined;
+    for (let attempt = 0; ; attempt++) {
+      try {
+        reply = await postUserOrder(body);
+        break;
+      } catch (e) {
+        const transient = e instanceof TypeError || /fetch|network|timed? ?out|abort|50[234]|429|restarting/i.test(String((e as Error)?.message ?? e));
+        if (!transient || attempt >= 3 || Date.now() / 1000 >= round.closesAtSec - 3) throw e;
+        await new Promise((r) => setTimeout(r, 1200));
+      }
+    }
     return {
       ...placed,
       round: round.number,

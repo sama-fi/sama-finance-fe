@@ -38,7 +38,7 @@ const GENERIC = "This could not be completed. Nothing was traded. Please try aga
 
 type Loose = {
   message?: unknown;
-  context?: { logs?: unknown; err?: unknown };
+  context?: { logs?: unknown; err?: unknown; statusCode?: unknown };
   txErr?: unknown;
   cause?: unknown;
 };
@@ -52,6 +52,9 @@ function clues(e: unknown, out: string[] = [], depth = 0): string[] {
   }
   const o = e as Loose;
   if (o.message) out.push(String(o.message));
+  // The Solana client drops the HTTP status from its production message; keep it so 429/503 read as "busy".
+  const status = (o.context as { statusCode?: unknown } | undefined)?.statusCode;
+  if (typeof status === "number") out.push(`HTTP ${status}`);
   const logs = o.context?.logs;
   if (Array.isArray(logs)) out.push(logs.join("\n"));
   for (const err of [o.context?.err, o.txErr])
@@ -103,7 +106,7 @@ function pick(e: unknown, text: string): string {
   if (/blockhash not found|blockhash expired|block height exceeded|expired/i.test(text))
     return "The transaction expired before it was confirmed. Nothing was traded. Please try again.";
   if (
-    /429|too many requests|rate limit|failed to fetch|fetch failed|network ?error|timed out|timeout|ETIMEDOUT|ECONNRESET|503|502/i.test(
+    /429|too many requests|rate limit|failed to fetch|fetch failed|network ?error|timed out|timeout|ETIMEDOUT|ECONNRESET|503|502|504|HTTP [45]\d\d/i.test(
       text,
     )
   )
