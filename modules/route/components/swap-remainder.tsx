@@ -44,6 +44,9 @@ export function SwapRemainder({ entry }: { entry: OrderExecution }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  // Atoms of the sold token the wallet actually holds now (null while unknown). The order only delegates spending, so
+  // the funds can already be gone even though the order shows a remainder.
+  const [held, setHeld] = useState<bigint | null>(null);
   const sig = route?.signature;
   const venue = venueNow();
   const asRoute = (s: string): RouteAsset | null => {
@@ -78,6 +81,34 @@ export function SwapRemainder({ entry }: { entry: OrderExecution }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bySymbol, from, to, atoms, attempt, canQuote, tracking]);
 
+  useEffect(() => {
+    if (!canQuote || !address) return;
+    let live = true;
+    rpc
+      .getTokenAccountsByOwner(
+        solanaAddress(address),
+        { mint: solanaAddress(placed.sellMint) },
+        { encoding: "jsonParsed", commitment: "confirmed" },
+      )
+      .send()
+      .then(
+        (r) => {
+          if (!live) return;
+          let sum = 0n;
+          for (const acc of r.value) {
+            const amt = (acc.account.data as { parsed?: { info?: { tokenAmount?: { amount?: string } } } }).parsed
+              ?.info?.tokenAmount?.amount;
+            if (amt) sum += BigInt(amt);
+          }
+          setHeld(sum);
+        },
+        () => live && setHeld(null),
+      );
+    return () => {
+      live = false;
+    };
+  }, [canQuote, address, placed.sellMint, attempt, tracking]);
+
   if (tracking && sig)
     return (
       <Card className="mt-3 w-full text-left">
@@ -94,11 +125,13 @@ export function SwapRemainder({ entry }: { entry: OrderExecution }) {
     );
   if (!a || !b || !usdc || !canQuote)
     return <p className="mt-3 text-sm text-t2">Use the original wallet and pair to review this remainder.</p>;
+  const short = held !== null && held < BigInt(atoms);
   const dec = (s: string) => bySymbol[s]!.decimals;
   const outUi = quote ? Number(quote.outAtoms) / 10 ** dec(to) : 0;
   const minUi = quote ? Number(quote.minOutAtoms) / 10 ** dec(to) : 0;
 
   async function run() {
+    if (short) return;
     if (!address || !a || !b || !usdc || !quote || busy || signingStore.get() || tracking || !canQuote)
       return;
     signingStore.set({ kind: "swap", status: "Checking the unmatched amount…" });
@@ -201,7 +234,13 @@ export function SwapRemainder({ entry }: { entry: OrderExecution }) {
         </div>
       )}
 
-      {error && (
+      {short && (
+        <p role="alert" className="mt-2 text-sm text-neg">
+          Your wallet holds only {tokenAmountPrecise(Number(held) / 10 ** dec(from), from)} {tokenLabel(from)} now,
+          less than this remainder, so the swap cannot go through. The tokens were probably already used or moved.
+        </p>
+      )}
+      {error && !short && (
         <p role="alert" className="mt-2 text-sm text-neg">
           {error}
         </p>
@@ -214,7 +253,7 @@ export function SwapRemainder({ entry }: { entry: OrderExecution }) {
       <Button
         className="mt-3 w-full"
         variant="primary"
-        disabled={busy || (!quote && !error)}
+        disabled={busy || short || (!quote && !error)}
         onClick={quote ? run : () => setAttempt((n) => n + 1)}
       >
         {busy
