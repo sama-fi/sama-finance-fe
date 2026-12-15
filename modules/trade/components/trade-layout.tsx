@@ -15,7 +15,7 @@ export function TradeGrid({
   children: ReactNode;
 }) {
   return (
-    <div className="mx-auto relative max-w-300 pt-2">
+    <div className={cx("relative mx-auto pt-2", solo && news ? "min-[1440px]:max-w-none" : "max-w-300")}>
       <div
         className={cx(
           "grid items-start gap-6",
@@ -27,7 +27,10 @@ export function TradeGrid({
         {children}
       </div>
       {solo && news && (
-        <aside className="mx-auto mt-5 w-full max-w-130 min-[1440px]:absolute min-[1440px]:top-[clamp(24px,7vh,72px)] min-[1440px]:left-[calc(50%+260px)] min-[1440px]:mt-2 min-[1440px]:w-[min(280px,calc(50%-264px))]">
+        <aside
+          data-trade-news=""
+          className="mx-auto mt-5 w-full max-w-130 min-[1440px]:absolute min-[1440px]:top-[clamp(24px,7vh,72px)] min-[1440px]:right-0 min-[1440px]:m-0 min-[1440px]:mt-2 min-[1440px]:w-[min(280px,calc(50%-264px))]"
+        >
           {news}
         </aside>
       )}

@@ -6,10 +6,16 @@ import { Card } from "@/components/ui/card";
 import { Icon } from "@/components/icons/icon";
 import { useLocalFlag } from "@/lib/hooks/use-local-flag";
 import { relativeTime } from "@/lib/format-time";
-import { IDX_QUERY_KEY } from "@/modules/indexer/hooks/useIndexer";
+import { IDX_QUERY_KEY, useFetchNews } from "@/modules/indexer/hooks/useIndexer";
 import { getNews } from "@/modules/indexer/utils/api";
 import { tokenLabel } from "@/modules/swap/utils/quote";
+import { NewsThumbnail } from "./news-thumbnail";
 import { recentNews } from "../utils/news";
+
+const coinPages: Record<string, string> = {
+  NVDAX: "https://www.coingecko.com/en/coins/nvidia-xstock#news",
+  TSLAX: "https://www.coingecko.com/en/coins/tesla-xstock#news",
+};
 
 export function LatestNews({
   scope,
@@ -23,10 +29,11 @@ export function LatestNews({
   const content = useId();
   const tokens = [...new Set(symbols.filter((symbol) => symbol !== "USDC"))];
   const feeds = scope === "home" ? [null] : tokens;
+  const days = scope === "home" ? undefined : 30;
   const results = useQueries({
     queries: feeds.map((symbol) => ({
-      queryKey: [IDX_QUERY_KEY.NEWS, symbol],
-      queryFn: ({ signal }: { signal: AbortSignal }) => getNews(symbol, signal),
+      queryKey: days ? [IDX_QUERY_KEY.NEWS, symbol, days] : [IDX_QUERY_KEY.NEWS, symbol],
+      queryFn: ({ signal }: { signal: AbortSignal }) => getNews(symbol, signal, days),
       select: (response: Awaited<ReturnType<typeof getNews>>) => response.data,
       enabled: !hidden,
       staleTime: 60_000,
@@ -40,10 +47,16 @@ export function LatestNews({
       scope === "home" && result.data?.scope !== "market" ? [] : (result.data?.items ?? []),
     ),
     now,
+    days,
   );
   const pending = results.some((result) => result.isPending);
   const failed = results.some((result) => result.isError);
   const legacyMarket = scope === "home" && results[0]?.data && results[0].data.scope !== "market";
+
+  const showMarket = !hidden && scope !== "home" && feeds.length > 0 && !pending && !news.length;
+  const market = useFetchNews(null, showMarket);
+  const context = showMarket && market.data?.scope === "market" ? recentNews(market.data.items, now) : [];
+  const headlines = news.length ? news : context;
 
   return (
     <Card className="p-4">
@@ -61,20 +74,44 @@ export function LatestNews({
         </button>
       </div>
       <div id={content} hidden={hidden}>
-        {tokens.length > 0 && <p className="mt-1 text-xs text-t2">{tokens.map(tokenLabel).join(" · ")}</p>}
-        {news.slice(0, expanded ? 5 : 2).map((item) => (
+        {tokens.length > 0 && (
+          <div className="mt-1 flex flex-wrap gap-x-2 text-xs text-t2">
+            {tokens.map((token) =>
+              coinPages[token] ? (
+                <a
+                  key={token}
+                  href={coinPages[token]}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-act hover:underline"
+                >
+                  {tokenLabel(token)} ↗
+                </a>
+              ) : (
+                <span key={token}>{tokenLabel(token)}</span>
+              ),
+            )}
+          </div>
+        )}
+        {!!context.length && <h3 className="mt-3 text-xs font-semibold">Market news</h3>}
+        {headlines.slice(0, expanded ? 5 : 2).map((item) => (
           <a
             key={item.url}
             href={item.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-2 block border-t border-bd pt-2 text-sm hover:text-act"
+            className="mt-2 flex items-start gap-2.5 border-t border-bd pt-2 text-sm hover:text-act"
           >
-            <b className="line-clamp-2">{item.title}</b>
-            <small className="mt-1 block text-xs text-t3">
-              {item.source || new URL(item.url).hostname} ·{" "}
-              <time dateTime={item.posted_at}>{relativeTime(Date.parse(item.posted_at), now)}</time>
-            </small>
+            {item.image && <NewsThumbnail key={item.image} src={item.image} />}
+            <span className="min-w-0 flex-1">
+              <b className="line-clamp-2">{item.title}</b>
+              <small className="mt-1 block text-xs text-t3">
+                {item.source || new URL(item.url).hostname} ·{" "}
+                <time dateTime={item.posted_at} title={new Date(item.posted_at).toLocaleString()}>
+                  {relativeTime(Date.parse(item.posted_at), now)}
+                </time>
+              </small>
+            </span>
           </a>
         ))}
         {!news.length && (
@@ -85,7 +122,9 @@ export function LatestNews({
                 ? "CoinGecko headlines are temporarily unavailable."
                 : !feeds.length
                   ? "Select an asset to see related news."
-                  : "No headlines in the past 7 days."}
+                  : context.length
+                    ? "CoinGecko’s asset feed returned no articles for this pair."
+                    : `No matching CoinGecko articles in the past ${days ?? 7} days.`}
           </p>
         )}
         {!!news.length && failed && (
@@ -102,7 +141,7 @@ export function LatestNews({
           >
             Via CoinGecko
           </a>
-          {news.length > 2 && (
+          {headlines.length > 2 && (
             <button
               type="button"
               className="text-act hover:underline"

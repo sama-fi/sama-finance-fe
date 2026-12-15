@@ -56,8 +56,13 @@ export const getOhlc = (symbols: string[], days: number, signal?: AbortSignal) =
   onGet<IdxOhlc>("/idx/ohlc", o(signal, { symbols: symbols.join(","), days }));
 export const getCoin = (symbol: string, signal?: AbortSignal) =>
   onGet<IdxCoin | null>("/idx/coin", o(signal, { symbol }));
-export const getNews = (symbol: string | null, signal?: AbortSignal) =>
+export const getNews = (symbol: string | null, signal?: AbortSignal, days?: 30) =>
   onGet<IdxNews>(
     "/idx/news",
-    o(signal, symbol === null ? { scope: "market", limit: 10 } : { symbol, limit: 10 }),
+    o(
+      signal,
+      symbol === null
+        ? { scope: "market", limit: 10 }
+        : { symbol, limit: 10, ...(days === 30 ? { days } : {}) },
+    ),
   );

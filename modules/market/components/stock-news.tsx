@@ -7,6 +7,7 @@ import { relativeTime } from "@/lib/format-time";
 import { useFetchNews } from "@/modules/indexer/hooks/useIndexer";
 import type { NewsArticle } from "@/modules/indexer/types/indexer";
 import { tokenLabel } from "@/modules/swap/utils/quote";
+import { NewsThumbnail } from "./news-thumbnail";
 import { recentNews } from "../utils/news";
 
 function Articles({ items, now }: { items: NewsArticle[]; now: number }) {
@@ -18,21 +19,7 @@ function Articles({ items, now }: { items: NewsArticle[]; now: number }) {
       rel="noopener noreferrer"
       className="flex items-start gap-3 border-t border-bd py-3 hover:opacity-90"
     >
-      {item.image && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={item.image}
-          alt=""
-          width={64}
-          height={48}
-          className="h-12 w-16 shrink-0 rounded-lg bg-s2 object-cover"
-          loading="lazy"
-          referrerPolicy="no-referrer"
-          onError={(e) => {
-            e.currentTarget.hidden = true;
-          }}
-        />
-      )}
+      {item.image && <NewsThumbnail key={item.image} src={item.image} />}
       <span className="min-w-0 flex-1">
         <b className="line-clamp-2 text-sm font-semibold">{item.title}</b>
         <small className="mt-0.5 block text-xs text-t3">

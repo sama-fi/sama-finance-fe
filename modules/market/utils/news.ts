@@ -1,14 +1,14 @@
 import type { NewsArticle } from "../../indexer/types/indexer";
 
 // Older indexers mix CoinGecko Learn guides into the feed and can keep an old response on error.
-export function recentNews(items: NewsArticle[], now: number) {
-  const week = 7 * 86_400_000;
+export function recentNews(items: NewsArticle[], now: number, maxDays = 7) {
+  const windowMs = maxDays * 86_400_000;
   const seen = new Set<string>();
   const rows: NewsArticle[] = [];
   for (const item of items) {
     if (typeof item?.title !== "string" || !item.title.trim() || typeof item.posted_at !== "string") continue;
     const t = Date.parse(item.posted_at);
-    if (!Number.isFinite(t) || t > now || now - t > week) continue;
+    if (!Number.isFinite(t) || t > now || now - t > windowMs) continue;
     let link: URL;
     try {
       link = new URL(item.url);

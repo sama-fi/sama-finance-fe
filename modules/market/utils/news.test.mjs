@@ -37,3 +37,9 @@ assert.equal(
   ).length,
   5,
 );
+
+const tokenNews = [...items, row("corporate-action", 13 * day), row("outside-window", 31 * day)];
+assert.deepEqual(
+  recentNews(tokenNews, now, 30).map((n) => n.title),
+  ["new", "seven", "corporate-action"],
+);
