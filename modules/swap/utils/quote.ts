@@ -1,4 +1,3 @@
-import { ORDER_LIMIT_USD } from "@/modules/order/utils/limits";
 import type { Asset, Quote, SwapInput } from "@/modules/swap/types/swap";
 
 /** SAMA takes no fee: the program charges none and the API's `protocol_bps` is 0. Kept as one constant so the quote math and every screen agree. */
@@ -53,8 +52,6 @@ export function buildQuote(input: SwapInput, ctx: QuoteContext): Quote {
   else if (!typed) error = "Enter an amount";
   else if (![sell, receive, usd].every(Number.isFinite)) error = "Amount is too large";
   else if (sell > ctx.balance(from) + 1e-9) error = `Not enough ${tokenLabel(from)}`;
-  else if (usd > ORDER_LIMIT_USD) error = `Max $${ORDER_LIMIT_USD.toLocaleString("en-US")} per order`;
-
   const hasEstimate = Number.isFinite(usd) && Number.isFinite(receive);
   return {
     from,

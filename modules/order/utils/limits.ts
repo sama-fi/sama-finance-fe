@@ -1,8 +1,8 @@
 import { address, createSolanaRpc, getProgramDerivedAddress } from "@solana/kit";
 import { env } from "@/lib/env";
 
-/** The program's per-order value cap at launch. The live value is read from the program's config account. */
-export const ORDER_LIMIT_USD = 10_000;
+/** No cap when the config cannot be read: the program itself is the only judge of an order's size. */
+export const ORDER_LIMIT_USD = Number.POSITIVE_INFINITY;
 
 let cached: { at: number; usd: number } | null = null;
 
