@@ -33,7 +33,14 @@ const SLIPPAGE_BPS = 100;
  * Offers to swap the part of an order that nobody matched. It is an ordinary swap the person signs from their own wallet:
  * SAMA holds no funds and moves nothing on its own. Devnet fills it in the asset's Meteora pool, mainnet on Jupiter.
  */
-export function SwapRemainder({ entry }: { entry: OrderExecution }) {
+export function SwapRemainder({
+  entry,
+  reservedAtoms = 0n,
+}: {
+  entry: OrderExecution;
+  /** Atoms of the same token that cards above this one already count on. */
+  reservedAtoms?: bigint;
+}) {
   const { placed, execution, route } = entry;
   const { from, to } = placed;
   const { updateRoute } = useMatch();
@@ -82,32 +89,37 @@ export function SwapRemainder({ entry }: { entry: OrderExecution }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bySymbol, from, to, atoms, attempt, canQuote, tracking]);
 
+  /** What the wallet holds of the sold token right now, summed over its token accounts. Null when the read fails. */
+  async function readHeld(): Promise<bigint | null> {
+    if (!address) return null;
+    try {
+      const r = await rpc
+        .getTokenAccountsByOwner(
+          solanaAddress(address),
+          { mint: solanaAddress(placed.sellMint) },
+          { encoding: "jsonParsed", commitment: "confirmed" },
+        )
+        .send();
+      let sum = 0n;
+      for (const acc of r.value) {
+        const amt = (acc.account.data as { parsed?: { info?: { tokenAmount?: { amount?: string } } } }).parsed
+          ?.info?.tokenAmount?.amount;
+        if (amt) sum += BigInt(amt);
+      }
+      setHeld(sum);
+      return sum;
+    } catch {
+      return null;
+    }
+  }
+
+  // Keep the balance fresh: the funds can be spent by another leg or another tab while this card stays open.
   useEffect(() => {
-    if (!canQuote || !address) return;
-    let live = true;
-    rpc
-      .getTokenAccountsByOwner(
-        solanaAddress(address),
-        { mint: solanaAddress(placed.sellMint) },
-        { encoding: "jsonParsed", commitment: "confirmed" },
-      )
-      .send()
-      .then(
-        (r) => {
-          if (!live) return;
-          let sum = 0n;
-          for (const acc of r.value) {
-            const amt = (acc.account.data as { parsed?: { info?: { tokenAmount?: { amount?: string } } } }).parsed
-              ?.info?.tokenAmount?.amount;
-            if (amt) sum += BigInt(amt);
-          }
-          setHeld(sum);
-        },
-        () => live && setHeld(null),
-      );
-    return () => {
-      live = false;
-    };
+    if (!canQuote || !address || tracking) return;
+    void readHeld();
+    const t = setInterval(() => void readHeld(), 10_000);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canQuote, address, placed.sellMint, attempt, tracking]);
 
   if (tracking && sig)
@@ -126,13 +138,15 @@ export function SwapRemainder({ entry }: { entry: OrderExecution }) {
     );
   if (!a || !b || !usdc || !canQuote)
     return <p className="mt-3 text-sm text-t2">Use the original wallet and pair to review this remainder.</p>;
-  const short = held !== null && held < BigInt(atoms);
+  const short = held !== null && held - reservedAtoms < BigInt(atoms);
   const dec = (s: string) => bySymbol[s]!.decimals;
   const outUi = quote ? Number(quote.outAtoms) / 10 ** dec(to) : 0;
   const minUi = quote ? Number(quote.minOutAtoms) / 10 ** dec(to) : 0;
 
   async function run() {
-    if (short) return;
+    // Read the balance again right now: it may have changed since the card opened.
+    const now = await readHeld();
+    if (now !== null && now - reservedAtoms < BigInt(atoms)) return;
     if (!address || !a || !b || !usdc || !quote || busy || signingStore.get() || tracking || !canQuote)
       return;
     signingStore.set({ kind: "swap", status: "Checking the unmatched amount…" });
@@ -186,6 +200,7 @@ export function SwapRemainder({ entry }: { entry: OrderExecution }) {
         if (why) msg = describeTxError(why);
       }
       setError(msg);
+      void readHeld();
     } finally {
       signingStore.set(null);
       setBusy(false);
@@ -199,9 +214,10 @@ export function SwapRemainder({ entry }: { entry: OrderExecution }) {
           <b className="text-t1">
             {tokenLabel(from)} → {tokenLabel(to)}
           </b>
-          : {tokenAmount(units)} {tokenLabel(from)} was left unmatched, but your wallet now holds only{" "}
-          {tokenAmountPrecise(Number(held) / 10 ** dec(from), from)} {tokenLabel(from)} (other legs of this
-          rebalance sell the same token). Nothing to swap here.
+          : {tokenAmount(units)} {tokenLabel(from)} was left unmatched, but your wallet has{" "}
+          {tokenAmountPrecise(Math.max(0, Number(held - reservedAtoms)) / 10 ** dec(from), from)}{" "}
+          {tokenLabel(from)} available for it now. It was probably already swapped or used by another order, so
+          there is nothing left to swap here.
         </p>
       </Card>
     );
@@ -240,6 +256,12 @@ export function SwapRemainder({ entry }: { entry: OrderExecution }) {
           <KeyValue label="You send">
             {tokenAmountPrecise(units, from)} {tokenLabel(from)}
           </KeyValue>
+          {held !== null && (
+            <KeyValue label="Available in your wallet">
+              {tokenAmountPrecise(Math.max(0, Number(held - reservedAtoms)) / 10 ** dec(from), from)}{" "}
+              {tokenLabel(from)}
+            </KeyValue>
+          )}
           <KeyValue label="You get about">
             {tokenAmountPrecise(outUi, to)} {tokenLabel(to)}
           </KeyValue>

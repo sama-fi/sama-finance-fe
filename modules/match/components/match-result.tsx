@@ -103,13 +103,21 @@ export function MatchResult({ run, result, onRetry, onLeave, totalAfter }: Props
       <ExecutionBreakdown result={result} />
       <SavingsSummary result={result} />
       {rows}
-      {result.executions.map(
-        (entry) =>
-          entry.execution.remaining_atoms !== "0" &&
-          (jup || entry.route?.status === "pending" || entry.route?.status === "confirmed") && (
-            <SwapRemainder key={entry.placed.order} entry={entry} />
-          ),
-      )}
+      {(() => {
+        // Legs that sell the same token draw on one wallet balance, so each card only gets what earlier cards leave.
+        const claimed: Record<string, bigint> = {};
+        return result.executions.map((entry) => {
+          if (
+            entry.execution.remaining_atoms === "0" ||
+            !(jup || entry.route?.status === "pending" || entry.route?.status === "confirmed")
+          )
+            return null;
+          const mint = entry.placed.sellMint;
+          const before = claimed[mint] ?? 0n;
+          claimed[mint] = before + BigInt(entry.execution.remaining_atoms);
+          return <SwapRemainder key={entry.placed.order} entry={entry} reservedAtoms={before} />;
+        });
+      })()}
 
       {!pending && (
         <div className="mt-5 flex flex-wrap justify-center gap-2 phone:mt-6 phone:w-full phone:flex-col phone:[&>*]:w-full">
