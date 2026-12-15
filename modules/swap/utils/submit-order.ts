@@ -3,4 +3,4 @@ import { placeOrder, type PlaceDeps, type PlacedOrder } from "@/modules/order/ut
 
 /** Places the swap as one real order on the SAMA program (approve + place_order, one signature). */
 export const submitOrder = (quote: Quote, deps: PlaceDeps): Promise<PlacedOrder> =>
-  placeOrder(deps, { from: quote.from, to: quote.to, amount: quote.sell, minReceive: quote.minReceive });
+  placeOrder(deps, { from: quote.from, to: quote.to, amount: quote.sell, minReceive: quote.minReceive, usd: quote.usd });

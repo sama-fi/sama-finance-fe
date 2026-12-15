@@ -33,6 +33,8 @@ export type PlacedOrder = {
   matcherPending?: boolean;
 };
 
+import { orderLimitUsd } from "@/modules/order/utils/limits";
+
 let programId: string | null = null;
 async function getProgramId(): Promise<string> {
   if (!programId) programId = (await onGet<{ program_id: string }>("/config")).data.program_id;
@@ -86,7 +88,7 @@ async function requireFeeSol(owner: string): Promise<void> {
 /** Places one real order on the SAMA program: wait for a round, one wallet signature, confirm, then hand the sealed details to the matcher. */
 export async function placeOrder(
   deps: PlaceDeps,
-  o: { from: string; to: string; amount: number; minReceive: number },
+  o: { from: string; to: string; amount: number; minReceive: number; usd?: number },
 ): Promise<PlacedOrder> {
   const sell = deps.bySymbol[o.from],
     buy = deps.bySymbol[o.to];
@@ -119,6 +121,13 @@ export async function placeOrder(
   if (sellAtoms <= 0n || toAtoms(o.minReceive, buy.decimals) <= 0n)
     throw new Error("The amount is too small for this pair.");
   const [pid, round] = await Promise.all([getProgramId(), openRound(deps)]);
+  if (o.usd) {
+    const cap = await orderLimitUsd(pid);
+    if (o.usd > cap)
+      throw new Error(
+        `This order is about $${Math.round(o.usd).toLocaleString("en-US")}, above the $${cap.toLocaleString("en-US")} limit per order, so it could not be matched. Use a smaller amount.`,
+      );
+  }
   deps.onStatus?.("Confirm in your wallet…");
   const built = await buildOrderTx({
     programId: pid,
