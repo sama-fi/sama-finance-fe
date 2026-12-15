@@ -15,7 +15,12 @@ export default function RoundsPage() {
   const rounds = q.data?.items ?? [];
   return (
     <div className="mx-auto w-full max-w-300">
-      <ExplorerHeader crumb="Rounds" title="Rounds" sub="Each round settles a batch of matched orders on Solana in one transaction." right={<LiveDot />} />
+      <ExplorerHeader
+        crumb="Rounds"
+        title="Rounds"
+        sub="Each round settles a batch of matched orders on Solana in one transaction."
+        right={<LiveDot />}
+      />
       <div className="mb-4">
         <ExplorerSearch />
       </div>

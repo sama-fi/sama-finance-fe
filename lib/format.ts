@@ -4,7 +4,11 @@ const nfCache = new Map<string, Intl.NumberFormat>();
 function formatter(min: number, max: number): Intl.NumberFormat {
   const key = `${min}:${max}`;
   let f = nfCache.get(key);
-  if (!f) nfCache.set(key, (f = new Intl.NumberFormat("en-US", { minimumFractionDigits: min, maximumFractionDigits: max })));
+  if (!f)
+    nfCache.set(
+      key,
+      (f = new Intl.NumberFormat("en-US", { minimumFractionDigits: min, maximumFractionDigits: max })),
+    );
   return f;
 }
 
@@ -17,7 +21,8 @@ export const price = (usd: number): string => money(usd, usd < 10 ? 3 : 2);
 /** Token amount in a balance row. */
 export const tokenAmount = (n: number): string => nf(n, 2);
 /** Token amount with more precision for small numbers (receive side, minimums). */
-export const tokenAmountPrecise = (n: number, symbol: string): string => (symbol === "USDC" ? nf(n, 2) : nf(n, n < 10 ? 4 : 2));
+export const tokenAmountPrecise = (n: number, symbol: string): string =>
+  symbol === "USDC" ? nf(n, 2) : nf(n, n < 10 ? 4 : 2);
 
 /** Significant-digit string for an editable amount field; empty for zero, NaN or negatives. */
 export function editableAmount(n: number): string {
@@ -36,7 +41,9 @@ export function maxAmount(n: number): string {
 export function compactAmount(n: number): string {
   if (!Number.isFinite(n) || n <= 0) return "–";
   const digits = n >= 1000 ? 2 : n >= 1 ? Math.max(2, 4 - Math.floor(Math.log10(n)) - 1) : 4;
-  return Number(n.toFixed(6)).toLocaleString("en-US", { maximumFractionDigits: Math.min(6, Math.max(2, digits)) });
+  return Number(n.toFixed(6)).toLocaleString("en-US", {
+    maximumFractionDigits: Math.min(6, Math.max(2, digits)),
+  });
 }
 
 /** "$48.2M", "$3.6K", "$900": large dollar figures for tables and tiles. */
@@ -48,12 +55,16 @@ export function compactMoney(usd: number): string {
   return `$${Math.round(usd)}`;
 }
 
-export const pct =(n: number, digits = 2): string => `${n > 0 ? "+" : n < 0 ? "-" : ""}${Math.abs(n).toFixed(digits)}%`;
+export const pct = (n: number, digits = 2): string =>
+  `${n > 0 ? "+" : n < 0 ? "-" : ""}${Math.abs(n).toFixed(digits)}%`;
 export const signClass = (n: number): "pos" | "neg" | "mut" => (n > 0 ? "pos" : n < 0 ? "neg" : "mut");
 
 /** "7xKp…3fQe" */
-export const shortAddress = (a: string, head = 4, tail = 4): string => (a.length > head + tail + 1 ? `${a.slice(0, head)}…${a.slice(-tail)}` : a);
+export const shortAddress = (a: string, head = 4, tail = 4): string =>
+  a.length > head + tail + 1 ? `${a.slice(0, head)}…${a.slice(-tail)}` : a;
 
-export const clockTime = (ts: number): string => new Date(ts).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+export const clockTime = (ts: number): string =>
+  new Date(ts).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 
-export const waitText = (seconds: number): string => (seconds ? `${Math.floor(seconds / 60)} min ${seconds % 60} s` : "–");
+export const waitText = (seconds: number): string =>
+  seconds ? `${Math.floor(seconds / 60)} min ${seconds % 60} s` : "–";

@@ -2,7 +2,15 @@ import { money } from "@/lib/format";
 import type { RebalancePlan } from "@/modules/portfolio/utils/plan";
 
 /** One honest sentence about what saving does, so the page stays quiet. Each asset's own trade sits on its card. */
-export function ChangePreview({ ok, plan, hasFunds }: { ok: boolean; plan: RebalancePlan; hasFunds: boolean }) {
+export function ChangePreview({
+  ok,
+  plan,
+  hasFunds,
+}: {
+  ok: boolean;
+  plan: RebalancePlan;
+  hasFunds: boolean;
+}) {
   const sells = plan.trades.filter((t) => t.side === "sell").reduce((s, t) => s + t.usd, 0);
   const buys = plan.trades.filter((t) => t.side === "buy").reduce((s, t) => s + t.usd, 0);
   let text: string;

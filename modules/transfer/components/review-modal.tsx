@@ -16,7 +16,14 @@ import { tokenLabel } from "@/modules/swap/utils/quote";
 import { NETWORK_FEE_USD } from "@/modules/transfer/constants/transfer";
 import type { TransferMode } from "@/modules/transfer/types/transfer";
 
-type Props = { mode: TransferMode; to: string; symbol: string; amount: number; usd: number; onClose: (sent: boolean) => void };
+type Props = {
+  mode: TransferMode;
+  to: string;
+  symbol: string;
+  amount: number;
+  usd: number;
+  onClose: (sent: boolean) => void;
+};
 type Phase = "review" | "signing" | "done";
 
 /** Review sheet, wallet prompt and receipt for one transfer. */
@@ -29,7 +36,14 @@ export function ReviewModal({ onClose, ...props }: Props) {
   );
 }
 
-function Body({ to, symbol, amount, usd, phase, setPhase }: Omit<Props, "onClose"> & { phase: Phase; setPhase: (p: Phase) => void }) {
+function Body({
+  to,
+  symbol,
+  amount,
+  usd,
+  phase,
+  setPhase,
+}: Omit<Props, "onClose"> & { phase: Phase; setPhase: (p: Phase) => void }) {
   const dismiss = useDismiss();
   const { address, signAndSend } = useSession();
   const { bySymbol } = useAssets();
@@ -55,8 +69,21 @@ function Body({ to, symbol, amount, usd, phase, setPhase }: Omit<Props, "onClose
     }
   }
 
-  if (phase === "signing") return <WaitState title="Confirm in your wallet…" hint={`Signing ${tokenAmountPrecise(amount, symbol)} ${tokenLabel(symbol)}`} />;
-  if (phase === "done") return <DoneState title={"Sent"} hint={`${tokenAmountPrecise(amount, symbol)} ${tokenLabel(symbol)} to ${shortAddress(to, 6, 6)}${sig ? ` · ${sig.slice(0, 8)}…` : ""}`} action="Done" />;
+  if (phase === "signing")
+    return (
+      <WaitState
+        title="Confirm in your wallet…"
+        hint={`Signing ${tokenAmountPrecise(amount, symbol)} ${tokenLabel(symbol)}`}
+      />
+    );
+  if (phase === "done")
+    return (
+      <DoneState
+        title={"Sent"}
+        hint={`${tokenAmountPrecise(amount, symbol)} ${tokenLabel(symbol)} to ${shortAddress(to, 6, 6)}${sig ? ` · ${sig.slice(0, 8)}…` : ""}`}
+        action="Done"
+      />
+    );
 
   return (
     <>

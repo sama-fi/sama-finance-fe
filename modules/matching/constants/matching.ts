@@ -1,8 +1,24 @@
 export const HOW_STEPS: Array<{ title: string; body: string; tags: string[] }> = [
-  { title: "Sign each order", body: "Choose the amount to sell and the minimum to receive. A rebalance may need several orders.", tags: ["One signature per order"] },
-  { title: "Wait for the round to close", body: "SAMA groups orders in a round. The public order record hides your buy token and minimum until settlement.", tags: ["Sealed orders"] },
-  { title: "Find a match", body: "SAMA looks for opposite orders first, then checks whether three wallets can complete a trade together. One order can fill in several parts.", tags: ["Direct and three-way matches"] },
-  { title: "Review the result", body: "Check how much traded and what remains. You can keep the rest or review a new quote and sign a separate swap if a route is available.", tags: ["Optional external swap"] },
+  {
+    title: "Sign each order",
+    body: "Choose the amount to sell and the minimum to receive. A rebalance may need several orders.",
+    tags: ["One signature per order"],
+  },
+  {
+    title: "Wait for the round to close",
+    body: "SAMA groups orders in a round. The public order record hides your buy token and minimum until settlement.",
+    tags: ["Sealed orders"],
+  },
+  {
+    title: "Find a match",
+    body: "SAMA looks for opposite orders first, then checks whether three wallets can complete a trade together. One order can fill in several parts.",
+    tags: ["Direct and three-way matches"],
+  },
+  {
+    title: "Review the result",
+    body: "Check how much traded and what remains. You can keep the rest or review a new quote and sign a separate swap if a route is available.",
+    tags: ["Optional external swap"],
+  },
 ];
 
 export const PROGRAM_CHECKS: Array<[string, string]> = [

@@ -9,7 +9,9 @@ export function Skeleton({ className }: { className?: string }) {
 export function SkeletonLines({ lines = 3, className }: { lines?: number; className?: string }) {
   return (
     <div aria-hidden className={cx("flex flex-col gap-2.5", className)}>
-      {Array.from({ length: lines }, (_, i) => <Skeleton key={i} className={cx("h-3.5", i === lines - 1 ? "w-3/5" : "w-full")} />)}
+      {Array.from({ length: lines }, (_, i) => (
+        <Skeleton key={i} className={cx("h-3.5", i === lines - 1 ? "w-3/5" : "w-full")} />
+      ))}
     </div>
   );
 }
@@ -19,7 +21,10 @@ export function SkeletonRow({ className }: { className?: string }) {
   return (
     <div aria-hidden className={cx("flex items-center gap-3 px-2 py-3", className)}>
       <Skeleton className="size-9 shrink-0 rounded-full" />
-      <div className="flex flex-1 flex-col gap-2"><Skeleton className="h-3.5 w-28" /><Skeleton className="h-3 w-20" /></div>
+      <div className="flex flex-1 flex-col gap-2">
+        <Skeleton className="h-3.5 w-28" />
+        <Skeleton className="h-3 w-20" />
+      </div>
       <Skeleton className="h-4 w-16" />
     </div>
   );
@@ -28,8 +33,14 @@ export function SkeletonRow({ className }: { className?: string }) {
 /** A list of `SkeletonRow`s inside the usual card. */
 export function SkeletonList({ rows = 6, className }: { rows?: number; className?: string }) {
   return (
-    <div role="status" aria-label="Loading" className={cx("rounded-[20px] border border-cardbd bg-s1 px-3 py-2", className)}>
-      {Array.from({ length: rows }, (_, i) => <SkeletonRow key={i} />)}
+    <div
+      role="status"
+      aria-label="Loading"
+      className={cx("rounded-[20px] border border-cardbd bg-s1 px-3 py-2", className)}
+    >
+      {Array.from({ length: rows }, (_, i) => (
+        <SkeletonRow key={i} />
+      ))}
     </div>
   );
 }
@@ -37,11 +48,17 @@ export function SkeletonList({ rows = 6, className }: { rows?: number; className
 /** A table-shaped placeholder: a header strip and rows of cells. */
 export function SkeletonTable({ rows = 8, className }: { rows?: number; className?: string }) {
   return (
-    <div role="status" aria-label="Loading" className={cx("rounded-[20px] border border-cardbd bg-s1 px-4 py-3", className)}>
+    <div
+      role="status"
+      aria-label="Loading"
+      className={cx("rounded-[20px] border border-cardbd bg-s1 px-4 py-3", className)}
+    >
       <Skeleton className="mb-3 h-3 w-40" />
       {Array.from({ length: rows }, (_, i) => (
         <div key={i} className="flex items-center gap-4 border-t border-cardbd/60 py-3.5">
-          <Skeleton className="h-3.5 w-28" /><Skeleton className="h-3.5 flex-1" /><Skeleton className="h-3.5 w-16" />
+          <Skeleton className="h-3.5 w-28" />
+          <Skeleton className="h-3.5 flex-1" />
+          <Skeleton className="h-3.5 w-16" />
         </div>
       ))}
     </div>
@@ -50,7 +67,12 @@ export function SkeletonTable({ rows = 8, className }: { rows?: number; classNam
 
 /** A page heading and subtitle placeholder. */
 export function SkeletonHeading() {
-  return <div aria-hidden className="mb-5"><Skeleton className="h-7 w-48" /><Skeleton className="mt-2.5 h-4 w-72 max-w-full" /></div>;
+  return (
+    <div aria-hidden className="mb-5">
+      <Skeleton className="h-7 w-48" />
+      <Skeleton className="mt-2.5 h-4 w-72 max-w-full" />
+    </div>
+  );
 }
 
 /** A whole-page placeholder: heading, a wide card and a list. */

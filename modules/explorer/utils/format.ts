@@ -6,7 +6,11 @@ import type { Tx } from "../types/explorer";
 export const usdc = (n: number): string => money(n, n < 10 ? 2 : 0);
 
 /** "NVDAx → TSLAx → NFLXx" for a ring, "NVDAx → NFLXx" otherwise. */
-export const route = (t: Pick<Tx, "a" | "b" | "third">): string => [t.a, t.third, t.b].filter(Boolean).map((s) => tokenLabel(s!)).join(" → ");
+export const route = (t: Pick<Tx, "a" | "b" | "third">): string =>
+  [t.a, t.third, t.b]
+    .filter(Boolean)
+    .map((s) => tokenLabel(s!))
+    .join(" → ");
 
 /** "0.80 NVDAx → NFLXx" */
 export const pairText = (t: Tx): string => `${tokenAmountPrecise(t.qty, t.a)} ${route(t)}`;

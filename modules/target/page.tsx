@@ -9,15 +9,8 @@ import { useAssets } from "@/modules/assets/components/assets-provider";
 import { TokenPicker } from "@/modules/swap/components/token-picker";
 import { Icon } from "@/components/icons/icon";
 import { money } from "@/lib/format";
-import {
-  buildPlan,
-  driftRows,
-  TARGET_PRESETS,
-} from "@/modules/portfolio/utils/plan";
-import {
-  DEFAULT_TARGET,
-  type Target,
-} from "@/modules/portfolio/types/portfolio";
+import { buildPlan, driftRows, TARGET_PRESETS } from "@/modules/portfolio/utils/plan";
+import { DEFAULT_TARGET, type Target } from "@/modules/portfolio/types/portfolio";
 import { roundShares, suggestTarget } from "@/modules/rebalance/utils/advisor";
 import { cx } from "@/utils/cx";
 import { useRouter } from "next/navigation";
@@ -38,10 +31,7 @@ export default function TargetScreen() {
   const symbols = Object.keys(draft);
   const sum = symbols.reduce((s, t) => s + (Number(draft[t]) || 0), 0);
   const ok = sum === 100;
-  const rows = useMemo(
-    () => driftRows(balances, draft, priceOf),
-    [balances, draft, priceOf],
-  );
+  const rows = useMemo(() => driftRows(balances, draft, priceOf), [balances, draft, priceOf]);
   const plan = useMemo(() => buildPlan(rows, priceOf), [rows, priceOf]);
   const preset =
     TARGET_PRESETS.find(
@@ -50,19 +40,13 @@ export default function TargetScreen() {
         symbols.every((t) => Number(draft[t]) === p.target[t]),
     )?.label ?? "";
   const dirty =
-    JSON.stringify(Object.entries(draft).sort()) !==
-    JSON.stringify(Object.entries(target).sort());
-  const addable = assets.filter(
-    (a) => a.tradable && a.symbol !== "SOL" && !(a.symbol in draft),
-  );
+    JSON.stringify(Object.entries(draft).sort()) !== JSON.stringify(Object.entries(target).sort());
+  const addable = assets.filter((a) => a.tradable && a.symbol !== "SOL" && !(a.symbol in draft));
   const walletUsd = rows.reduce((s, r) => s + r.value, 0);
 
   const router = useRouter();
   const { market, loading: marketLoading } = useMarketRead(rows, priceOf);
-  const suggestion = useMemo(
-    () => suggestTarget(draft, market),
-    [draft, market],
-  );
+  const suggestion = useMemo(() => suggestTarget(draft, market), [draft, market]);
   const untracked = useMemo(
     () =>
       Object.entries(balances)
@@ -84,8 +68,7 @@ export default function TargetScreen() {
   const left = 100 - sum;
   /** Under 100: the rest goes to USDC. Over 100: every share shrinks in proportion. */
   const fix = () => {
-    if (left > 0)
-      return setDraft((d) => ({ ...d, USDC: (Number(d.USDC) || 0) + left }));
+    if (left > 0) return setDraft((d) => ({ ...d, USDC: (Number(d.USDC) || 0) + left }));
     const keys = Object.keys(draft);
     const shares = roundShares(
       keys.map((k) => ((Number(draft[k]) || 0) / sum) * 100),
@@ -99,16 +82,12 @@ export default function TargetScreen() {
       <div className="mb-6 flex items-end justify-between gap-4">
         <div>
           <h1 className="text-[26px] font-semibold tracking-tight">Target</h1>
-          <p className="mt-1 text-sm text-t2">
-            How much of your mix each asset should be.
-          </p>
+          <p className="mt-1 text-sm text-t2">How much of your mix each asset should be.</p>
         </div>
         {walletUsd > 0 && (
           <div className="text-right leading-tight">
             <small className="block text-xs text-t3">Tracked value</small>
-            <b className="text-lg font-semibold tabular-nums">
-              {money(walletUsd)}
-            </b>
+            <b className="text-lg font-semibold tabular-nums">{money(walletUsd)}</b>
           </div>
         )}
       </div>
@@ -174,11 +153,7 @@ export default function TargetScreen() {
                 onRemove={
                   symbols.length > 1
                     ? () =>
-                        setDraft((d) =>
-                          Object.fromEntries(
-                            Object.entries(d).filter(([k]) => k !== symbol),
-                          ),
-                        )
+                        setDraft((d) => Object.fromEntries(Object.entries(d).filter(([k]) => k !== symbol)))
                     : undefined
                 }
               />
@@ -197,23 +172,11 @@ export default function TargetScreen() {
         <div className="flex flex-col gap-4 sticky top-6 narrow:static">
           <aside className="h-fit rounded-[20px] border border-cardbd bg-s1 p-5">
             <div>
-              <div
-                className="mb-2 flex items-baseline justify-between gap-3 text-[13px]"
-                aria-live="polite"
-              >
+              <div className="mb-2 flex items-baseline justify-between gap-3 text-[13px]" aria-live="polite">
                 <span className={cx(ok ? "text-t3" : "text-neg")}>
-                  {ok
-                    ? "Ready to save"
-                    : left > 0
-                      ? `${left}% left to assign`
-                      : `${-left}% over`}
+                  {ok ? "Ready to save" : left > 0 ? `${left}% left to assign` : `${-left}% over`}
                 </span>
-                <b
-                  className={cx(
-                    "text-base font-semibold tabular-nums",
-                    ok ? "text-t1" : "text-neg",
-                  )}
-                >
+                <b className={cx("text-base font-semibold tabular-nums", ok ? "text-t1" : "text-neg")}>
                   {sum}%
                 </b>
               </div>
@@ -229,9 +192,7 @@ export default function TargetScreen() {
                   onClick={fix}
                   className="mt-3 inline-flex h-8 items-center rounded-lg bg-field px-3 text-[13px] font-medium text-t1 transition hover:bg-hov focus-visible:outline-2 focus-visible:outline-ac"
                 >
-                  {left > 0
-                    ? `Put the ${left}% in USDC`
-                    : "Scale every share down to 100%"}
+                  {left > 0 ? `Put the ${left}% in USDC` : "Scale every share down to 100%"}
                 </button>
               )}
             </div>
@@ -246,11 +207,7 @@ export default function TargetScreen() {
                   toast.show("Target saved");
                 }}
               >
-                {!ok
-                  ? `Total is ${sum}%, make it 100%`
-                  : dirty
-                    ? "Save target"
-                    : "Target saved"}
+                {!ok ? `Total is ${sum}%, make it 100%` : dirty ? "Save target" : "Target saved"}
               </Button>
               <div className="mt-3">
                 <ChangePreview ok={ok} plan={plan} hasFunds={walletUsd > 0} />

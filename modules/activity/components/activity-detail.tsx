@@ -12,7 +12,13 @@ import { tokenLabel } from "@/modules/swap/utils/quote";
 import { PRICE_GUARD_PCT } from "@/modules/swap/constants/swap";
 import { cx } from "@/utils/cx";
 
-const TITLE = { swap: "Swap", rebalance: "Rebalance", deposit: "Deposit", withdraw: "Withdrawal", faucet: "Faucet claim" } as const;
+const TITLE = {
+  swap: "Swap",
+  rebalance: "Rebalance",
+  deposit: "Deposit",
+  withdraw: "Withdrawal",
+  faucet: "Faucet claim",
+} as const;
 
 function Matched({ pct }: { pct: number }) {
   return (
@@ -39,8 +45,16 @@ function Body({ a }: { a: Activity }) {
             </span>
           </KeyValue>
         )}
-        {a.orderAmount && <KeyValue label="Original order">{tokenAmountPrecise(a.orderAmount, a.from[0])} {tokenLabel(a.from[0])}</KeyValue>}
-        {a.savedUsd != null && <KeyValue label="Saved vs Meteora quote"><SavingAmount value={a.savedUsd} /></KeyValue>}
+        {a.orderAmount && (
+          <KeyValue label="Original order">
+            {tokenAmountPrecise(a.orderAmount, a.from[0])} {tokenLabel(a.from[0])}
+          </KeyValue>
+        )}
+        {a.savedUsd != null && (
+          <KeyValue label="Saved vs Meteora quote">
+            <SavingAmount value={a.savedUsd} />
+          </KeyValue>
+        )}
         <KeyValue label="Circle">
           {a.circleId ? (
             <Link href={`/circles/${a.circleId}`} className="text-act hover:underline">
@@ -50,8 +64,16 @@ function Body({ a }: { a: Activity }) {
             "None"
           )}
         </KeyValue>
-        <KeyValue label="Transaction"><a href={txUrl(a.sig)} target="_blank" rel="noreferrer" className="text-act hover:underline">View fill on Solana</a></KeyValue>
-        <KeyValue label="Price vs reference">{a.failed ? `Moved past ${PRICE_GUARD_PCT.toFixed(1)}% guard` : `Within ${PRICE_GUARD_PCT.toFixed(1)}% of reference`}</KeyValue>
+        <KeyValue label="Transaction">
+          <a href={txUrl(a.sig)} target="_blank" rel="noreferrer" className="text-act hover:underline">
+            View fill on Solana
+          </a>
+        </KeyValue>
+        <KeyValue label="Price vs reference">
+          {a.failed
+            ? `Moved past ${PRICE_GUARD_PCT.toFixed(1)}% guard`
+            : `Within ${PRICE_GUARD_PCT.toFixed(1)}% of reference`}
+        </KeyValue>
       </>
     );
   }
@@ -74,7 +96,12 @@ function Body({ a }: { a: Activity }) {
         </KeyValue>
         <KeyValue label="From">SAMA faucet (devnet)</KeyValue>
         <KeyValue label="Transaction">
-          <a href={txUrl(a.sig)} target="_blank" rel="noreferrer" className="font-mono text-[13px] text-act hover:underline">
+          <a
+            href={txUrl(a.sig)}
+            target="_blank"
+            rel="noreferrer"
+            className="font-mono text-[13px] text-act hover:underline"
+          >
             {a.sig.slice(0, 8)}…{a.sig.slice(-6)}
           </a>
         </KeyValue>
@@ -83,7 +110,9 @@ function Body({ a }: { a: Activity }) {
   }
   return (
     <>
-      <KeyValue label="Amount">{tokenAmountPrecise(a.amount, a.symbol ?? "USDC")} {tokenLabel(a.symbol ?? "USDC")}</KeyValue>
+      <KeyValue label="Amount">
+        {tokenAmountPrecise(a.amount, a.symbol ?? "USDC")} {tokenLabel(a.symbol ?? "USDC")}
+      </KeyValue>
       <KeyValue label={a.kind === "deposit" ? "From" : "To"}>
         <span className="font-mono text-[13px]">{a.address}</span>
       </KeyValue>
@@ -97,8 +126,24 @@ export function ActivityDetail({ activity: a, onClose }: { activity: Activity; o
   return (
     <Drawer title={TITLE[a.kind]} onClose={onClose}>
       <div className="mb-3 flex items-center justify-between">
-        <span className={cx("rounded-full px-2.5 py-0.5 text-xs font-medium", failed ? "bg-[color-mix(in_srgb,var(--neg)_14%,transparent)] text-neg" : "bg-[color-mix(in_srgb,var(--pos)_13%,transparent)] text-pos")}>{failed ? "Failed" : a.kind === "swap" ? "Fill confirmed" : "Complete"}</span>
-        <span className="text-xs text-t3">{new Date(a.ts).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span>
+        <span
+          className={cx(
+            "rounded-full px-2.5 py-0.5 text-xs font-medium",
+            failed
+              ? "bg-[color-mix(in_srgb,var(--neg)_14%,transparent)] text-neg"
+              : "bg-[color-mix(in_srgb,var(--pos)_13%,transparent)] text-pos",
+          )}
+        >
+          {failed ? "Failed" : a.kind === "swap" ? "Fill confirmed" : "Complete"}
+        </span>
+        <span className="text-xs text-t3">
+          {new Date(a.ts).toLocaleString("en-US", {
+            month: "short",
+            day: "numeric",
+            hour: "numeric",
+            minute: "2-digit",
+          })}
+        </span>
       </div>
       <div className="[&>div]:border-t [&>div]:border-bd [&>div:first-child]:border-0">
         <Body a={a} />

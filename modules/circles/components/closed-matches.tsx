@@ -27,22 +27,39 @@ export function ClosedMatches({ matches }: { matches: ClosedMatch[] }) {
           <span className="flex flex-1 flex-col leading-tight">
             <b className="text-sm font-semibold tabular-nums">{m.title}</b>
             <small className="mt-0.5 text-xs text-t2">{m.detail}</small>
-            {m.savedUsd != null && <small className="mt-1 text-xs text-t2">
-              <SavingAmount value={m.savedUsd} /> vs quote · {m.comparison}
-            </small>}
+            {m.savedUsd != null && (
+              <small className="mt-1 text-xs text-t2">
+                <SavingAmount value={m.savedUsd} /> vs quote · {m.comparison}
+              </small>
+            )}
           </span>
-          <a href={txUrl(m.sig)} target="_blank" rel="noreferrer" className="text-xs text-act hover:underline">{clockTime(m.at)} ↗</a>
+          <a
+            href={txUrl(m.sig)}
+            target="_blank"
+            rel="noreferrer"
+            className="text-xs text-act hover:underline"
+          >
+            {clockTime(m.at)} ↗
+          </a>
         </div>
       ))}
       {(left > 0 || shown > FIRST) && matches.length > FIRST && (
         <div className="flex justify-center gap-4 border-t border-bd pt-3">
           {left > 0 && (
-            <button type="button" onClick={() => setShown((n) => n + STEP)} className="text-[13px] font-semibold text-act hover:underline">
+            <button
+              type="button"
+              onClick={() => setShown((n) => n + STEP)}
+              className="text-[13px] font-semibold text-act hover:underline"
+            >
               Show more ({left})
             </button>
           )}
           {shown > FIRST && (
-            <button type="button" onClick={() => setShown(FIRST)} className="text-[13px] font-medium text-t2 hover:text-t1">
+            <button
+              type="button"
+              onClick={() => setShown(FIRST)}
+              className="text-[13px] font-medium text-t2 hover:text-t1"
+            >
               Show less
             </button>
           )}

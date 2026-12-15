@@ -41,7 +41,13 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
 }
 
 /** Left rail: brand, navigation sections, docs and help. Collapses to icons on desktop, slides in as a drawer on phones. */
-export function Sidebar({ collapsed, onToggleCollapsed }: { collapsed: boolean; onToggleCollapsed: () => void }) {
+export function Sidebar({
+  collapsed,
+  onToggleCollapsed,
+}: {
+  collapsed: boolean;
+  onToggleCollapsed: () => void;
+}) {
   const pathname = usePathname();
   const { dark, toggle } = useTheme();
   return (
@@ -53,13 +59,28 @@ export function Sidebar({ collapsed, onToggleCollapsed }: { collapsed: boolean; 
       )}
       aria-label="Main navigation"
     >
-      <div className={cx("group/hd relative mb-0.5 flex h-10 items-center justify-between pr-1 pl-2", "desk:group-data-[collapsed]/app:mx-auto desk:group-data-[collapsed]/app:mb-3 desk:group-data-[collapsed]/app:size-10 desk:group-data-[collapsed]/app:justify-center desk:group-data-[collapsed]/app:p-0")}>
-        <Link className={cx("flex h-8 items-center transition-opacity", "desk:group-data-[collapsed]/app:group-hover/hd:opacity-0 desk:group-data-[collapsed]/app:group-focus-within/hd:opacity-0")} href="/" aria-label="SAMA home">
+      <div
+        className={cx(
+          "group/hd relative mb-0.5 flex h-10 items-center justify-between pr-1 pl-2",
+          "desk:group-data-[collapsed]/app:mx-auto desk:group-data-[collapsed]/app:mb-3 desk:group-data-[collapsed]/app:size-10 desk:group-data-[collapsed]/app:justify-center desk:group-data-[collapsed]/app:p-0",
+        )}
+      >
+        <Link
+          className={cx(
+            "flex h-8 items-center transition-opacity",
+            "desk:group-data-[collapsed]/app:group-hover/hd:opacity-0 desk:group-data-[collapsed]/app:group-focus-within/hd:opacity-0",
+          )}
+          href="/"
+          aria-label="SAMA home"
+        >
           <LogoWord className={cx("h-4 w-auto text-t1", "desk:group-data-[collapsed]/app:hidden")} />
           <LogoMark className={cx("hidden h-6.5 w-5 shrink-0", "desk:group-data-[collapsed]/app:block")} />
         </Link>
         <IconButton
-          className={cx("phone:hidden", "desk:group-data-[collapsed]/app:absolute desk:group-data-[collapsed]/app:inset-0 desk:group-data-[collapsed]/app:opacity-0 desk:group-data-[collapsed]/app:transition-opacity desk:group-data-[collapsed]/app:group-hover/hd:opacity-100 desk:group-data-[collapsed]/app:focus-visible:opacity-100 desk:group-data-[collapsed]/app:*:-scale-x-100")}
+          className={cx(
+            "phone:hidden",
+            "desk:group-data-[collapsed]/app:absolute desk:group-data-[collapsed]/app:inset-0 desk:group-data-[collapsed]/app:opacity-0 desk:group-data-[collapsed]/app:transition-opacity desk:group-data-[collapsed]/app:group-hover/hd:opacity-100 desk:group-data-[collapsed]/app:focus-visible:opacity-100 desk:group-data-[collapsed]/app:*:-scale-x-100",
+          )}
           label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           onClick={onToggleCollapsed}
         >
@@ -69,7 +90,14 @@ export function Sidebar({ collapsed, onToggleCollapsed }: { collapsed: boolean; 
       <nav className="flex flex-col gap-1">
         {NAV.map((section) => (
           <div key={section.title} className="flex flex-col gap-1">
-            <div className={cx("px-3 pt-3 pb-1 text-xs font-medium whitespace-nowrap text-t2", "desk:group-data-[collapsed]/app:invisible desk:group-data-[collapsed]/app:h-3.5 desk:group-data-[collapsed]/app:p-0 desk:group-data-[collapsed]/app:pt-1.5")}>{section.title}</div>
+            <div
+              className={cx(
+                "px-3 pt-3 pb-1 text-xs font-medium whitespace-nowrap text-t2",
+                "desk:group-data-[collapsed]/app:invisible desk:group-data-[collapsed]/app:h-3.5 desk:group-data-[collapsed]/app:p-0 desk:group-data-[collapsed]/app:pt-1.5",
+              )}
+            >
+              {section.title}
+            </div>
             {section.items.map((item) => (
               <NavLink key={item.href} item={item} active={isActive(pathname, item)} />
             ))}
@@ -88,12 +116,26 @@ export function Sidebar({ collapsed, onToggleCollapsed }: { collapsed: boolean; 
           <Tip>Get help</Tip>
         </a>
         {/* Expanded: a labelled row with a sun/moon switch. Collapsed: one icon button that flips the theme. */}
-        <div className={cx(itemClass, "justify-between pr-1.5 hover:bg-transparent hover:text-t2 active:scale-100")}>
-          <button type="button" onClick={toggle} aria-label={dark ? "Switch to light mode" : "Switch to dark mode"} className="flex flex-1 items-center gap-3 text-left desk:group-data-[collapsed]/app:justify-center">
+        <div
+          className={cx(
+            itemClass,
+            "justify-between pr-1.5 hover:bg-transparent hover:text-t2 active:scale-100",
+          )}
+        >
+          <button
+            type="button"
+            onClick={toggle}
+            aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+            className="flex flex-1 items-center gap-3 text-left desk:group-data-[collapsed]/app:justify-center"
+          >
             <Icon name={dark ? "moon" : "sun"} />
             <span className="desk:group-data-[collapsed]/app:hidden">Theme</span>
           </button>
-          <div role="radiogroup" aria-label="Theme" className="flex rounded-full border border-bd bg-s1 p-0.5 desk:group-data-[collapsed]/app:hidden">
+          <div
+            role="radiogroup"
+            aria-label="Theme"
+            className="flex rounded-full border border-bd bg-s1 p-0.5 desk:group-data-[collapsed]/app:hidden"
+          >
             {([false, true] as const).map((isDark) => (
               <button
                 key={String(isDark)}
@@ -102,7 +144,10 @@ export function Sidebar({ collapsed, onToggleCollapsed }: { collapsed: boolean; 
                 aria-checked={dark === isDark}
                 aria-label={isDark ? "Dark" : "Light"}
                 onClick={() => dark !== isDark && toggle()}
-                className={cx("grid size-7 place-items-center rounded-full transition", dark === isDark ? "bg-s2 text-t1" : "text-t3 hover:text-t1")}
+                className={cx(
+                  "grid size-7 place-items-center rounded-full transition",
+                  dark === isDark ? "bg-s2 text-t1" : "text-t3 hover:text-t1",
+                )}
               >
                 <Icon name={isDark ? "moon" : "sun"} size={16} />
               </button>

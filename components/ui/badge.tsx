@@ -12,5 +12,9 @@ const TONE: Record<Tone, string> = {
 
 /** Small status pill, such as how busy a Circle is. */
 export function Badge({ tone, children }: { tone: Tone; children: ReactNode }) {
-  return <span className={cx("rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap", TONE[tone])}>{children}</span>;
+  return (
+    <span className={cx("rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap", TONE[tone])}>
+      {children}
+    </span>
+  );
 }

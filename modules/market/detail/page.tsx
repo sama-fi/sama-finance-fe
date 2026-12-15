@@ -43,7 +43,10 @@ export default function StockPage({ symbol }: { symbol: string }) {
     const heldSol = balanceOf("SOL");
     return (
       <div className="mx-auto w-full max-w-300">
-        <Link href="/markets" className="mb-4 inline-flex items-center gap-1 text-[13px] font-medium text-t2 hover:text-t1">
+        <Link
+          href="/markets"
+          className="mb-4 inline-flex items-center gap-1 text-[13px] font-medium text-t2 hover:text-t1"
+        >
           <Icon name="chev-left" size={18} />
           Markets
         </Link>
@@ -54,8 +57,12 @@ export default function StockPage({ symbol }: { symbol: string }) {
             <span className="text-sm text-t2">SOL · network fee token</span>
           </div>
           <div className="flex gap-2 phone:w-full phone:[&>*]:flex-1">
-            <Link href="/send" className={buttonClass({ variant: "primary" })}>Send</Link>
-            <Link href="/receive" className={buttonClass({})}>Receive</Link>
+            <Link href="/send" className={buttonClass({ variant: "primary" })}>
+              Send
+            </Link>
+            <Link href="/receive" className={buttonClass({})}>
+              Receive
+            </Link>
           </div>
         </div>
         <div className="grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] items-start gap-4 max-[900px]:grid-cols-1">
@@ -63,9 +70,14 @@ export default function StockPage({ symbol }: { symbol: string }) {
           <div className="flex flex-col gap-4">
             <Card>
               <h2 className="mb-1.5 text-lg font-semibold">About SOL</h2>
-              <p className="text-sm text-t2">SOL pays the network fee and the rent for the accounts your orders create. It is not traded in SAMA and has no Circle, so there is no swap for it here.</p>
+              <p className="text-sm text-t2">
+                SOL pays the network fee and the rent for the accounts your orders create. It is not traded in
+                SAMA and has no Circle, so there is no swap for it here.
+              </p>
               <KeyValue label="Reference price">CoinGecko</KeyValue>
-              <KeyValue label="Your balance">{heldSol ? `${tokenAmountPrecise(heldSol, "SOL")} SOL` : "None"}</KeyValue>
+              <KeyValue label="Your balance">
+                {heldSol ? `${tokenAmountPrecise(heldSol, "SOL")} SOL` : "None"}
+              </KeyValue>
               {heldSol > 0 && <KeyValue label="Value">{money(heldSol * sol.price)}</KeyValue>}
             </Card>
           </div>
@@ -77,7 +89,15 @@ export default function StockPage({ symbol }: { symbol: string }) {
   if (!stock) {
     return (
       <Card className="mx-auto my-10 max-w-130">
-        <EmptyState icon="markets" title="Stock not found" action={<Link href="/markets" className={buttonClass({})}>Back to Markets</Link>}>
+        <EmptyState
+          icon="markets"
+          title="Stock not found"
+          action={
+            <Link href="/markets" className={buttonClass({})}>
+              Back to Markets
+            </Link>
+          }
+        >
           We do not list {symbol}. Pick one from the Markets list.
         </EmptyState>
       </Card>
@@ -86,7 +106,13 @@ export default function StockPage({ symbol }: { symbol: string }) {
 
   const held = balanceOf(stock.symbol);
   const circles = allCircles.filter((c) => c.a === stock.symbol || c.b === stock.symbol).slice(0, 8);
-  const tabs: StockTab[] = ["overview", "stats", "analysis", ...(stock.symbol.toUpperCase() in FUNDAMENTALS_MAP ? (["company"] as StockTab[]) : []), "news"];
+  const tabs: StockTab[] = [
+    "overview",
+    "stats",
+    "analysis",
+    ...(stock.symbol.toUpperCase() in FUNDAMENTALS_MAP ? (["company"] as StockTab[]) : []),
+    "news",
+  ];
   const tab = tabs.find((item) => item === searchParams.get("tab")) ?? "overview";
   function setTab(next: StockTab) {
     if (next === tab) return;
@@ -98,7 +124,10 @@ export default function StockPage({ symbol }: { symbol: string }) {
 
   return (
     <div className="mx-auto w-full max-w-300">
-      <Link href="/markets" className="mb-4 inline-flex items-center gap-1 text-[13px] font-medium text-t2 hover:text-t1">
+      <Link
+        href="/markets"
+        className="mb-4 inline-flex items-center gap-1 text-[13px] font-medium text-t2 hover:text-t1"
+      >
         <Icon name="chev-left" size={18} />
         Markets
       </Link>
@@ -109,7 +138,10 @@ export default function StockPage({ symbol }: { symbol: string }) {
           <span className="text-sm text-t2">{tokenLabel(stock.symbol)} · tokenized stock on Solana</span>
         </div>
         <div className="flex gap-2 phone:w-full phone:[&>*]:flex-1">
-          <Link href={`/swap?from=USDC&to=${stock.symbol}`} className={cx(buttonClass({ variant: "primary" }))}>
+          <Link
+            href={`/swap?from=USDC&to=${stock.symbol}`}
+            className={cx(buttonClass({ variant: "primary" }))}
+          >
             <Icon name="swap" size={18} />
             Swap
           </Link>
@@ -124,7 +156,12 @@ export default function StockPage({ symbol }: { symbol: string }) {
         <div className="flex min-w-0 flex-col gap-4">
           <StockChart stock={stock} />
           <StockTabs tabs={tabs} value={tab} onChange={setTab} />
-          <div id="stock-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="flex flex-col gap-4">
+          <div
+            id="stock-panel"
+            role="tabpanel"
+            aria-labelledby={`tab-${tab}`}
+            className="flex flex-col gap-4"
+          >
             {tab === "overview" && (
               <>
                 <StockGlance symbol={stock.symbol} livePrice={stock.price} onOpen={setTab} />

@@ -4,7 +4,17 @@ import { Icon } from "@/components/icons/icon";
 import { Card } from "@/components/ui/card";
 
 /** Breadcrumb back to the Explorer, a title with an optional line under it, and something on the right. */
-export function ExplorerHeader({ crumb, title, sub, right }: { crumb?: string; title: ReactNode; sub?: ReactNode; right?: ReactNode }) {
+export function ExplorerHeader({
+  crumb,
+  title,
+  sub,
+  right,
+}: {
+  crumb?: string;
+  title: ReactNode;
+  sub?: ReactNode;
+  right?: ReactNode;
+}) {
   return (
     <>
       <nav aria-label="Breadcrumb" className="mb-4 flex items-center gap-1 text-[13px] font-medium text-t2">

@@ -1,14 +1,7 @@
 import type { Target } from "@/modules/portfolio/types/portfolio";
 import type { RebalancePlan } from "@/modules/portfolio/utils/plan";
-import {
-  CASH,
-  bandFor,
-  type Row,
-} from "@/modules/portfolio/utils/rebalance-engine";
-import {
-  peRatio,
-  type Fundamentals,
-} from "@/modules/rebalance/utils/sec-facts";
+import { CASH, bandFor, type Row } from "@/modules/portfolio/utils/rebalance-engine";
+import { peRatio, type Fundamentals } from "@/modules/rebalance/utils/sec-facts";
 import type { RiskRead, Technical } from "@/modules/rebalance/utils/signals";
 
 /**
@@ -68,9 +61,7 @@ export type Insight = {
   level: "good" | "info" | "warn";
   title: string;
   detail: string;
-  action?:
-    | { kind: "setTarget"; label: string; target: Target }
-    | { kind: "rebalance"; label: string };
+  action?: { kind: "setTarget"; label: string; target: Target } | { kind: "rebalance"; label: string };
 };
 
 export type Review = "quarterly" | "drift" | "hold";
@@ -87,16 +78,13 @@ export type AdvisorInput = {
 
 const pts = (n: number) => `${Math.round(n * 10) / 10}`;
 const whole = (n: number) => `${Math.round(n)}`;
-const usd = (n: number) =>
-  `$${n.toLocaleString("en-US", { maximumFractionDigits: n < 100 ? 2 : 0 })}`;
+const usd = (n: number) => `$${n.toLocaleString("en-US", { maximumFractionDigits: n < 100 ? 2 : 0 })}`;
 
 /** Rounds shares to whole percents that add up to exactly `total` (largest remainder). */
 export function roundShares(shares: number[], total: number): number[] {
   const floors = shares.map((s) => Math.floor(s));
   let left = total - floors.reduce((a, b) => a + b, 0);
-  const order = shares
-    .map((s, i) => ({ i, r: s - Math.floor(s) }))
-    .sort((a, b) => b.r - a.r);
+  const order = shares.map((s, i) => ({ i, r: s - Math.floor(s) })).sort((a, b) => b.r - a.r);
   for (const { i } of order) {
     if (left <= 0) break;
     floors[i]! += 1;
@@ -110,34 +98,23 @@ export function roundShares(shares: number[], total: number): number[] {
  * stays as the person set it. It lowers concentration while asking for about half the trades of going fully equal.
  */
 export function gentlerTarget(rows: Row[], target: Target): Target | null {
-  const stocks = rows.filter(
-    (r) => r.symbol !== CASH && (r.current > 0 || r.target > 0),
-  );
+  const stocks = rows.filter((r) => r.symbol !== CASH && (r.current > 0 || r.target > 0));
   if (stocks.length < 2) return null;
   const cashTarget = Number(target[CASH]) || 0;
   const stockTotal = 100 - cashTarget;
   const held = stocks.reduce((s, r) => s + r.value, 0);
   const raw = stocks.map(
-    (r) =>
-      stockTotal *
-      (0.5 * (held > 0 ? r.value / held : 1 / stocks.length) +
-        0.5 / stocks.length),
+    (r) => stockTotal * (0.5 * (held > 0 ? r.value / held : 1 / stocks.length) + 0.5 / stocks.length),
   );
   const wholeShares = roundShares(raw, stockTotal);
   const next: Target = { ...target };
   stocks.forEach((r, i) => (next[r.symbol] = wholeShares[i]!));
-  const same = Object.keys(next).every(
-    (k) => (Number(next[k]) || 0) === (Number(target[k]) || 0),
-  );
+  const same = Object.keys(next).every((k) => (Number(next[k]) || 0) === (Number(target[k]) || 0));
   return same ? null : next;
 }
 
 /** Holds an asset at the share it has now and leaves the money it would have received in USDC. Whole percents, still summing to 100. */
-export function deferBuyTarget(
-  rows: Row[],
-  target: Target,
-  symbol: string,
-): Target | null {
+export function deferBuyTarget(rows: Row[], target: Target, symbol: string): Target | null {
   const row = rows.find((r) => r.symbol === symbol);
   if (!row || symbol === CASH) return null;
   const keep = Math.max(0, Math.round(row.current));
@@ -151,10 +128,7 @@ export function deferBuyTarget(
 }
 
 /** The market-based rules. Each needs real data for the asset it speaks about and is skipped without it. */
-function marketInsights(
-  { rows, plan, target }: AdvisorInput,
-  market: MarketInput,
-): Insight[] {
+function marketInsights({ rows, plan, target }: AdvisorInput, market: MarketInput): Insight[] {
   const out: Insight[] = [];
   const stocks = rows.filter((r) => r.symbol !== CASH);
   const stockValue = stocks.reduce((s, r) => s + r.value, 0);
@@ -162,14 +136,7 @@ function marketInsights(
   // 1. The rebalance would buy something that is falling.
   for (const t of plan.trades.filter((x) => x.side === "buy")) {
     const a = market.assets[t.symbol]?.tech;
-    if (
-      !a ||
-      a.trend !== "down" ||
-      a.mom30Pct === null ||
-      a.mom30Pct >= 0 ||
-      a.vsSma50Pct === null
-    )
-      continue;
+    if (!a || a.trend !== "down" || a.mom30Pct === null || a.mom30Pct >= 0 || a.vsSma50Pct === null) continue;
     const deferred = deferBuyTarget(rows, target, t.symbol);
     out.push({
       id: `down-${t.symbol}`,
@@ -236,17 +203,11 @@ function marketInsights(
   // 4. Fundamentals of the big holdings.
   for (const r of stocks) {
     const a = market.assets[r.symbol];
-    if (
-      !a?.fund ||
-      stockValue <= 0 ||
-      (r.value / stockValue) * 100 < FUNDAMENTALS_MIN_PCT
-    )
-      continue;
+    if (!a?.fund || stockValue <= 0 || (r.value / stockValue) * 100 < FUNDAMENTALS_MIN_PCT) continue;
     const f = a.fund;
     const pe = peRatio(a.price, f.epsDiluted);
     const notes: string[] = [];
-    if (f.netIncome !== null && f.netIncome < 0)
-      notes.push("it reported a net loss last fiscal year");
+    if (f.netIncome !== null && f.netIncome < 0) notes.push("it reported a net loss last fiscal year");
     if (f.revenueGrowthPct !== null && f.revenueGrowthPct < 0)
       notes.push(`revenue fell ${pts(Math.abs(f.revenueGrowthPct))}%`);
     if (pe !== null && pe >= PE_RICH)
@@ -292,8 +253,7 @@ export function advise(input: AdvisorInput): Insight[] {
         id: "empty",
         level: "info",
         title: "No tracked assets in this wallet yet",
-        detail:
-          "Add tokens to a stock or USDC in your target, then SAMA can read the mix and advise.",
+        detail: "Add tokens to a stock or USDC in your target, then SAMA can read the mix and advise.",
       },
     ];
   }
@@ -316,10 +276,7 @@ export function advise(input: AdvisorInput): Insight[] {
       action: { kind: "rebalance", label: "Review rebalance" },
     });
   } else if (band.breached && worst) {
-    const dir =
-      (rows.find((r) => r.symbol === worst.symbol)?.diff ?? 0) > 0
-        ? "under"
-        : "over";
+    const dir = (rows.find((r) => r.symbol === worst.symbol)?.diff ?? 0) > 0 ? "under" : "over";
     out.push({
       id: "status",
       level: "warn",
@@ -357,9 +314,7 @@ export function advise(input: AdvisorInput): Insight[] {
       title: `${top.symbol} is ${Math.round(topShare)}% of your stocks`,
       detail:
         "One stock drives most of the result. That is a choice, but a wider spread cuts the damage when one falls.",
-      action: gentler
-        ? { kind: "setTarget", label: "Use a gentler target", target: gentler }
-        : undefined,
+      action: gentler ? { kind: "setTarget", label: "Use a gentler target", target: gentler } : undefined,
     });
   } else {
     const heavy = stocks.find((r) => r.target > CONCENTRATED_PCT);
@@ -368,8 +323,7 @@ export function advise(input: AdvisorInput): Insight[] {
         id: "target-heavy",
         level: "info",
         title: `Your target puts ${heavy.target}% in ${heavy.symbol}`,
-        detail:
-          "Rebalancing will keep it there. Lower it if you did not mean to lean on one stock.",
+        detail: "Rebalancing will keep it there. Lower it if you did not mean to lean on one stock.",
         action: gentler
           ? {
               kind: "setTarget",
@@ -386,16 +340,13 @@ export function advise(input: AdvisorInput): Insight[] {
       id: "idle-cash",
       level: "info",
       title: `${Math.round(cash.current)}% of the mix is idle USDC`,
-      detail:
-        "Your target holds no cash, so a rebalance will put it to work in the stocks you chose.",
+      detail: "Your target holds no cash, so a rebalance will put it to work in the stocks you chose.",
     });
   }
 
   const walletUsd = heldUsd + untracked.reduce((s, u) => s + u.usd, 0);
   const left = untracked
-    .filter(
-      (u) => walletUsd > 0 && (u.usd / walletUsd) * 100 >= UNTRACKED_MIN_PCT,
-    )
+    .filter((u) => walletUsd > 0 && (u.usd / walletUsd) * 100 >= UNTRACKED_MIN_PCT)
     .sort((a, b) => b.usd - a.usd);
   if (left.length) {
     const big = left[0]!;
@@ -423,8 +374,7 @@ export function advise(input: AdvisorInput): Insight[] {
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
 const r2 = (n: number) => Math.round(n * 100) / 100;
-const n1 = (n: number | null | undefined) =>
-  n == null || !Number.isFinite(n) ? null : r1(n);
+const n1 = (n: number | null | undefined) => (n == null || !Number.isFinite(n) ? null : r1(n));
 
 /** What the AI is shown: numbers only, no wallet address. */
 export type AssetFacts = {
@@ -485,16 +435,11 @@ export function adviceFacts(
             vol30Pct: n1(a.tech?.vol30Pct),
             drawdown90Pct: n1(a.tech?.drawdown90Pct),
             riskSharePct:
-              market.risk?.share[r.symbol] != null
-                ? r1(market.risk.share[r.symbol]! * 100)
-                : null,
+              market.risk?.share[r.symbol] != null ? r1(market.risk.share[r.symbol]! * 100) : null,
             peRatio: n1(a.fund ? peRatio(a.price, a.fund.epsDiluted) : null),
             revenueGrowthPct: n1(a.fund?.revenueGrowthPct),
             netMarginPct: n1(a.fund?.netMarginPct),
-            volume24hUsd:
-              a.token?.volume24hUsd != null
-                ? Math.round(a.token.volume24hUsd)
-                : null,
+            volume24hUsd: a.token?.volume24hUsd != null ? Math.round(a.token.volume24hUsd) : null,
           };
         })
     : [];
@@ -531,10 +476,7 @@ export function adviceFacts(
  * (lower 30-day volatility) get more. Half the weight is equal-split, because one month of volatility is a noisy guess
  * and the backtest could not tune anything finer. Null when volatility is missing for any stock or nothing changes.
  */
-export function suggestTarget(
-  draft: Target,
-  market: MarketInput | undefined,
-): Target | null {
+export function suggestTarget(draft: Target, market: MarketInput | undefined): Target | null {
   if (!market) return null;
   const stocks = Object.keys(draft).filter((k) => k !== "USDC");
   if (stocks.length < 2) return null;

@@ -7,7 +7,14 @@ export function FaucetArt({ size = 72 }: { size?: number }) {
   const still = useReducedMotion();
   const loop = { duration: 1.9, repeat: Infinity, ease: "easeIn" as const };
   return (
-    <svg width={size} height={size} viewBox="0 0 72 72" fill="none" aria-hidden="true" className="shrink-0 overflow-visible">
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 72 72"
+      fill="none"
+      aria-hidden="true"
+      className="shrink-0 overflow-visible"
+    >
       {/* pipe, body and spout */}
       <rect x="6" y="9" width="34" height="9" rx="4.5" fill="var(--s2)" />
       <rect x="31" y="6" width="9" height="22" rx="4.5" fill="var(--t3)" />

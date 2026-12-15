@@ -31,14 +31,18 @@ export function recordFullRebalance(address: string) {
 }
 
 function useTimestamp(key: string) {
-  return useSyncExternalStore(subscribe, () => {
-    try {
-      const value = Number(localStorage.getItem(key));
-      return Number.isSafeInteger(value) && value > 0 ? value : 0;
-    } catch {
-      return 0;
-    }
-  }, () => 0);
+  return useSyncExternalStore(
+    subscribe,
+    () => {
+      try {
+        const value = Number(localStorage.getItem(key));
+        return Number.isSafeInteger(value) && value > 0 ? value : 0;
+      } catch {
+        return 0;
+      }
+    },
+    () => 0,
+  );
 }
 
 export function useRebalanceReview() {
@@ -55,14 +59,36 @@ export function useRebalanceReview() {
   const last = useTimestamp("sama-full:" + address);
   const rows = useMemo(() => driftRows(balances, target, priceOf), [balances, target, priceOf]);
   const plan = useMemo(() => buildPlan(rows, priceOf), [rows, priceOf]);
-  const invalid = rows.find(({symbol, target}) => (target || balances[symbol]) &&
-    (!bySymbol[symbol]?.tradable || !Number.isFinite(priceOf(symbol)) || priceOf(symbol) <= 0));
-  const blocked = isLoading || loadingPrices ? "Loading balances and prices…"
-    : balanceError || error ? "Unable to refresh balances or prices."
-    : invalid ? "Check price and trading availability for " + invalid.symbol : null;
+  const invalid = rows.find(
+    ({ symbol, target }) =>
+      (target || balances[symbol]) &&
+      (!bySymbol[symbol]?.tradable || !Number.isFinite(priceOf(symbol)) || priceOf(symbol) <= 0),
+  );
+  const blocked =
+    isLoading || loadingPrices
+      ? "Loading balances and prices…"
+      : balanceError || error
+        ? "Unable to refresh balances or prices."
+        : invalid
+          ? "Check price and trading availability for " + invalid.symbol
+          : null;
   const trigger = reviewTrigger(plan.band.breached, since, last, now);
-  const due = !!address && !blocked && trigger !== "hold" && plan.orders.length > 0 &&
+  const due =
+    !!address &&
+    !blocked &&
+    trigger !== "hold" &&
+    plan.orders.length > 0 &&
     rows.reduce((sum, r) => sum + r.target, 0) === 100;
-  return { rows, plan, now, last, blocked, due, trigger, quarterly: since > 0,
-    next: nextQuarter(Math.max(since, last)), toggleQuarterly: () => save(key, since ? 0 : Date.now()) } as const;
+  return {
+    rows,
+    plan,
+    now,
+    last,
+    blocked,
+    due,
+    trigger,
+    quarterly: since > 0,
+    next: nextQuarter(Math.max(since, last)),
+    toggleQuarterly: () => save(key, since ? 0 : Date.now()),
+  } as const;
 }

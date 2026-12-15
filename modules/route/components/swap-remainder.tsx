@@ -18,7 +18,13 @@ import { rpc } from "@/modules/order/utils/build";
 import { useMatch } from "@/modules/match/components/match-provider";
 import { signingStore } from "@/modules/match/utils/signing";
 import type { OrderExecution } from "@/modules/match/utils/execution";
-import { buildRoute, quoteRoute, venueNow, type RouteAsset, type RouteQuote } from "@/modules/route/utils/route";
+import {
+  buildRoute,
+  quoteRoute,
+  venueNow,
+  type RouteAsset,
+  type RouteQuote,
+} from "@/modules/route/utils/route";
 
 const SLIPPAGE_BPS = 100;
 
@@ -40,9 +46,19 @@ export function SwapRemainder({ entry }: { entry: OrderExecution }) {
   const [attempt, setAttempt] = useState(0);
   const sig = route?.signature;
   const venue = venueNow();
-  const asRoute = (s: string): RouteAsset | null => { const a = bySymbol[s]; return a ? { symbol: s, mint: a.mint, decimals: a.decimals, tokenProgram: a.tokenProgram } : null; };
-  const a = asRoute(from), b = asRoute(to), usdc = asRoute("USDC");
-  const canQuote = execution.final && atoms !== "0" && a?.mint === placed.sellMint && b?.mint === placed.buyMint && address === placed.owner;
+  const asRoute = (s: string): RouteAsset | null => {
+    const a = bySymbol[s];
+    return a ? { symbol: s, mint: a.mint, decimals: a.decimals, tokenProgram: a.tokenProgram } : null;
+  };
+  const a = asRoute(from),
+    b = asRoute(to),
+    usdc = asRoute("USDC");
+  const canQuote =
+    execution.final &&
+    atoms !== "0" &&
+    a?.mint === placed.sellMint &&
+    b?.mint === placed.buyMint &&
+    address === placed.owner;
   const tracking = route?.status === "confirmed" || route?.status === "pending";
 
   useEffect(() => {
@@ -50,48 +66,78 @@ export function SwapRemainder({ entry }: { entry: OrderExecution }) {
     const ctl = new AbortController();
     setQuote(null);
     setError("");
-    quoteRoute(a, b, usdc, atoms, SLIPPAGE_BPS, ctl.signal).then(q => { if (!ctl.signal.aborted) setQuote(q); }, (e: unknown) => { if (!ctl.signal.aborted) setError(describeTxError(e)); });
+    quoteRoute(a, b, usdc, atoms, SLIPPAGE_BPS, ctl.signal).then(
+      (q) => {
+        if (!ctl.signal.aborted) setQuote(q);
+      },
+      (e: unknown) => {
+        if (!ctl.signal.aborted) setError(describeTxError(e));
+      },
+    );
     return () => ctl.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bySymbol, from, to, atoms, attempt, canQuote, tracking]);
 
-  if (tracking && sig) return (
-    <Card className="mt-3 w-full text-left">
-      <p role="status" className="text-sm">{route.status === "confirmed" ? "External swap confirmed" : "Checking external swap. Do not resubmit."} · {tokenLabel(from)} → {tokenLabel(to)}</p>
-      <a className="text-sm text-act hover:underline" href={txUrl(sig)} target="_blank" rel="noreferrer">View transaction</a>
-    </Card>
-  );
-  if (!a || !b || !usdc || !canQuote) return <p className="mt-3 text-sm text-t2">Use the original wallet and pair to review this remainder.</p>;
+  if (tracking && sig)
+    return (
+      <Card className="mt-3 w-full text-left">
+        <p role="status" className="text-sm">
+          {route.status === "confirmed"
+            ? "External swap confirmed"
+            : "Checking external swap. Do not resubmit."}{" "}
+          · {tokenLabel(from)} → {tokenLabel(to)}
+        </p>
+        <a className="text-sm text-act hover:underline" href={txUrl(sig)} target="_blank" rel="noreferrer">
+          View transaction
+        </a>
+      </Card>
+    );
+  if (!a || !b || !usdc || !canQuote)
+    return <p className="mt-3 text-sm text-t2">Use the original wallet and pair to review this remainder.</p>;
   const dec = (s: string) => bySymbol[s]!.decimals;
   const outUi = quote ? Number(quote.outAtoms) / 10 ** dec(to) : 0;
   const minUi = quote ? Number(quote.minOutAtoms) / 10 ** dec(to) : 0;
 
   async function run() {
-    if (!address || !a || !b || !usdc || !quote || busy || signingStore.get() || tracking || !canQuote) return;
+    if (!address || !a || !b || !usdc || !quote || busy || signingStore.get() || tracking || !canQuote)
+      return;
     signingStore.set({ kind: "swap", status: "Checking the unmatched amount…" });
     setBusy(true);
     setError("");
     try {
       const built = await buildRoute(address, a, b, usdc, atoms, SLIPPAGE_BPS);
       if (built.inAtoms !== atoms) throw new Error("The route amount differs from the unmatched amount.");
-      if (BigInt(built.minOutAtoms) < BigInt(quote.minOutAtoms) || built.path.join("/") !== quote.path.join("/")) {
+      if (
+        BigInt(built.minOutAtoms) < BigInt(quote.minOutAtoms) ||
+        built.path.join("/") !== quote.path.join("/")
+      ) {
         setQuote(built);
         setError("The route changed. Review the updated minimum before signing.");
         return;
       }
       // Check the original order's cumulative fill again before signing a separate transaction.
-      const [account, batch] = (await rpc.getMultipleAccounts([solanaAddress(placed.order), solanaAddress(placed.batch)], {
-        encoding: "base64", commitment: "confirmed",
-      }).send()).value;
+      const [account, batch] = (
+        await rpc
+          .getMultipleAccounts([solanaAddress(placed.order), solanaAddress(placed.batch)], {
+            encoding: "base64",
+            commitment: "confirmed",
+          })
+          .send()
+      ).value;
       if (!account || !batch || account.owner !== placed.program || batch.owner !== placed.program)
         throw new Error("Could not verify the original order and round.");
-      const decode = (encoded: string) => new DataView(Uint8Array.from(atob(encoded), c => c.charCodeAt(0)).buffer);
-      const order = decode(account.data[0]), round = decode(batch.data[0]);
+      const decode = (encoded: string) =>
+        new DataView(Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0)).buffer);
+      const order = decode(account.data[0]),
+        round = decode(batch.data[0]);
       // Anchor BatchState 3 = Rejected, 5 = Settled. Both prevent further ring fills.
-      if (round.getBigUint64(8, true) !== BigInt(placed.round) || ![3, 5].includes(round.getUint8(16)) ||
-          order.getBigUint64(40, true) !== BigInt(placed.round) ||
-          order.getBigUint64(88, true) !== BigInt(placed.sellAtoms) ||
-          order.getBigUint64(96, true) + BigInt(atoms) !== BigInt(placed.sellAtoms)) {
+      if (
+        round.getBigUint64(8, true) !== BigInt(placed.round) ||
+        ![3, 5].includes(round.getUint8(16)) ||
+        order.getBigUint64(40, true) !== BigInt(placed.round) ||
+        order.getBigUint64(88, true) !== BigInt(placed.sellAtoms) ||
+        order.getBigUint64(96, true) + BigInt(atoms) !== BigInt(placed.sellAtoms)
+      ) {
         throw new Error("Order totals changed. Check Activity before swapping.");
       }
       const signature = await signAndSend(built.tx);
@@ -111,7 +157,9 @@ export function SwapRemainder({ entry }: { entry: OrderExecution }) {
         <VenueBadge venue={venue} />
       </div>
       <p className="mt-1 text-[13px] text-t2">
-        {tokenAmount(units)} {tokenLabel(from)} remains from this order. You can keep it or swap it for {tokenLabel(to)} {venue === "jupiter" ? "on Jupiter" : "in the Meteora pool"} with a separate signature and a new minimum.
+        {tokenAmount(units)} {tokenLabel(from)} remains from this order. You can keep it or swap it for{" "}
+        {tokenLabel(to)} {venue === "jupiter" ? "on Jupiter" : "in the Meteora pool"} with a separate
+        signature and a new minimum.
       </p>
 
       <div className="mt-3 flex flex-wrap items-center gap-1.5 text-sm font-semibold" aria-label="Route">
@@ -124,7 +172,11 @@ export function SwapRemainder({ entry }: { entry: OrderExecution }) {
         ))}
       </div>
 
-      {!quote && !error && <p className="mt-3 text-sm text-t2">Getting a price from {venue === "jupiter" ? "Jupiter" : "Meteora"}…</p>}
+      {!quote && !error && (
+        <p className="mt-3 text-sm text-t2">
+          Getting a price from {venue === "jupiter" ? "Jupiter" : "Meteora"}…
+        </p>
+      )}
       {quote && (
         <div className="mt-2">
           <KeyValue label="You send">
@@ -136,9 +188,16 @@ export function SwapRemainder({ entry }: { entry: OrderExecution }) {
           <KeyValue label={`Least you get (${SLIPPAGE_BPS / 100}% slippage)`}>
             {tokenAmountPrecise(minUi, to)} {tokenLabel(to)}
           </KeyValue>
-          <KeyValue label="Price impact">{quote.impactPct == null ? "Not reported" : `${quote.impactPct.toFixed(2)}%`}</KeyValue>
+          <KeyValue label="Price impact">
+            {quote.impactPct == null ? "Not reported" : `${quote.impactPct.toFixed(2)}%`}
+          </KeyValue>
           {quote.hops === 2 && <KeyValue label="Route">Two swaps through USDC, in one transaction</KeyValue>}
-          {!quote.depthIsMeasured && <p className="mt-1.5 text-xs text-t3">Devnet only: this pool&apos;s depth is set by SAMA, not copied from a real market, so the price impact is an estimate. On mainnet this swap runs on Jupiter.</p>}
+          {!quote.depthIsMeasured && (
+            <p className="mt-1.5 text-xs text-t3">
+              Devnet only: this pool&apos;s depth is set by SAMA, not copied from a real market, so the price
+              impact is an estimate. On mainnet this swap runs on Jupiter.
+            </p>
+          )}
         </div>
       )}
 
@@ -147,9 +206,22 @@ export function SwapRemainder({ entry }: { entry: OrderExecution }) {
           {error}
         </p>
       )}
-      {route?.status === "failed" && <a className="block text-sm text-neg" href={txUrl(route.signature)} target="_blank" rel="noreferrer">External swap failed · View transaction</a>}
-      <Button className="mt-3 w-full" variant="primary" disabled={busy || (!quote && !error)} onClick={quote ? run : () => setAttempt((n) => n + 1)}>
-        {busy ? "Confirm in your wallet…" : error && !quote ? "Try again" : `Swap ${tokenAmount(units)} ${tokenLabel(from)} for ${tokenLabel(to)}`}
+      {route?.status === "failed" && (
+        <a className="block text-sm text-neg" href={txUrl(route.signature)} target="_blank" rel="noreferrer">
+          External swap failed · View transaction
+        </a>
+      )}
+      <Button
+        className="mt-3 w-full"
+        variant="primary"
+        disabled={busy || (!quote && !error)}
+        onClick={quote ? run : () => setAttempt((n) => n + 1)}
+      >
+        {busy
+          ? "Confirm in your wallet…"
+          : error && !quote
+            ? "Try again"
+            : `Swap ${tokenAmount(units)} ${tokenLabel(from)} for ${tokenLabel(to)}`}
       </Button>
     </Card>
   );

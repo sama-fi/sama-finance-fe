@@ -5,7 +5,12 @@ import { money } from "@/lib/format";
 import type { PairLeg } from "@/modules/portfolio/utils/plan";
 import { tokenLabel } from "@/modules/swap/utils/quote";
 
-const STATUS: Record<PairLeg["stats"]["status"], string> = { busy: "Busy", steady: "Steady", quiet: "Quiet", none: "New" };
+const STATUS: Record<PairLeg["stats"]["status"], string> = {
+  busy: "Busy",
+  steady: "Steady",
+  quiet: "Quiet",
+  none: "New",
+};
 
 /** The Circles a rebalance would join: one sealed order each. How much matches is only known once the round settles. */
 export function CirclesJoined({ pairs }: { pairs: PairLeg[] }) {
@@ -24,7 +29,11 @@ export function CirclesJoined({ pairs }: { pairs: PairLeg[] }) {
                 </RowIcon>
               }
               title={`${tokenLabel(p.a)} → ${tokenLabel(p.b)} · ${money(p.usd)}`}
-              detail={p.stats.status === "none" ? "No Circle yet · your trade opens one" : `${STATUS[p.stats.status]} · ${p.stats.people} people`}
+              detail={
+                p.stats.status === "none"
+                  ? "No Circle yet · your trade opens one"
+                  : `${STATUS[p.stats.status]} · ${p.stats.people} people`
+              }
               trail="Sealed order"
             />
           ))}

@@ -9,4 +9,5 @@ const RAIL_KEY = "sama.collapsed";
 export const RAIL_BOOT_SCRIPT = `(function(){try{if(localStorage.getItem(${JSON.stringify(RAIL_KEY)})==="1")document.documentElement.setAttribute("data-collapsed","")}catch(e){}})()`;
 
 /** Keeps the `<html>` marker in step when the person toggles the rail. */
-export const markRailCollapsed = (collapsed: boolean) => document.documentElement.toggleAttribute("data-collapsed", collapsed);
+export const markRailCollapsed = (collapsed: boolean) =>
+  document.documentElement.toggleAttribute("data-collapsed", collapsed);

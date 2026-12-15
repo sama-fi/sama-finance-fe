@@ -1,5 +1,7 @@
 "use client";
 
+import { LatestNews } from "@/modules/market/components/latest-news";
+
 import Link from "next/link";
 import { useMemo } from "react";
 import { usePortfolio } from "@/modules/portfolio/components/portfolio-provider";
@@ -26,7 +28,13 @@ export default function OverviewScreen() {
     () =>
       Object.entries(balances)
         .filter(([, amount]) => amount > 0)
-        .map(([symbol, amount]) => ({ symbol, amount, price: priceOf(symbol), value: amount * priceOf(symbol), target: target[symbol] ?? 0 }))
+        .map(([symbol, amount]) => ({
+          symbol,
+          amount,
+          price: priceOf(symbol),
+          value: amount * priceOf(symbol),
+          target: target[symbol] ?? 0,
+        }))
         .sort((a, b) => Number(a.symbol === "USDC") - Number(b.symbol === "USDC") || b.value - a.value),
     [balances, target, priceOf],
   );
@@ -34,7 +42,11 @@ export default function OverviewScreen() {
   const connected = ready && !!address;
   // Until the wallet SDK has loaded we cannot tell signed-in from signed-out, so show placeholders instead of "Not connected".
   const loading = !ready || (connected && isLoading);
-  const emptyHint = !connected ? "Connect a wallet to see your holdings." : loading ? `Reading your wallet on Solana ${env.cluster}…` : `Nothing here yet. Send USDC or a tokenized stock on Solana ${env.cluster} to your address.`;
+  const emptyHint = !connected
+    ? "Connect a wallet to see your holdings."
+    : loading
+      ? `Reading your wallet on Solana ${env.cluster}…`
+      : `Nothing here yet. Send USDC or a tokenized stock on Solana ${env.cluster} to your address.`;
 
   return (
     <div className="mx-auto grid w-full max-w-350 grid-cols-[minmax(0,1fr)_380px] gap-x-10 pt-5 narrow:grid-cols-1">
@@ -44,7 +56,10 @@ export default function OverviewScreen() {
       </div>
       <hr className="col-span-full mt-0 mb-5 border-0 border-t border-bd narrow:mt-5" />
       {loading && lines.length === 0 ? (
-        <section><h2 className="text-lg font-semibold">Your assets</h2><SkeletonList rows={4} className="mt-3" /></section>
+        <section>
+          <h2 className="text-lg font-semibold">Your assets</h2>
+          <SkeletonList rows={4} className="mt-3" />
+        </section>
       ) : lines.length === 0 ? (
         <section>
           <h2 className="text-lg font-semibold">Your assets</h2>
@@ -55,12 +70,23 @@ export default function OverviewScreen() {
               action={
                 connected ? (
                   <div className="flex gap-2">
-                    <Link href="/receive" className={buttonClass({})}>Show my address</Link>
+                    <Link href="/receive" className={buttonClass({})}>
+                      Show my address
+                    </Link>
                     <FaucetButton />
-                    <Link href="/markets" className={buttonClass({ variant: "primary" })}>Browse markets</Link>
+                    <Link href="/markets" className={buttonClass({ variant: "primary" })}>
+                      Browse markets
+                    </Link>
                   </div>
                 ) : (
-                  <button type="button" onClick={signIn} disabled={!ready} className={buttonClass({ variant: "primary" })}>{ready ? "Connect wallet" : "Loading…"}</button>
+                  <button
+                    type="button"
+                    onClick={signIn}
+                    disabled={!ready}
+                    className={buttonClass({ variant: "primary" })}
+                  >
+                    {ready ? "Connect wallet" : "Loading…"}
+                  </button>
                 )
               }
             >
@@ -74,6 +100,9 @@ export default function OverviewScreen() {
       <div className="narrow:mt-6">
         {connected && <PortfolioGrowth address={address} />}
         <RecentActivity activities={activities} now={now} pending={!ready} />
+        <div className="mt-5">
+          <LatestNews scope="home" />
+        </div>
       </div>
     </div>
   );

@@ -1,6 +1,5 @@
 import type { MarketTab, StockRange } from "../types/market";
 
-
 export const MARKET_TABS: Array<{ value: MarketTab; label: string }> = [
   { value: "traded", label: "Most traded" },
   { value: "gain", label: "Top gainers" },
@@ -10,7 +9,10 @@ export const MARKET_TABS: Array<{ value: MarketTab; label: string }> = [
 ];
 
 /** Points, volatility, axis labels, and how the 1D change scales over the range. */
-export const STOCK_RANGES: Record<StockRange, { points: number; volatility: number; scale: number; offset: number }> = {
+export const STOCK_RANGES: Record<
+  StockRange,
+  { points: number; volatility: number; scale: number; offset: number }
+> = {
   "1D": { points: 48, volatility: 0.012, scale: 1, offset: 0 },
   "1W": { points: 42, volatility: 0.03, scale: 1.8, offset: 1.1 },
   "1M": { points: 60, volatility: 0.05, scale: 3, offset: 2.4 },

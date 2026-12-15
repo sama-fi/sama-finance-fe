@@ -41,7 +41,20 @@ export function TransferForm({ mode = "send" }: { mode?: TransferMode }) {
   if (!ready || !own) {
     return (
       <Card className="mx-auto my-10 max-w-130">
-        <EmptyState icon="wallet" title="Connect a wallet" action={<button type="button" onClick={signIn} disabled={!ready} className={buttonClass({ variant: "primary" })}>{ready ? "Connect wallet" : "Loading…"}</button>}>
+        <EmptyState
+          icon="wallet"
+          title="Connect a wallet"
+          action={
+            <button
+              type="button"
+              onClick={signIn}
+              disabled={!ready}
+              className={buttonClass({ variant: "primary" })}
+            >
+              {ready ? "Connect wallet" : "Loading…"}
+            </button>
+          }
+        >
           Connect to send tokens.
         </EmptyState>
       </Card>
@@ -52,10 +65,30 @@ export function TransferForm({ mode = "send" }: { mode?: TransferMode }) {
   const value = Number(amount) || 0;
   const usd = value * priceOf(symbol);
   const recipient = to.trim();
-  const recents = [...new Set(activities.flatMap((a) => (a.kind === "withdraw" && isSolanaAddress(a.address) ? [a.address] : [])))].slice(0, 3);
+  const recents = [
+    ...new Set(
+      activities.flatMap((a) => (a.kind === "withdraw" && isSolanaAddress(a.address) ? [a.address] : [])),
+    ),
+  ].slice(0, 3);
 
-  const addressError = recipient === "" ? "" : recipient === own ? "That is your own wallet." : !isSolanaAddress(recipient) ? "Enter a valid Solana address." : "";
-  const problem = recipient === "" || addressError ? "Enter an address" : value <= 0 ? "Enter an amount" : value > balance ? "Not enough balance" : symbol === "SOL" && value > balance - SOL_RESERVE ? "Keep a little SOL for fees" : "";
+  const addressError =
+    recipient === ""
+      ? ""
+      : recipient === own
+        ? "That is your own wallet."
+        : !isSolanaAddress(recipient)
+          ? "Enter a valid Solana address."
+          : "";
+  const problem =
+    recipient === "" || addressError
+      ? "Enter an address"
+      : value <= 0
+        ? "Enter an amount"
+        : value > balance
+          ? "Not enough balance"
+          : symbol === "SOL" && value > balance - SOL_RESERVE
+            ? "Keep a little SOL for fees"
+            : "";
 
   async function paste() {
     try {
@@ -74,10 +107,29 @@ export function TransferForm({ mode = "send" }: { mode?: TransferMode }) {
         <span>{copy.to}</span>
         <span className="font-mono text-xs text-t3">From {shortAddress(own)}</span>
       </div>
-      <label className={cx("flex items-center gap-2 rounded-2xl border bg-s1 px-4 py-3 transition-colors focus-within:border-bd", addressError ? "border-neg" : "border-cardbd")}>
-        <input value={to} onChange={(e) => setTo(e.target.value)} placeholder="Solana address" aria-label={copy.to} spellCheck={false} autoComplete="off" autoCapitalize="off" className="min-w-0 flex-1 bg-transparent font-mono text-[15px] outline-none placeholder:font-sans placeholder:text-t3" />
+      <label
+        className={cx(
+          "flex items-center gap-2 rounded-2xl border bg-s1 px-4 py-3 transition-colors focus-within:border-bd",
+          addressError ? "border-neg" : "border-cardbd",
+        )}
+      >
+        <input
+          value={to}
+          onChange={(e) => setTo(e.target.value)}
+          placeholder="Solana address"
+          aria-label={copy.to}
+          spellCheck={false}
+          autoComplete="off"
+          autoCapitalize="off"
+          className="min-w-0 flex-1 bg-transparent font-mono text-[15px] outline-none placeholder:font-sans placeholder:text-t3"
+        />
         {to ? (
-          <button type="button" aria-label="Clear address" onClick={() => setTo("")} className="grid size-7 place-items-center rounded-full bg-s2 text-t2">
+          <button
+            type="button"
+            aria-label="Clear address"
+            onClick={() => setTo("")}
+            className="grid size-7 place-items-center rounded-full bg-s2 text-t2"
+          >
             <Icon name="close" size={14} />
           </button>
         ) : (
@@ -91,7 +143,12 @@ export function TransferForm({ mode = "send" }: { mode?: TransferMode }) {
         <div className="mt-3">
           <div className="mb-1 text-xs text-t3">Recent</div>
           {recents.map((r) => (
-            <button key={r} type="button" onClick={() => setTo(r)} className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition hover:bg-hov">
+            <button
+              key={r}
+              type="button"
+              onClick={() => setTo(r)}
+              className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition hover:bg-hov"
+            >
               <span className="grid size-9 place-items-center rounded-full bg-s2 text-t2">
                 <Icon name="clock" size={16} />
               </span>
@@ -102,7 +159,11 @@ export function TransferForm({ mode = "send" }: { mode?: TransferMode }) {
       )}
 
       <div className="mt-5 mb-1.5 text-sm text-t2">Asset</div>
-      <button type="button" onClick={() => setPicking(true)} className="flex w-full items-center gap-3 rounded-2xl border border-cardbd bg-s1 px-4 py-3 text-left transition active:scale-[.99]">
+      <button
+        type="button"
+        onClick={() => setPicking(true)}
+        className="flex w-full items-center gap-3 rounded-2xl border border-cardbd bg-s1 px-4 py-3 text-left transition active:scale-[.99]"
+      >
         <TokenLogo symbol={symbol} size={36} />
         <span className="flex min-w-0 flex-1 flex-col leading-tight">
           <b className="font-semibold">{tokenLabel(symbol)}</b>
@@ -119,10 +180,19 @@ export function TransferForm({ mode = "send" }: { mode?: TransferMode }) {
           autoComplete="off"
           placeholder="0"
           aria-label="Amount"
-          className={cx("w-full bg-transparent text-center text-[44px] leading-[1.1] font-semibold tracking-[-.02em] tabular-nums outline-none placeholder:text-t3/55", value > balance ? "text-neg" : "text-t1")}
+          className={cx(
+            "w-full bg-transparent text-center text-[44px] leading-[1.1] font-semibold tracking-[-.02em] tabular-nums outline-none placeholder:text-t3/55",
+            value > balance ? "text-neg" : "text-t1",
+          )}
         />
         <div className="mt-1 text-sm text-t2">≈ {money(usd)}</div>
-        <button type="button" onClick={() => setAmount(maxAmount(symbol === "SOL" ? Math.max(0, balance - SOL_RESERVE) : balance))} className="mt-3 rounded-full bg-s2 px-4 py-1.5 text-sm font-medium transition active:scale-95">
+        <button
+          type="button"
+          onClick={() =>
+            setAmount(maxAmount(symbol === "SOL" ? Math.max(0, balance - SOL_RESERVE) : balance))
+          }
+          className="mt-3 rounded-full bg-s2 px-4 py-1.5 text-sm font-medium transition active:scale-95"
+        >
           Max
         </button>
       </div>

@@ -24,21 +24,37 @@ type Props = {
 export function ConsensusGauge({ value, counts, className }: Props) {
   const v = Math.min(5, Math.max(1, value));
   const step = Math.min(4, Math.max(0, Math.round(v) - 1));
-  const cx0 = 120, cy0 = 116, r = 84;
+  const cx0 = 120,
+    cy0 = 116,
+    r = 84;
   const arcs = SCALE.map((color, i) => {
     // Each arc is 36 degrees wide, pulled in 7 degrees at both ends so the round caps leave a clear gap.
     const a = polar(cx0, cy0, r, 180 - 36 * i - 7);
     const b = polar(cx0, cy0, r, 180 - 36 * (i + 1) + 7);
-    return { color, d: `M ${a.x.toFixed(2)} ${a.y.toFixed(2)} A ${r} ${r} 0 0 1 ${b.x.toFixed(2)} ${b.y.toFixed(2)}` };
+    return {
+      color,
+      d: `M ${a.x.toFixed(2)} ${a.y.toFixed(2)} A ${r} ${r} 0 0 1 ${b.x.toFixed(2)} ${b.y.toFixed(2)}`,
+    };
   });
   const tip = polar(cx0, cy0, 70, 180 - 180 * ((v - 1) / 4));
   return (
-    <figure className={cx("w-full max-w-[300px]", className)} aria-label={`Consensus: ${NAMES[step]}, ${v.toFixed(1)} on a scale of 1 to 5`}>
+    <figure
+      className={cx("w-full max-w-[300px]", className)}
+      aria-label={`Consensus: ${NAMES[step]}, ${v.toFixed(1)} on a scale of 1 to 5`}
+    >
       <svg viewBox="0 0 240 124" className="w-full" aria-hidden="true">
         {arcs.map((a) => (
           <path key={a.color} d={a.d} fill="none" stroke={a.color} strokeWidth={11} strokeLinecap="round" />
         ))}
-        <line x1={cx0} y1={cy0} x2={tip.x} y2={tip.y} className="stroke-t1" strokeWidth={3} strokeLinecap="round" />
+        <line
+          x1={cx0}
+          y1={cy0}
+          x2={tip.x}
+          y2={tip.y}
+          className="stroke-t1"
+          strokeWidth={3}
+          strokeLinecap="round"
+        />
         <circle cx={cx0} cy={cy0} r={6} className="fill-t1" />
       </svg>
       <div className="-mt-2 grid grid-cols-[1fr_auto_1fr] items-end gap-2">

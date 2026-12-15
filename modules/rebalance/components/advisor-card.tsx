@@ -61,8 +61,10 @@ type Props = {
   onReview: () => void;
 };
 
-const solid = "h-9 rounded-full bg-ac px-4 text-[13px] font-semibold whitespace-nowrap text-acink transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ac disabled:opacity-60";
-const quiet = "h-9 rounded-full bg-field px-4 text-[13px] font-semibold whitespace-nowrap text-t1 transition hover:bg-hov focus-visible:outline-2 focus-visible:outline-ac disabled:opacity-60";
+const solid =
+  "h-9 rounded-full bg-ac px-4 text-[13px] font-semibold whitespace-nowrap text-acink transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ac disabled:opacity-60";
+const quiet =
+  "h-9 rounded-full bg-field px-4 text-[13px] font-semibold whitespace-nowrap text-t1 transition hover:bg-hov focus-visible:outline-2 focus-visible:outline-ac disabled:opacity-60";
 
 /**
  * One recommendation first, in full: the one that matters most, with the button that acts on it and the AI beside it.
@@ -80,10 +82,15 @@ export function AdvisorCard({ input, marketLoading, compact, onApplyTarget, onRe
     onSuccess: (reply) => setAnswer({ key, reply }),
   });
   const fresh = answer?.key === key ? answer.reply : null;
-  const error = ask.isError ? (NOTE[ask.error.message] ?? "The AI could not answer. The advice here still applies.") : null;
+  const error = ask.isError
+    ? (NOTE[ask.error.message] ?? "The AI could not answer. The advice here still applies.")
+    : null;
   const empty = input.plan.portfolioUsd <= 0;
 
-  const hero = (input.review && insights.find((i) => i.id === "status")) || insights.find((i) => i.level === "warn") || insights[0];
+  const hero =
+    (input.review && insights.find((i) => i.id === "status")) ||
+    insights.find((i) => i.level === "warn") ||
+    insights[0];
   const rest = insights.filter((i) => i !== hero);
   const act = (i: Insight) => (i.action!.kind === "setTarget" ? onApplyTarget(i.action!.target) : onReview());
 
@@ -111,7 +118,13 @@ export function AdvisorCard({ input, marketLoading, compact, onApplyTarget, onRe
             </button>
           )}
           {!empty && !fresh && (
-            <button type="button" className={hero?.action ? quiet : solid} disabled={ask.isPending} onClick={() => ask.mutate()} title="Reads your holdings, prices and company figures, then explains the plan. It never sees your address.">
+            <button
+              type="button"
+              className={hero?.action ? quiet : solid}
+              disabled={ask.isPending}
+              onClick={() => ask.mutate()}
+              title="Reads your holdings, prices and company figures, then explains the plan. It never sees your address."
+            >
               {ask.isPending ? "Thinking…" : error ? "Try again" : "Ask AI"}
             </button>
           )}
@@ -130,22 +143,40 @@ export function AdvisorCard({ input, marketLoading, compact, onApplyTarget, onRe
               <li key={r}>{r}</li>
             ))}
           </ul>
-          {!input.review && fresh.target && <AiTarget current={input.target} next={fresh.target} onApply={() => onApplyTarget(fresh.target!)} />}
+          {!input.review && fresh.target && (
+            <AiTarget
+              current={input.target}
+              next={fresh.target}
+              onApply={() => onApplyTarget(fresh.target!)}
+            />
+          )}
           {fresh.caution && <p className="text-xs text-t3">{fresh.caution}</p>}
-          <p className="text-[11.5px] text-t3">AI analysis can be wrong. Check the order amounts before signing.</p>
+          <p className="text-[11.5px] text-t3">
+            AI analysis can be wrong. Check the order amounts before signing.
+          </p>
         </div>
       )}
 
       {(rest.length > 0 || !empty) && (
         <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 border-t border-cardbd pt-2.5">
           {rest.length > 0 && (
-            <button type="button" aria-expanded={more} onClick={() => setMore((v) => !v)} className="inline-flex items-center gap-1 text-[13px] font-medium text-t2 transition hover:text-t1 focus-visible:outline-2 focus-visible:outline-ac">
+            <button
+              type="button"
+              aria-expanded={more}
+              onClick={() => setMore((v) => !v)}
+              className="inline-flex items-center gap-1 text-[13px] font-medium text-t2 transition hover:text-t1 focus-visible:outline-2 focus-visible:outline-ac"
+            >
               {rest.length} more note{rest.length > 1 ? "s" : ""}
               <Icon name="chev-down" size={14} className={cx("transition-transform", more && "rotate-180")} />
             </button>
           )}
           {!empty && (
-            <button type="button" aria-expanded={data} onClick={() => setData((v) => !v)} className="inline-flex items-center gap-1 text-[13px] font-medium text-t2 transition hover:text-t1 focus-visible:outline-2 focus-visible:outline-ac">
+            <button
+              type="button"
+              aria-expanded={data}
+              onClick={() => setData((v) => !v)}
+              className="inline-flex items-center gap-1 text-[13px] font-medium text-t2 transition hover:text-t1 focus-visible:outline-2 focus-visible:outline-ac"
+            >
               Market data
               <Icon name="chev-down" size={14} className={cx("transition-transform", data && "rotate-180")} />
             </button>
@@ -156,22 +187,26 @@ export function AdvisorCard({ input, marketLoading, compact, onApplyTarget, onRe
       {more && (
         <section className="mt-3 border-t border-cardbd pt-3">
           <h4 className="mb-3 text-[13px] font-semibold">More notes</h4>
-        <ul className="flex flex-col gap-4">
-          {rest.map((i) => (
-            <li key={i.id} className="flex items-start gap-2">
-              <i className={cx("mt-[7px] size-2 shrink-0 rounded-full", DOT[i.level])} aria-hidden="true" />
-              <div className="min-w-0">
-                <b className="text-[13px] font-semibold">{i.title}</b>
-                <p className="text-[13px] leading-snug text-t2">{i.detail}</p>
-                {i.action && (
-                  <button type="button" onClick={() => act(i)} className="mt-1 text-[13px] font-semibold underline decoration-t3 underline-offset-4 transition hover:decoration-t1 focus-visible:outline-2 focus-visible:outline-ac">
-                    {i.action.label}
-                  </button>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
+          <ul className="flex flex-col gap-4">
+            {rest.map((i) => (
+              <li key={i.id} className="flex items-start gap-2">
+                <i className={cx("mt-[7px] size-2 shrink-0 rounded-full", DOT[i.level])} aria-hidden="true" />
+                <div className="min-w-0">
+                  <b className="text-[13px] font-semibold">{i.title}</b>
+                  <p className="text-[13px] leading-snug text-t2">{i.detail}</p>
+                  {i.action && (
+                    <button
+                      type="button"
+                      onClick={() => act(i)}
+                      className="mt-1 text-[13px] font-semibold underline decoration-t3 underline-offset-4 transition hover:decoration-t1 focus-visible:outline-2 focus-visible:outline-ac"
+                    >
+                      {i.action.label}
+                    </button>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
       {data && (
@@ -197,11 +232,18 @@ const pct = (n: number | null | undefined, sign = false) =>
 function MarketTable({ input, loading }: { input: AdvisorInput; loading: boolean }) {
   const market = input.market;
   const rows = input.rows.filter((r) => r.symbol !== "USDC" && market?.assets[r.symbol]);
-  if (!market || !rows.length) return <p className="mt-2 text-xs text-t3">{loading ? "Reading prices and company figures…" : "No price history yet."}</p>;
+  if (!market || !rows.length)
+    return (
+      <p className="mt-2 text-xs text-t3">
+        {loading ? "Reading prices and company figures…" : "No price history yet."}
+      </p>
+    );
   return (
     <div className="mt-2.5">
       <div className="mb-1.5 text-[11.5px] text-t3">
-        {market.risk ? `Average correlation ${(Math.round(market.risk.avgCorr * 100) / 100).toFixed(2)}` : "Daily prices, 1 year"}
+        {market.risk
+          ? `Average correlation ${(Math.round(market.risk.avgCorr * 100) / 100).toFixed(2)}`
+          : "Daily prices, 1 year"}
       </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[420px] text-left text-xs tabular-nums">
@@ -222,10 +264,14 @@ function MarketTable({ input, loading }: { input: AdvisorInput; loading: boolean
               return (
                 <tr key={r.symbol} className="border-t border-cardbd/60">
                   <td className="py-1.5 font-medium">{r.symbol}</td>
-                  <td className={cx("py-1.5", t ? TREND[t.trend]!.cls : "text-t3")}>{t ? TREND[t.trend]!.label : dash}</td>
+                  <td className={cx("py-1.5", t ? TREND[t.trend]!.cls : "text-t3")}>
+                    {t ? TREND[t.trend]!.label : dash}
+                  </td>
                   <td className="py-1.5">{t?.rsi14 != null ? Math.round(t.rsi14) : dash}</td>
                   <td className="py-1.5">{pct(t?.mom30Pct, true)}</td>
-                  <td className="py-1.5">{market.risk?.share[r.symbol] != null ? pct(market.risk.share[r.symbol]! * 100) : dash}</td>
+                  <td className="py-1.5">
+                    {market.risk?.share[r.symbol] != null ? pct(market.risk.share[r.symbol]! * 100) : dash}
+                  </td>
                   <td className="py-1.5">{pe != null ? Math.round(pe * 10) / 10 : dash}</td>
                   <td className="py-1.5 text-right">{pct(a.fund?.revenueGrowthPct, true)}</td>
                 </tr>
@@ -235,7 +281,8 @@ function MarketTable({ input, loading }: { input: AdvisorInput; loading: boolean
         </table>
       </div>
       <p className="mt-2 text-[11.5px] text-t3">
-        Prices: CoinGecko via SAMA. P/E and growth: the company&apos;s latest annual report (SEC); a dash means none, as for funds. Not a forecast.
+        Prices: CoinGecko via SAMA. P/E and growth: the company&apos;s latest annual report (SEC); a dash
+        means none, as for funds. Not a forecast.
       </p>
     </div>
   );
@@ -256,7 +303,10 @@ function MarketList({ input }: { input: AdvisorInput }) {
           const cells: Array<[string, string]> = [
             ["RSI", t?.rsi14 != null ? String(Math.round(t.rsi14)) : dash],
             ["30 days", pct(t?.mom30Pct, true)],
-            ["Risk share", market.risk?.share[r.symbol] != null ? pct(market.risk.share[r.symbol]! * 100) : dash],
+            [
+              "Risk share",
+              market.risk?.share[r.symbol] != null ? pct(market.risk.share[r.symbol]! * 100) : dash,
+            ],
             ["P/E", pe != null ? String(Math.round(pe * 10) / 10) : dash],
             ["Revenue", pct(a.fund?.revenueGrowthPct, true)],
           ];
@@ -264,7 +314,9 @@ function MarketList({ input }: { input: AdvisorInput }) {
             <li key={r.symbol} className="py-3 first:pt-0">
               <div className="flex items-baseline justify-between">
                 <b className="text-sm font-semibold">{r.symbol}</b>
-                <span className={cx("text-xs font-medium", t ? TREND[t.trend]!.cls : "text-t3")}>{t ? TREND[t.trend]!.label : dash}</span>
+                <span className={cx("text-xs font-medium", t ? TREND[t.trend]!.cls : "text-t3")}>
+                  {t ? TREND[t.trend]!.label : dash}
+                </span>
               </div>
               <dl className="mt-2 grid grid-cols-5 gap-2">
                 {cells.map(([k, v]) => (
@@ -278,13 +330,24 @@ function MarketList({ input }: { input: AdvisorInput }) {
           );
         })}
       </ul>
-      <p className="mt-1 text-[11.5px] leading-snug text-t3">Prices: CoinGecko. P/E and revenue growth: latest annual report (SEC); a dash means no data. Not a forecast.</p>
+      <p className="mt-1 text-[11.5px] leading-snug text-t3">
+        Prices: CoinGecko. P/E and revenue growth: latest annual report (SEC); a dash means no data. Not a
+        forecast.
+      </p>
     </div>
   );
 }
 
 /** The AI's suggested target next to the current one, with one button to put it into the draft. */
-function AiTarget({ current, next, onApply }: { current: Target; next: Record<string, number>; onApply: () => void }) {
+function AiTarget({
+  current,
+  next,
+  onApply,
+}: {
+  current: Target;
+  next: Record<string, number>;
+  onApply: () => void;
+}) {
   const rows = Object.keys(next).filter((k) => next[k] !== (Number(current[k]) || 0));
   return (
     <div className="flex flex-col gap-2">
@@ -294,7 +357,8 @@ function AiTarget({ current, next, onApply }: { current: Target; next: Record<st
           <li key={k} className="flex items-baseline justify-between">
             <span>{k}</span>
             <span className="text-t2">
-              {Number(current[k]) || 0}% <span className="text-t3">to</span> <b className="font-semibold text-t1">{next[k]}%</b>
+              {Number(current[k]) || 0}% <span className="text-t3">to</span>{" "}
+              <b className="font-semibold text-t1">{next[k]}%</b>
             </span>
           </li>
         ))}
@@ -302,7 +366,9 @@ function AiTarget({ current, next, onApply }: { current: Target; next: Record<st
       <div>
         <PillButton onClick={onApply}>Use this target</PillButton>
       </div>
-      <p className="text-[11.5px] text-t3">Nothing is traded until you sign. You can still change the target afterwards.</p>
+      <p className="text-[11.5px] text-t3">
+        Nothing is traded until you sign. You can still change the target afterwards.
+      </p>
     </div>
   );
 }

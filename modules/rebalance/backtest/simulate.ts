@@ -1,4 +1,10 @@
-import { CASH, bandStatus, partialTargets, sizeTrades, type Row } from "../../portfolio/utils/rebalance-engine.ts";
+import {
+  CASH,
+  bandStatus,
+  partialTargets,
+  sizeTrades,
+  type Row,
+} from "../../portfolio/utils/rebalance-engine.ts";
 
 /**
  * Daily backtest of a rebalancing policy. It calls the same `bandStatus` and `sizeTrades` the app uses, so what is
@@ -30,12 +36,22 @@ export type SimResult = { values: number[]; rebalances: number; traded: number; 
 
 const priceAt = (prices: Record<string, number[]>, s: string, t: number) => (s === CASH ? 1 : prices[s]![t]!);
 
-export function simulate({ prices, target, policy, costBps, days, from = 0, initial = 10_000 }: SimInput): SimResult {
+export function simulate({
+  prices,
+  target,
+  policy,
+  costBps,
+  days,
+  from = 0,
+  initial = 10_000,
+}: SimInput): SimResult {
   const symbols = Object.keys(target);
   const units: Record<string, number> = {};
   for (const s of symbols) units[s] = (initial * (target[s]! / 100)) / priceAt(prices, s, from);
   const values: number[] = [];
-  let rebalances = 0, traded = 0, costPaid = 0;
+  let rebalances = 0,
+    traded = 0,
+    costPaid = 0;
 
   for (let t = from; t < days; t++) {
     const held = symbols.map((s) => units[s]! * priceAt(prices, s, t));
@@ -45,19 +61,34 @@ export function simulate({ prices, target, policy, costBps, days, from = 0, init
       const current = (held[i]! / total) * 100;
       return { symbol, value: held[i]!, current, target: target[symbol]!, diff: target[symbol]! - current };
     });
-    if (policy.kind === "calendar") act = (t - from) > 0 && (t - from) % policy.everyDays === 0;
-    else if (policy.kind === "band" || policy.kind === "band-defer" || policy.kind === "band-partial") act = bandStatus(rows, policy.absPts, policy.rel).breached;
+    if (policy.kind === "calendar") act = t - from > 0 && (t - from) % policy.everyDays === 0;
+    else if (policy.kind === "band" || policy.kind === "band-defer" || policy.kind === "band-partial")
+      act = bandStatus(rows, policy.absPts, policy.rel).breached;
 
     if (act) {
       let plan = rows;
       if (policy.kind === "band-defer") {
         // Treat a deferred buy as if the asset were already at target, so no money is sent to it.
-        plan = rows.map((r) => (r.symbol !== CASH && r.diff > 0 && policy.skip(r.symbol, t) ? { ...r, target: r.current, diff: 0 } : r));
+        plan = rows.map((r) =>
+          r.symbol !== CASH && r.diff > 0 && policy.skip(r.symbol, t)
+            ? { ...r, target: r.current, diff: 0 }
+            : r,
+        );
         const sum = plan.reduce((s, r) => s + r.target, 0);
         // The freed money stays in cash: put the leftover share on USDC.
-        plan = plan.map((r) => (r.symbol === CASH ? { ...r, target: r.target + (100 - sum), diff: r.target + (100 - sum) - r.current } : r));
+        plan = plan.map((r) =>
+          r.symbol === CASH
+            ? { ...r, target: r.target + (100 - sum), diff: r.target + (100 - sum) - r.current }
+            : r,
+        );
       }
-      if (policy.kind === "band-partial") plan = partialTargets(rows, { share: policy.share, onlyBreached: policy.onlyBreached, absPts: policy.absPts, rel: policy.rel });
+      if (policy.kind === "band-partial")
+        plan = partialTargets(rows, {
+          share: policy.share,
+          onlyBreached: policy.onlyBreached,
+          absPts: policy.absPts,
+          rel: policy.rel,
+        });
       const z = sizeTrades(plan);
       if (z.orders.length) {
         rebalances++;
@@ -75,7 +106,14 @@ export function simulate({ prices, target, policy, costBps, days, from = 0, init
   return { values, rebalances, traded, costPaid };
 }
 
-export type Metrics = { totalReturnPct: number; volPct: number; sharpe: number; maxDrawdownPct: number; turnoverX: number; rebalances: number };
+export type Metrics = {
+  totalReturnPct: number;
+  volPct: number;
+  sharpe: number;
+  maxDrawdownPct: number;
+  turnoverX: number;
+  rebalances: number;
+};
 
 /** Annualised on 365 days: these tokens price every day, weekends included. */
 export function metrics(r: SimResult): Metrics {
@@ -83,8 +121,19 @@ export function metrics(r: SimResult): Metrics {
   const rets = v.slice(1).map((x, i) => x / v[i]! - 1);
   const mean = rets.reduce((a, b) => a + b, 0) / rets.length;
   const sd = Math.sqrt(rets.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(1, rets.length - 1));
-  let peak = v[0]!, dd = 0;
-  for (const x of v) { peak = Math.max(peak, x); dd = Math.min(dd, x / peak - 1); }
+  let peak = v[0]!,
+    dd = 0;
+  for (const x of v) {
+    peak = Math.max(peak, x);
+    dd = Math.min(dd, x / peak - 1);
+  }
   const avg = v.reduce((a, b) => a + b, 0) / v.length;
-  return { totalReturnPct: (v.at(-1)! / v[0]! - 1) * 100, volPct: sd * Math.sqrt(365) * 100, sharpe: sd > 0 ? (mean / sd) * Math.sqrt(365) : 0, maxDrawdownPct: dd * 100, turnoverX: r.traded / avg, rebalances: r.rebalances };
+  return {
+    totalReturnPct: (v.at(-1)! / v[0]! - 1) * 100,
+    volPct: sd * Math.sqrt(365) * 100,
+    sharpe: sd > 0 ? (mean / sd) * Math.sqrt(365) : 0,
+    maxDrawdownPct: dd * 100,
+    turnoverX: r.traded / avg,
+    rebalances: r.rebalances,
+  };
 }

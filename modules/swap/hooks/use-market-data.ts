@@ -10,6 +10,9 @@ export function useMarketData() {
   const { balanceOf } = usePortfolio();
   const tradable = useRoundWindow().data?.tradable;
   const opening = useOpeningSoon();
-  const listed = useMemo(() => (tradable ? assets.filter((a) => tradable.includes(a.symbol)) : assets.filter((a) => a.tradable)), [assets, tradable]);
+  const listed = useMemo(
+    () => (tradable ? assets.filter((a) => tradable.includes(a.symbol)) : assets.filter((a) => a.tradable)),
+    [assets, tradable],
+  );
   return { assets: listed, bySymbol, balance: balanceOf, openingSoon: opening, isLoading, error, refetch };
 }

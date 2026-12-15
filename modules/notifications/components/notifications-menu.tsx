@@ -16,32 +16,55 @@ export function NotificationsMenu() {
   return (
     <>
       <span className="relative">
-        <IconButton label="Notifications" popoverTarget={MENU_ID} aria-haspopup="dialog" className="phone:hidden">
+        <IconButton
+          label="Notifications"
+          popoverTarget={MENU_ID}
+          aria-haspopup="dialog"
+          className="phone:hidden"
+        >
           <Icon name="bell" />
         </IconButton>
-        <Link href="/notifications" aria-label="Notifications" className="hidden size-10 items-center justify-center rounded-full bg-s2 text-t2 transition active:scale-95 phone:inline-flex">
+        <Link
+          href="/notifications"
+          aria-label="Notifications"
+          className="hidden size-10 items-center justify-center rounded-full bg-s2 text-t2 transition active:scale-95 phone:inline-flex"
+        >
           <Icon name="bell" />
         </Link>
-        {alerts.length > 0 && <i className="pointer-events-none absolute top-2 right-2 size-2 rounded-full bg-ac ring-2 ring-bg" />}
+        {alerts.length > 0 && (
+          <i className="pointer-events-none absolute top-2 right-2 size-2 rounded-full bg-ac ring-2 ring-bg" />
+        )}
       </span>
       <div
         id={MENU_ID}
         popover="auto"
         role="dialog"
         aria-label="Notifications"
-        className="fixed inset-auto top-15 right-4 left-auto m-0 w-[min(360px,calc(100vw-32px))] -translate-y-1.5 rounded-[18px] border border-bd bg-s1 p-2 text-t1 opacity-0 shadow-pop transition-[opacity,translate,display,overlay] transition-discrete duration-150 open:translate-y-0 open:opacity-100 starting:open:-translate-y-1.5 starting:open:opacity-0"
+        className="fixed inset-auto top-15 right-4 left-auto m-0 max-h-[calc(100dvh-80px)] overflow-auto w-[min(360px,calc(100vw-32px))] -translate-y-1.5 rounded-[18px] border border-bd bg-s1 p-2 text-t1 opacity-0 shadow-pop transition-[opacity,translate,display,overlay] transition-discrete duration-150 open:translate-y-0 open:opacity-100 starting:open:-translate-y-1.5 starting:open:opacity-0"
       >
         <div className="flex items-center justify-between px-2.5 pt-1.5 pb-2">
           <b className="text-[15px]">Notifications</b>
           {alerts.length > 0 && (
-            <button type="button" onClick={() => clearAlerts(alerts[0]!.id)} className="text-[13px] font-medium text-t2 hover:text-t1">
+            <button
+              type="button"
+              onClick={() => clearAlerts(alerts)}
+              className="text-[13px] font-medium text-t2 hover:text-t1"
+            >
               Clear all
             </button>
           )}
         </div>
         {alerts.length ? (
           alerts.map((a) => (
-            <Link key={a.id} href={a.href} popoverTarget={MENU_ID} popoverTargetAction="hide" className="flex items-start gap-3 rounded-xl px-2.5 py-2.5 transition hover:bg-hov">
+            <Link
+              key={a.id}
+              href={a.href}
+              target={a.href.startsWith("https://") ? "_blank" : undefined}
+              rel="noreferrer"
+              popoverTarget={MENU_ID}
+              popoverTargetAction="hide"
+              className="flex items-start gap-3 rounded-xl px-2.5 py-2.5 transition hover:bg-hov"
+            >
               <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-s2 text-t2">
                 <Icon name={a.icon} size={16} />
               </span>
@@ -53,7 +76,9 @@ export function NotificationsMenu() {
             </Link>
           ))
         ) : (
-          <p className="px-2.5 pt-2 pb-4 text-[13px] text-t3">You&apos;re all caught up. Matches, Circles opening and rebalance prompts show here.</p>
+          <p className="px-2.5 pt-2 pb-4 text-[13px] text-t3">
+            You&apos;re all caught up. Matches, Circles opening and rebalance prompts show here.
+          </p>
         )}
       </div>
     </>

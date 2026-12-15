@@ -28,7 +28,8 @@ export function ErrorView({ error, reset }: { error: Error & { digest?: string }
         </>
       }
     >
-      This screen could not load. Nothing was traded and your funds are untouched. Try again, and if it keeps happening, go back to home.
+      This screen could not load. Nothing was traded and your funds are untouched. Try again, and if it keeps
+      happening, go back to home.
     </StateScreen>
   );
 }

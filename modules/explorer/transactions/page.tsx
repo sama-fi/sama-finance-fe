@@ -24,20 +24,39 @@ export default function TransactionsPage({ token }: { token?: string }) {
 
   return (
     <div className="mx-auto w-full max-w-300">
-      <ExplorerHeader crumb="Transactions" title="Transactions" sub="Every order that went through SAMA, newest first." right={<LiveDot />} />
+      <ExplorerHeader
+        crumb="Transactions"
+        title="Transactions"
+        sub="Every order that went through SAMA, newest first."
+        right={<LiveDot />}
+      />
       <div className="mb-4">
         <ExplorerSearch />
       </div>
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <ResponsiveSegmented label="Type" value={filter} onChange={(f) => { setFilter(f); setPage(0); }} options={TX_FILTERS} className="max-w-full overflow-x-auto" />
+        <ResponsiveSegmented
+          label="Type"
+          value={filter}
+          onChange={(f) => {
+            setFilter(f);
+            setPage(0);
+          }}
+          options={TX_FILTERS}
+          className="max-w-full overflow-x-auto"
+        />
         {token && (
-          <Link href="/explorer/txs" className="inline-flex h-9 items-center gap-2 rounded-full bg-s2 pr-3 pl-2 text-[13px] font-medium hover:bg-hov">
+          <Link
+            href="/explorer/txs"
+            className="inline-flex h-9 items-center gap-2 rounded-full bg-s2 pr-3 pl-2 text-[13px] font-medium hover:bg-hov"
+          >
             <TokenLogo symbol={token} size={20} />
             {tokenLabel(token)}
             <Icon name="close" size={14} />
           </Link>
         )}
-        <span className="ml-auto text-[13px] text-t3">{(q.data?.total ?? 0).toLocaleString("en-US")} total</span>
+        <span className="ml-auto text-[13px] text-t3">
+          {(q.data?.total ?? 0).toLocaleString("en-US")} total
+        </span>
       </div>
       <TxTable txs={list} loading={q.isPending} />
       <Pager page={page} size={PAGE_SIZE} total={q.data?.total ?? 0} onPage={setPage} />

@@ -7,7 +7,8 @@ export const FEE_RATE = 0;
 export const POOL_FEE_BPS = 25;
 
 /** What the same swap would pay in pool fees on those pools: one hop against USDC, two hops (through USDC) stock to stock. */
-export const poolFeePct = (from: string, to: string): number => (POOL_FEE_BPS / 100) * (from === "USDC" || to === "USDC" ? 1 : 2);
+export const poolFeePct = (from: string, to: string): number =>
+  (POOL_FEE_BPS / 100) * (from === "USDC" || to === "USDC" ? 1 : 2);
 
 /** Token label as shown to the user: stocks carry the "x" suffix, USDC does not. */
 /** Labels the API supplied (`NVDAx`, `NVDAon`), keyed by symbol. Empty in mock mode, where the `x` suffix rule applies. */
@@ -15,7 +16,8 @@ const apiLabels = new Map<string, string>();
 export const setTokenLabels = (entries: Array<[string, string]>): void => {
   for (const [symbol, label] of entries) apiLabels.set(symbol, label);
 };
-export const tokenLabel = (symbol: string): string => apiLabels.get(symbol) ?? (symbol === "USDC" ? "USDC" : `${symbol}x`);
+export const tokenLabel = (symbol: string): string =>
+  apiLabels.get(symbol) ?? (symbol === "USDC" ? "USDC" : `${symbol}x`);
 
 export type QuoteContext = {
   price: (symbol: string) => number;
@@ -64,4 +66,7 @@ export function buildQuote(input: SwapInput, ctx: QuoteContext): Quote {
   };
 }
 
-export const priceOf = (assets: Record<string, Asset>) => (symbol: string): number => assets[symbol]?.price ?? 0;
+export const priceOf =
+  (assets: Record<string, Asset>) =>
+  (symbol: string): number =>
+    assets[symbol]?.price ?? 0;

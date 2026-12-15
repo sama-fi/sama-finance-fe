@@ -11,7 +11,8 @@ import { cx } from "@/utils/cx";
 
 export type AssetLine = { symbol: string; amount: number; value: number; price: number; target: number };
 
-const COLS = "grid grid-cols-[minmax(0,1.6fr)_1fr_1fr_1fr_96px] items-center gap-3 max-[760px]:grid-cols-[minmax(0,1fr)_1fr_88px]";
+const COLS =
+  "grid grid-cols-[minmax(0,1.6fr)_1fr_1fr_1fr_96px] items-center gap-3 max-[760px]:grid-cols-[minmax(0,1fr)_1fr_88px]";
 const HIDE = "max-[760px]:hidden";
 
 /** Holdings with value and share, next to the target share. Each row opens the stock, or Swap for USDC. */
@@ -30,7 +31,10 @@ export function AssetTable({ lines, total }: { lines: AssetLine[]; total: number
         <span className="text-[13px] text-t2">Now → target</span>
       </div>
       <div role="table" aria-label="Your assets" className="mt-3">
-        <div role="row" className={cx(COLS, "mb-1 rounded-xl bg-s1 px-4 py-2.5 text-[13px] text-t2 phone:hidden")}>
+        <div
+          role="row"
+          className={cx(COLS, "mb-1 rounded-xl bg-s1 px-4 py-2.5 text-[13px] text-t2 phone:hidden")}
+        >
           <span role="columnheader">Asset</span>
           <span role="columnheader" className={cx("text-right", HIDE)}>
             Price
@@ -48,7 +52,15 @@ export function AssetTable({ lines, total }: { lines: AssetLine[]; total: number
         {lines.map((l) => {
           const cur = Math.round((l.value / total) * 100);
           return (
-            <Link key={l.symbol} role="row" href={l.symbol === "USDC" ? "/swap" : `/markets/${l.symbol}`} className={cx(COLS, "rounded-xl px-4 py-3 text-sm tabular-nums transition hover:bg-hov phone:mb-2 phone:rounded-2xl phone:bg-s1")}>
+            <Link
+              key={l.symbol}
+              role="row"
+              href={l.symbol === "USDC" ? "/swap" : `/markets/${l.symbol}`}
+              className={cx(
+                COLS,
+                "rounded-xl px-4 py-3 text-sm tabular-nums transition hover:bg-hov phone:mb-2 phone:rounded-2xl phone:bg-s1",
+              )}
+            >
               <span role="cell" className="flex items-center gap-3">
                 <TokenLogo symbol={l.symbol} size={32} />
                 <span className="flex flex-col leading-tight">

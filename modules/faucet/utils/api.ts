@@ -1,6 +1,11 @@
 import { env } from "@/lib/env";
 
-export type FaucetResult = { address: string; minted: { symbol: string; label: string; amount: number }[]; signatures: string[]; next_claim_in_s?: number };
+export type FaucetResult = {
+  address: string;
+  minted: { symbol: string; label: string; amount: number }[];
+  signatures: string[];
+  next_claim_in_s?: number;
+};
 
 export type FaucetInfo = {
   defaults: string[];
@@ -20,7 +25,10 @@ export type FaucetInfo = {
 
 /** Thrown with the server's message; `retryInS` is set when the wallet has to wait. */
 export class FaucetError extends Error {
-  constructor(message: string, readonly retryInS?: number) {
+  constructor(
+    message: string,
+    readonly retryInS?: number,
+  ) {
     super(message);
   }
 }
@@ -38,15 +46,27 @@ export async function getFaucetInfo(address: string, signal?: AbortSignal): Prom
     amounts: raw.amounts ?? {},
     stockUsd: raw.stockUsd ?? 10,
     humanCheck: raw.humanCheck ?? false,
-    limits: { walletCooldownS: raw.limits?.walletCooldownS ?? 86_400, perIpPerDay: raw.limits?.perIpPerDay ?? 10, globalPerDay: raw.limits?.globalPerDay ?? 300 },
+    limits: {
+      walletCooldownS: raw.limits?.walletCooldownS ?? 86_400,
+      perIpPerDay: raw.limits?.perIpPerDay ?? 10,
+      globalPerDay: raw.limits?.globalPerDay ?? 300,
+    },
     cooldowns: raw.cooldowns ?? {},
     remainingToday: raw.remainingToday ?? raw.limits?.globalPerDay ?? 300,
     history: raw.history ?? [],
   };
 }
 
-export async function claimFaucet(address: string, symbols: string[] | undefined, token: string | undefined): Promise<FaucetResult> {
-  const res = await fetch(url(), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ address, symbols, token }) });
+export async function claimFaucet(
+  address: string,
+  symbols: string[] | undefined,
+  token: string | undefined,
+): Promise<FaucetResult> {
+  const res = await fetch(url(), {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ address, symbols, token }),
+  });
   const body = (await res.json().catch(() => ({}))) as FaucetResult & { error?: string; retry_in_s?: number };
   if (!res.ok) throw new FaucetError(body.error ?? `Faucet failed (${res.status})`, body.retry_in_s);
   return body;

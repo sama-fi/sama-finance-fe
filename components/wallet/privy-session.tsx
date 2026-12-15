@@ -1,7 +1,12 @@
 "use client";
 
 import { PrivyProvider, usePrivy } from "@privy-io/react-auth";
-import { toSolanaWalletConnectors, useSignAndSendTransaction, useSignMessage, useWallets } from "@privy-io/react-auth/solana";
+import {
+  toSolanaWalletConnectors,
+  useSignAndSendTransaction,
+  useSignMessage,
+  useWallets,
+} from "@privy-io/react-auth/solana";
 import { useQueryClient } from "@tanstack/react-query";
 import { createSolanaRpc, createSolanaRpcSubscriptions } from "@solana/kit";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -14,10 +19,19 @@ import { tokenStore } from "@/services/token-store";
 
 const solanaConnectors = toSolanaWalletConnectors();
 const rpcs = {
-  "solana:mainnet": { rpc: createSolanaRpc(env.cluster === "devnet" ? "https://api.mainnet-beta.solana.com" : env.rpcUrl), rpcSubscriptions: createSolanaRpcSubscriptions(env.cluster === "devnet" ? "wss://api.mainnet-beta.solana.com" : rpcWsUrl()) },
-  "solana:devnet": { rpc: createSolanaRpc(env.cluster === "devnet" ? env.rpcUrl : "https://api.devnet.solana.com"), rpcSubscriptions: createSolanaRpcSubscriptions(env.cluster === "devnet" ? rpcWsUrl() : "wss://api.devnet.solana.com") },
+  "solana:mainnet": {
+    rpc: createSolanaRpc(env.cluster === "devnet" ? "https://api.mainnet-beta.solana.com" : env.rpcUrl),
+    rpcSubscriptions: createSolanaRpcSubscriptions(
+      env.cluster === "devnet" ? "wss://api.mainnet-beta.solana.com" : rpcWsUrl(),
+    ),
+  },
+  "solana:devnet": {
+    rpc: createSolanaRpc(env.cluster === "devnet" ? env.rpcUrl : "https://api.devnet.solana.com"),
+    rpcSubscriptions: createSolanaRpcSubscriptions(
+      env.cluster === "devnet" ? rpcWsUrl() : "wss://api.devnet.solana.com",
+    ),
+  },
 } as const;
-
 
 /**
  * Sign-in through Privy, Solana only: email users get an embedded Solana wallet, others connect Phantom, Solflare
@@ -33,7 +47,12 @@ export function PrivySession({ children }: { children: React.ReactNode }) {
       appId={env.privyAppId}
       clientId={env.privyClientId}
       config={{
-        appearance: { theme: dark ? "dark" : "light", accentColor: "#ff7a4a", walletChainType: "solana-only", logo: "/sama-brand-logo-ORI.svg" },
+        appearance: {
+          theme: dark ? "dark" : "light",
+          accentColor: "#ff7a4a",
+          walletChainType: "solana-only",
+          logo: "/sama-brand-logo-ORI.svg",
+        },
         loginMethods: ["email", "wallet"],
         embeddedWallets: { showWalletUIs: false, solana: { createOnLogin: "users-without-wallets" } },
         externalWallets: { solana: { connectors: solanaConnectors } },
@@ -51,7 +70,11 @@ function Bridge({ children }: { children: React.ReactNode }) {
   const { signAndSendTransaction } = useSignAndSendTransaction();
   const { signMessage } = useSignMessage();
   const queryClient = useQueryClient();
-  const apiTokens = useSyncExternalStore(tokenStore.subscribe, () => tokenStore.get(), () => null);
+  const apiTokens = useSyncExternalStore(
+    tokenStore.subscribe,
+    () => tokenStore.get(),
+    () => null,
+  );
   const [signing, setSigning] = useState(false);
   const [failed, setFailed] = useState(false);
   const attempted = useRef<string | null>(null);
@@ -80,7 +103,15 @@ function Bridge({ children }: { children: React.ReactNode }) {
     }
   }, [address, apiTokens]);
 
-  const apiStatus: SessionState["apiStatus"] = !env.apiUrl ? "off" : signing ? "signing" : apiTokens && apiTokens.address === address ? "signed-in" : failed ? "failed" : "off";
+  const apiStatus: SessionState["apiStatus"] = !env.apiUrl
+    ? "off"
+    : signing
+      ? "signing"
+      : apiTokens && apiTokens.address === address
+        ? "signed-in"
+        : failed
+          ? "failed"
+          : "off";
 
   const value = useMemo<SessionState>(
     () => ({
@@ -89,10 +120,17 @@ function Bridge({ children }: { children: React.ReactNode }) {
       walletName: wallet?.standardWallet.name ?? null,
       signIn: () => login(),
       signOut: () => void logout(),
-      signInterest: wallet ? async (message) => (await signMessage({ message, wallet })).signature : undefined,
+      signInterest: wallet
+        ? async (message) => (await signMessage({ message, wallet })).signature
+        : undefined,
       signAndSend: async (transaction) => {
         if (!wallet) throw new Error("Connect your wallet first.");
-        const { signature } = await signAndSendTransaction({ transaction, wallet, chain: SOLANA_CHAIN, options: { uiOptions: { showWalletUIs: false } } });
+        const { signature } = await signAndSendTransaction({
+          transaction,
+          wallet,
+          chain: SOLANA_CHAIN,
+          options: { uiOptions: { showWalletUIs: false } },
+        });
         return toBase58(signature);
       },
       apiStatus,

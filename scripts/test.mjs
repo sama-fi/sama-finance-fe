@@ -14,7 +14,9 @@ const walk = (dir) => {
 walk("modules");
 let failed = 0;
 for (const f of found.sort()) {
-  const r = spawnSync(process.execPath, ["--experimental-strip-types", "--no-warnings", f], { encoding: "utf8" });
+  const r = spawnSync(process.execPath, ["--experimental-strip-types", "--no-warnings", f], {
+    encoding: "utf8",
+  });
   const ok = r.status === 0;
   if (!ok) failed++;
   console.log(`${ok ? "PASS" : "FAIL"} ${f}`);

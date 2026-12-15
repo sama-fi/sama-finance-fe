@@ -28,7 +28,11 @@ export default function TransactionPage({ id }: { id: string }) {
   if (!tx) {
     return (
       <div className="mx-auto w-full max-w-300">
-        <ExplorerHeader crumb="Transaction" title={"Transaction not found"} sub={"The indexer has not seen it. Search again below."} />
+        <ExplorerHeader
+          crumb="Transaction"
+          title={"Transaction not found"}
+          sub={"The indexer has not seen it. Search again below."}
+        />
         <ExplorerSearch />
       </div>
     );
@@ -65,16 +69,108 @@ export default function TransactionPage({ id }: { id: string }) {
       <DetailCard
         rows={[
           { label: "Status", value: status },
-          { label: "Type", value: <><KindIcon tx={tx} size={24} />{KIND_LABEL[tx.kind]}</> },
-          { label: "Time", value: <>{new Date(tx.ts).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" })} · <Ago ts={tx.ts} /></> },
-          { label: "Solana slot", value: <span className="tabular-nums">{tx.slot.toLocaleString("en-US")}</span> },
+          {
+            label: "Type",
+            value: (
+              <>
+                <KindIcon tx={tx} size={24} />
+                {KIND_LABEL[tx.kind]}
+              </>
+            ),
+          },
+          {
+            label: "Time",
+            value: (
+              <>
+                {new Date(tx.ts).toLocaleString("en-US", {
+                  month: "short",
+                  day: "numeric",
+                  hour: "numeric",
+                  minute: "2-digit",
+                  second: "2-digit",
+                })}{" "}
+                · <Ago ts={tx.ts} />
+              </>
+            ),
+          },
+          {
+            label: "Solana slot",
+            value: <span className="tabular-nums">{tx.slot.toLocaleString("en-US")}</span>,
+          },
           { label: "From", value: <WalletLink address={tx.wallet} bot={tx.bot} />, gap: true },
-          { label: "Circle", value: circle ? <Link href={`/circles/${tx.circleId}`} className="text-act hover:underline">{tokenLabel(circle[0]!)} ↔ {tokenLabel(circle[1]!)}</Link> : "–" },
-          { label: "Matched by", value: <>SAMA matcher · <Link href={`/explorer/round/${tx.round}`} className="text-act hover:underline">round #{tx.round?.toLocaleString("en-US")}</Link></> },
-          { label: "Sold", value: <><TokenLogo symbol={tx.a} size={20} /><b className="tabular-nums">{tokenAmountPrecise(tx.qty, tx.a)} {tokenLabel(tx.a)}</b><span className="font-normal text-t3">{usdc(tx.usd)}</span></> },
-          { label: "Received", value: <><TokenLogo symbol={tx.b} size={20} /><b className="tabular-nums">{tokenAmountPrecise(tx.out, tx.b)} {tokenLabel(tx.b)}</b></> },
-          { label: "Price", value: <>{rate ? `1 ${tokenLabel(tx.b)} = ${compactAmount(rate)} ${tokenLabel(tx.a)}` : "–"} <span className="font-normal text-t3">price posted for the round</span></> },
-          { label: "On Solana", value: <><a href={txUrl(tx.sig)} target="_blank" rel="noreferrer" className="text-act hover:underline">Open the transaction</a><span className="font-normal text-t3"> · </span><a href={addressUrl(tx.wallet)} target="_blank" rel="noreferrer" className="text-act hover:underline">wallet</a></>, gap: true },
+          {
+            label: "Circle",
+            value: circle ? (
+              <Link href={`/circles/${tx.circleId}`} className="text-act hover:underline">
+                {tokenLabel(circle[0]!)} ↔ {tokenLabel(circle[1]!)}
+              </Link>
+            ) : (
+              "–"
+            ),
+          },
+          {
+            label: "Matched by",
+            value: (
+              <>
+                SAMA matcher ·{" "}
+                <Link href={`/explorer/round/${tx.round}`} className="text-act hover:underline">
+                  round #{tx.round?.toLocaleString("en-US")}
+                </Link>
+              </>
+            ),
+          },
+          {
+            label: "Sold",
+            value: (
+              <>
+                <TokenLogo symbol={tx.a} size={20} />
+                <b className="tabular-nums">
+                  {tokenAmountPrecise(tx.qty, tx.a)} {tokenLabel(tx.a)}
+                </b>
+                <span className="font-normal text-t3">{usdc(tx.usd)}</span>
+              </>
+            ),
+          },
+          {
+            label: "Received",
+            value: (
+              <>
+                <TokenLogo symbol={tx.b} size={20} />
+                <b className="tabular-nums">
+                  {tokenAmountPrecise(tx.out, tx.b)} {tokenLabel(tx.b)}
+                </b>
+              </>
+            ),
+          },
+          {
+            label: "Price",
+            value: (
+              <>
+                {rate ? `1 ${tokenLabel(tx.b)} = ${compactAmount(rate)} ${tokenLabel(tx.a)}` : "–"}{" "}
+                <span className="font-normal text-t3">price posted for the round</span>
+              </>
+            ),
+          },
+          {
+            label: "On Solana",
+            value: (
+              <>
+                <a href={txUrl(tx.sig)} target="_blank" rel="noreferrer" className="text-act hover:underline">
+                  Open the transaction
+                </a>
+                <span className="font-normal text-t3"> · </span>
+                <a
+                  href={addressUrl(tx.wallet)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-act hover:underline"
+                >
+                  wallet
+                </a>
+              </>
+            ),
+            gap: true,
+          },
         ]}
       />
       <Card>

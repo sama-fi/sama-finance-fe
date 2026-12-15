@@ -3,7 +3,12 @@ import assert from "node:assert/strict";
 import { gapFor, planGap } from "./gapmon.ts";
 
 const snap = {
-  fetched_at: 1, method: "", sizes_usd: [1000, 10000], measured: 4, attempted: 4, median_cost_bps: 0,
+  fetched_at: 1,
+  method: "",
+  sizes_usd: [1000, 10000],
+  measured: 4,
+  attempted: 4,
+  median_cost_bps: 0,
   rows: [
     { from: "USDC", to: "NVDAX", usd: 1000, cost_bps: 20, price_impact_pct: 0, route: null },
     { from: "USDC", to: "NVDAX", usd: 10000, cost_bps: 40, price_impact_pct: 0, route: null },

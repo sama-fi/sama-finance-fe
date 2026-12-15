@@ -4,8 +4,10 @@ import { env } from "@/lib/env";
 export const SOLANA_CHAIN = env.cluster === "devnet" ? "solana:devnet" : "solana:mainnet";
 
 const explorerCluster = env.cluster === "devnet" ? "?cluster=devnet" : "";
-export const txUrl = (signature: string): string => `https://explorer.solana.com/tx/${signature}${explorerCluster}`;
-export const addressUrl = (address: string): string => `https://explorer.solana.com/address/${address}${explorerCluster}`;
+export const txUrl = (signature: string): string =>
+  `https://explorer.solana.com/tx/${signature}${explorerCluster}`;
+export const addressUrl = (address: string): string =>
+  `https://explorer.solana.com/address/${address}${explorerCluster}`;
 
 const BASE58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 /** Encodes bytes (a transaction signature) as base58, the form explorers expect. */

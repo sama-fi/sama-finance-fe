@@ -21,7 +21,12 @@ const TABS: Array<{ value: Tab; label: string }> = [
   { value: "rebalances", label: "Rebalances" },
   { value: "transfers", label: "Transfers" },
 ];
-const KINDS: Record<Tab, Activity["kind"][]> = { all: ["swap", "rebalance", "deposit", "withdraw", "faucet"], swaps: ["swap"], rebalances: ["rebalance"], transfers: ["deposit", "withdraw", "faucet"] };
+const KINDS: Record<Tab, Activity["kind"][]> = {
+  all: ["swap", "rebalance", "deposit", "withdraw", "faucet"],
+  swaps: ["swap"],
+  rebalances: ["rebalance"],
+  transfers: ["deposit", "withdraw", "faucet"],
+};
 
 /** The `/activity` screen: every swap, rebalance and transfer, grouped by day. */
 export default function ActivityScreen() {
@@ -51,7 +56,11 @@ export default function ActivityScreen() {
       <ResponsiveSegmented label="Filter" value={tab} onChange={setTab} options={TABS} className="mb-3" />
       <Card flush>
         {isLoading && !activities.length ? (
-          <div role="status" aria-label="Loading" className="px-2 py-2">{Array.from({ length: 6 }, (_, i) => <SkeletonRow key={i} />)}</div>
+          <div role="status" aria-label="Loading" className="px-2 py-2">
+            {Array.from({ length: 6 }, (_, i) => (
+              <SkeletonRow key={i} />
+            ))}
+          </div>
         ) : groups.length ? (
           groups.map((g) => (
             <div key={g.label}>
@@ -66,12 +75,17 @@ export default function ActivityScreen() {
             icon="activity"
             title={`No ${word} yet`}
             action={
-              <Link href={tab === "rebalances" ? "/rebalance" : "/swap"} className={buttonClass({ size: "sm" })}>
+              <Link
+                href={tab === "rebalances" ? "/rebalance" : "/swap"}
+                className={buttonClass({ size: "sm" })}
+              >
                 {tab === "rebalances" ? "Go to Rebalance" : "Make a swap"}
               </Link>
             }
           >
-            {tab === "rebalances" ? "When you rebalance, each run shows here with its trades." : "Your swaps and transfers will show here."}
+            {tab === "rebalances"
+              ? "When you rebalance, each run shows here with its trades."
+              : "Your swaps and transfers will show here."}
           </EmptyState>
         )}
       </Card>

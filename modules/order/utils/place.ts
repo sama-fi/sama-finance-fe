@@ -12,7 +12,26 @@ export type PlaceDeps = {
   onStatus?: (text: string) => void;
 };
 
-export type PlacedOrder = { program: string; batch: string; owner: string; sellAtoms: string; minAtoms: string; sellMint: string; buyMint: string; buyDecimals: number; usd?: number; order: string; signature: string; round: number; closesAtSec: number; from: string; to: string; amount: number; minReceive: number; matcherPending?: boolean };
+export type PlacedOrder = {
+  program: string;
+  batch: string;
+  owner: string;
+  sellAtoms: string;
+  minAtoms: string;
+  sellMint: string;
+  buyMint: string;
+  buyDecimals: number;
+  usd?: number;
+  order: string;
+  signature: string;
+  round: number;
+  closesAtSec: number;
+  from: string;
+  to: string;
+  amount: number;
+  minReceive: number;
+  matcherPending?: boolean;
+};
 
 let programId: string | null = null;
 async function getProgramId(): Promise<string> {
@@ -30,7 +49,9 @@ async function openRound(deps: PlaceDeps) {
       return { number: w.batch_no, closesAtSec: Math.floor(Date.now() / 1000) + w.closes_in_s };
     }
     if (Date.now() - t0 > 120_000) throw new Error("No round opened in time. Try again.");
-    deps.onStatus?.(w.phase === "open" ? "Waiting for the next round…" : "Round is settling. Next one opens shortly…");
+    deps.onStatus?.(
+      w.phase === "open" ? "Waiting for the next round…" : "Round is settling. Next one opens shortly…",
+    );
     await new Promise((r) => setTimeout(r, 2500));
   }
 }
@@ -38,20 +59,39 @@ async function openRound(deps: PlaceDeps) {
 /** An order creates its own accounts (rent) and pays a fee, so check the wallet holds enough SOL before asking it to sign. */
 const MIN_FEE_LAMPORTS = 10_000_000n;
 async function requireFeeSol(owner: string): Promise<void> {
-  const have = await rpc.getBalance(address(owner)).send().then((r) => r.value, () => null);
+  const have = await rpc
+    .getBalance(address(owner))
+    .send()
+    .then(
+      (r) => r.value,
+      () => null,
+    );
   if (have != null && have < MIN_FEE_LAMPORTS) throw new Error(NO_SOL);
 }
 
 /** Places one real order on the SAMA program: wait for a round, one wallet signature, confirm, then hand the sealed details to the matcher. */
-export async function placeOrder(deps: PlaceDeps, o: { from: string; to: string; amount: number; minReceive: number }): Promise<PlacedOrder> {
-  const sell = deps.bySymbol[o.from], buy = deps.bySymbol[o.to];
+export async function placeOrder(
+  deps: PlaceDeps,
+  o: { from: string; to: string; amount: number; minReceive: number },
+): Promise<PlacedOrder> {
+  const sell = deps.bySymbol[o.from],
+    buy = deps.bySymbol[o.to];
   if (!sell || !buy) throw new Error("Unknown token.");
   const w0 = await getWindow();
-  if (!w0.tradable.includes(sell.symbol) || !buy.symbol || !w0.tradable.includes(buy.symbol)) throw new Error(`${!w0.tradable.includes(sell.symbol) ? sell.label : buy.label} is not enabled for trading yet.`);
+  if (!w0.tradable.includes(sell.symbol) || !buy.symbol || !w0.tradable.includes(buy.symbol))
+    throw new Error(
+      `${!w0.tradable.includes(sell.symbol) ? sell.label : buy.label} is not enabled for trading yet.`,
+    );
   await requireFeeSol(deps.address);
   // The program rejects an order bigger than the token account's balance (NotApproved), so check first.
   const sellAta = await findAta(deps.address, sell);
-  const balRes = await rpc.getTokenAccountBalance(sellAta).send().then((r) => r.value, () => null);
+  const balRes = await rpc
+    .getTokenAccountBalance(sellAta)
+    .send()
+    .then(
+      (r) => r.value,
+      () => null,
+    );
   const bal = Number(balRes?.uiAmountString ?? 0);
   if (bal <= 0) throw new Error(`You have no ${sell.label} in this wallet to sell.`);
   if (o.amount > bal + 1e-12) throw new Error("Sell balance changed. Review the amount again.");
@@ -62,20 +102,58 @@ export async function placeOrder(deps: PlaceDeps, o: { from: string; to: string;
   const multiplier = rawBal && rawBal > 0n && bal > 0 ? bal / (Number(rawBal) / 10 ** sell.decimals) : 1;
   let sellAtoms = toAtoms(o.amount / (multiplier > 0 ? multiplier : 1), sell.decimals);
   if (rawBal != null && sellAtoms > rawBal) sellAtoms = rawBal;
-  if (sellAtoms <= 0n || toAtoms(o.minReceive, buy.decimals) <= 0n) throw new Error("The amount is too small for this pair.");
+  if (sellAtoms <= 0n || toAtoms(o.minReceive, buy.decimals) <= 0n)
+    throw new Error("The amount is too small for this pair.");
   const [pid, round] = await Promise.all([getProgramId(), openRound(deps)]);
   deps.onStatus?.("Confirm in your wallet…");
   const built = await buildOrderTx({
-    programId: pid, owner: deps.address, sell, buy, sellAmount: o.amount, sellAtoms, minReceive: o.minReceive, batchNo: round.number, expiresAtSec: Math.floor(Date.now() / 1000) + 1800,
+    programId: pid,
+    owner: deps.address,
+    sell,
+    buy,
+    sellAmount: o.amount,
+    sellAtoms,
+    minReceive: o.minReceive,
+    batchNo: round.number,
+    expiresAtSec: Math.floor(Date.now() / 1000) + 1800,
   });
   const signature = await deps.signAndSend(built.tx);
   deps.onStatus?.("Order sent. Confirming on Solana…");
   await confirm(signature);
   deps.onStatus?.("Matching your order…");
-  const placed = { program: pid, batch: built.batch, owner: deps.address, sellAtoms: String(built.sellAtoms), minAtoms: String(built.minReceiveAtoms), sellMint: sell.mint, buyMint: buy.mint, buyDecimals: buy.decimals, order: built.order, signature, from: o.from, to: o.to, amount: o.amount, minReceive: o.minReceive };
+  const placed = {
+    program: pid,
+    batch: built.batch,
+    owner: deps.address,
+    sellAtoms: String(built.sellAtoms),
+    minAtoms: String(built.minReceiveAtoms),
+    sellMint: sell.mint,
+    buyMint: buy.mint,
+    buyDecimals: buy.decimals,
+    order: built.order,
+    signature,
+    from: o.from,
+    to: o.to,
+    amount: o.amount,
+    minReceive: o.minReceive,
+  };
   try {
-    const reply = await postUserOrder({ owner: deps.address, order: built.order, nonce: String(built.nonce), sell_mint: sell.mint, buy_mint: buy.mint, sell_amount: String(built.sellAtoms), min_receive: String(built.minReceiveAtoms), salt: built.salt });
-    return { ...placed, round: round.number, closesAtSec: round.closesAtSec, matcherPending: reply.round !== round.number };
+    const reply = await postUserOrder({
+      owner: deps.address,
+      order: built.order,
+      nonce: String(built.nonce),
+      sell_mint: sell.mint,
+      buy_mint: buy.mint,
+      sell_amount: String(built.sellAtoms),
+      min_receive: String(built.minReceiveAtoms),
+      salt: built.salt,
+    });
+    return {
+      ...placed,
+      round: round.number,
+      closesAtSec: round.closesAtSec,
+      matcherPending: reply.round !== round.number,
+    };
   } catch {
     // A missing matcher response cannot undo a confirmed Solana order.
     return { ...placed, round: round.number, closesAtSec: round.closesAtSec, matcherPending: true };

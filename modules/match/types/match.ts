@@ -2,11 +2,36 @@ import type { OrderExecution } from "../utils/execution";
 export type Outcome = "full" | "partial" | "none" | "failed";
 export type Phase = "find" | "match" | "settle" | "failed" | "done";
 
-export type Trade = { side: "sell" | "buy"; symbol: string; units: number; usd: number; circleName: string; circleId: string | null };
+export type Trade = {
+  side: "sell" | "buy";
+  symbol: string;
+  units: number;
+  usd: number;
+  circleName: string;
+  circleId: string | null;
+};
 
 export type MatchSpec = (
-  | { kind: "swap"; from: string; to: string; amount: number; minReceive: number; rate: number; priceTo: number; circleName: string; circleId: string | null }
-  | { kind: "rebalance"; trades: Trade[]; total: number; minAfter: number; prices: Record<string, number>; expectedOrders: number; fullPlanOwner?: string }
+  | {
+      kind: "swap";
+      from: string;
+      to: string;
+      amount: number;
+      minReceive: number;
+      rate: number;
+      priceTo: number;
+      circleName: string;
+      circleId: string | null;
+    }
+  | {
+      kind: "rebalance";
+      trades: Trade[];
+      total: number;
+      minAfter: number;
+      prices: Record<string, number>;
+      expectedOrders: number;
+      fullPlanOwner?: string;
+    }
 ) & { submissionNotice?: string };
 
 /** `pending`: an order that sits in the same round but is not yet known to be your ring partner. */

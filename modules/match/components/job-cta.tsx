@@ -32,23 +32,27 @@ export function JobCta({ job }: { job: Job }) {
   const { clear, routing } = useMatch();
   const { run, state, result } = job;
   const done = !!result && !routing;
-  const routed = result?.executions.some(x => x.route?.status === "confirmed");
-  const left = result?.executions.some(x => x.execution.remaining_atoms !== "0" && x.route?.status !== "confirmed");
-  const failed = result?.outcome === "failed";
-  const pm = done
-    ? failed
-      ? 0
-      : 100
-    : state.total
-      ? (state.matched / state.total) * 100
-      : 0;
-  const swap = run.spec.kind === "swap";
-  const label = routing ? "Checking external swap…" : left ? "Review unmatched amount" : routed ? "Submitted orders filled" : jobLabel(
-    run,
-    state,
-    result ? { matchedPct: result.matchedPct, failed } : null,
+  const routed = result?.executions.some((x) => x.route?.status === "confirmed");
+  const left = result?.executions.some(
+    (x) => x.execution.remaining_atoms !== "0" && x.route?.status !== "confirmed",
   );
-  const note = routing ? "Waiting for confirmation on Solana" : routed ? "External swap confirmed" : done ? result.headline : statusText(run, state.phase);
+  const failed = result?.outcome === "failed";
+  const pm = done ? (failed ? 0 : 100) : state.total ? (state.matched / state.total) * 100 : 0;
+  const swap = run.spec.kind === "swap";
+  const label = routing
+    ? "Checking external swap…"
+    : left
+      ? "Review unmatched amount"
+      : routed
+        ? "Submitted orders filled"
+        : jobLabel(run, state, result ? { matchedPct: result.matchedPct, failed } : null);
+  const note = routing
+    ? "Waiting for confirmation on Solana"
+    : routed
+      ? "External swap confirmed"
+      : done
+        ? result.headline
+        : statusText(run, state.phase);
 
   return (
     <>
@@ -68,18 +72,15 @@ export function JobCta({ job }: { job: Job }) {
         onClick={() => router.push("/match")}
         className={cx(
           "cursor-pointer transition-colors duration-300",
-          done && !left &&
+          done &&
+            !left &&
             (failed
               ? "bg-[color-mix(in_srgb,var(--neg)_15%,var(--s1))]! text-neg!"
               : "bg-[color-mix(in_srgb,var(--pos)_15%,var(--s1))]! text-pos!"),
         )}
       >
         <span className="relative flex items-center gap-2.5 tabular-nums">
-          {done ? (
-            <Icon name={failed ? "alert" : left ? "clock" : "check"} size={18} />
-          ) : (
-            <Spinner />
-          )}
+          {done ? <Icon name={failed ? "alert" : left ? "clock" : "check"} size={18} /> : <Spinner />}
           <b className="font-semibold">{label}</b>
         </span>
       </Cta>
@@ -88,13 +89,18 @@ export function JobCta({ job }: { job: Job }) {
         <button type="button" onClick={() => router.push("/match")}>
           {result ? "View details" : "Watch live"}
         </button>
+        {!done && !result && state.delayed && (
+          <>
+            {" · "}
+            <button type="button" onClick={clear}>
+              Dismiss
+            </button>
+          </>
+        )}
         {done && (
           <>
             {" · "}
-            <button
-              type="button"
-              onClick={clear}
-            >
+            <button type="button" onClick={clear}>
               {failed ? "Try again" : swap ? "New swap" : "Done"}
             </button>
           </>

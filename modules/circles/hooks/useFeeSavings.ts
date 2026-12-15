@@ -18,6 +18,8 @@ export function useFeeSavings() {
     },
   });
   const manifest = env.cluster === "devnet" && !pools.isError ? pools.data : undefined;
-  return useCallback((a: string, b: string, matched: number) =>
-    feeSavings(manifest, bySymbol, a, b, matched), [manifest, bySymbol]);
+  return useCallback(
+    (a: string, b: string, matched: number) => feeSavings(manifest, bySymbol, a, b, matched),
+    [manifest, bySymbol],
+  );
 }

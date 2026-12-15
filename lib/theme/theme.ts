@@ -12,5 +12,7 @@ export function applyTheme(theme: Theme): void {
 }
 
 export function isDark(theme: Theme): boolean {
-  return theme === "dark" || (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  return (
+    theme === "dark" || (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches)
+  );
 }

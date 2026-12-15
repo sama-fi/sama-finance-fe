@@ -11,7 +11,12 @@ import { cx } from "@/utils/cx";
 function Change({ symbol, plan }: { symbol: string; plan: RebalancePlan | null }) {
   if (!plan) return null;
   const trade = plan.trades.find((t) => t.symbol === symbol);
-  if (trade) return <b className={cx("font-medium", trade.side === "sell" ? "text-neg" : "text-pos")}>{trade.side === "sell" ? "Sell" : "Buy"} {money(trade.usd)}</b>;
+  if (trade)
+    return (
+      <b className={cx("font-medium", trade.side === "sell" ? "text-neg" : "text-pos")}>
+        {trade.side === "sell" ? "Sell" : "Buy"} {money(trade.usd)}
+      </b>
+    );
   if (symbol === "USDC") {
     const net = plan.trades.reduce((s, t) => s + (t.side === "buy" ? t.usd : -t.usd), 0);
     if (net >= 1) return <span className="text-t2">Pays {money(net)} for buys</span>;
@@ -26,10 +31,27 @@ const QUICK = [10, 25, 50];
  * One asset as a card, like the amount boxes on Swap: the token on the left, one big percent on the right, and below
  * it where you are now and what the trade would be. Tap the card to type; quick values and Remove open under it.
  */
-export function TargetRow({ symbol, value, now, rest, plan, onChange, onRemove }: { symbol: string; value: number; now: number; rest: number; plan: RebalancePlan | null; onChange: (v: number) => void; onRemove?: () => void }) {
+export function TargetRow({
+  symbol,
+  value,
+  now,
+  rest,
+  plan,
+  onChange,
+  onRemove,
+}: {
+  symbol: string;
+  value: number;
+  now: number;
+  rest: number;
+  plan: RebalancePlan | null;
+  onChange: (v: number) => void;
+  onRemove?: () => void;
+}) {
   const label = tokenLabel(symbol);
   const input = useRef<HTMLInputElement>(null);
-  const chip = "h-7 rounded-lg bg-field px-2.5 text-[13px] font-medium text-t1 tabular-nums transition hover:bg-hov focus-visible:outline-2 focus-visible:outline-ac";
+  const chip =
+    "h-7 rounded-lg bg-field px-2.5 text-[13px] font-medium text-t1 tabular-nums transition hover:bg-hov focus-visible:outline-2 focus-visible:outline-ac";
   return (
     <div
       onClick={(e) => !(e.target as HTMLElement).closest("button, input") && input.current?.focus()}
@@ -70,11 +92,20 @@ export function TargetRow({ symbol, value, now, rest, plan, onChange, onRemove }
                 {q}%
               </button>
             ))}
-            <button type="button" className={chip} onClick={() => onChange(rest)} title="Use whatever is left to reach 100%">
+            <button
+              type="button"
+              className={chip}
+              onClick={() => onChange(rest)}
+              title="Use whatever is left to reach 100%"
+            >
               Rest
             </button>
             {onRemove && (
-              <button type="button" onClick={onRemove} className="ml-auto h-8 rounded-lg px-2 text-[13px] font-medium text-t2 transition hover:text-neg focus-visible:outline-2 focus-visible:outline-ac">
+              <button
+                type="button"
+                onClick={onRemove}
+                className="ml-auto h-8 rounded-lg px-2 text-[13px] font-medium text-t2 transition hover:text-neg focus-visible:outline-2 focus-visible:outline-ac"
+              >
                 Remove
               </button>
             )}

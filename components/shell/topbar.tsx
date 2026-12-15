@@ -48,13 +48,26 @@ export function Topbar() {
   const ownHeader = PHONE_OWN_HEADER.includes(pathname);
   const bare = PHONE_BARE.includes(pathname);
   const hidden = useHideOnScroll();
-  const slide = cx("phone:transition-transform phone:duration-300 phone:ease-out", hidden && "phone:-translate-y-full");
+  const slide = cx(
+    "phone:transition-transform phone:duration-300 phone:ease-out",
+    hidden && "phone:-translate-y-full",
+  );
   return (
     <>
       {bare && <div className="hidden phone:block phone:h-[calc(0.75rem+env(safe-area-inset-top))]" />}
       {!root && !ownHeader && !bare && (
-        <div className={cx("hidden h-14 items-center phone:h-[calc(3.5rem+env(safe-area-inset-top))] phone:pt-[env(safe-area-inset-top)] bg-bg px-4 phone:bg-transparent phone:backdrop-blur-md phone:sticky phone:top-0 phone:z-30 phone:flex", slide)}>
-          <button type="button" aria-label="Back" onClick={() => router.back()} className="grid size-10 place-items-center rounded-full bg-s2 text-t1 transition active:scale-95">
+        <div
+          className={cx(
+            "hidden h-14 items-center phone:h-[calc(3.5rem+env(safe-area-inset-top))] phone:pt-[env(safe-area-inset-top)] bg-bg px-4 phone:bg-transparent phone:backdrop-blur-md phone:sticky phone:top-0 phone:z-30 phone:flex",
+            slide,
+          )}
+        >
+          <button
+            type="button"
+            aria-label="Back"
+            onClick={() => router.back()}
+            className="grid size-10 place-items-center rounded-full bg-s2 text-t1 transition active:scale-95"
+          >
             <Icon name="chev-left" size={20} />
           </button>
         </div>
@@ -72,7 +85,11 @@ export function Topbar() {
         </div>
         <div className="flex items-center justify-end gap-1.5 phone:w-full phone:gap-2">
           <NotificationsMenu />
-          <IconButton label="Settings" className="phone:size-10 phone:rounded-full phone:bg-s2" onClick={() => setSettingsOpen(true)}>
+          <IconButton
+            label="Settings"
+            className="phone:size-10 phone:rounded-full phone:bg-s2"
+            onClick={() => setSettingsOpen(true)}
+          >
             <Icon name="settings" />
           </IconButton>
           <JobPill />

@@ -30,7 +30,10 @@ export default function CirclesPage() {
   const { circles: all, isPending } = useCircles();
   const { address } = useSession();
   // "Your pairs" are the Circles this wallet created: the indexer records the payer of each creation fee.
-  const CIRCLES = useMemo(() => all.map((c) => ({ ...c, mine: !!address && c.creator === address })), [all, address]);
+  const CIRCLES = useMemo(
+    () => all.map((c) => ({ ...c, mine: !!address && c.creator === address })),
+    [all, address],
+  );
   const [shown, setShown] = useState(60);
   useEffect(() => setShown(60), [tab, sort]);
   const list = useMemo(() => sortCircles(filterCircles(CIRCLES, tab), sort), [CIRCLES, tab, sort]);
@@ -41,7 +44,10 @@ export default function CirclesPage() {
       <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-2xl">
           <h1 className="text-[26px] font-semibold tracking-tight">Circles</h1>
-          <p className="mt-1 text-sm text-t2">A circle is everyone swapping between the same two tokens. When two people go opposite ways, SAMA matches them directly at the market price.</p>
+          <p className="mt-1 text-sm text-t2">
+            A circle is everyone swapping between the same two tokens. When two people go opposite ways, SAMA
+            matches them directly at the market price.
+          </p>
         </div>
         <div className="flex gap-2">
           <button type="button" className={buttonClass({})} onClick={() => setCreating(true)}>
@@ -59,10 +65,37 @@ export default function CirclesPage() {
       <div className="my-4">
         <OpeningSoon circles={opening} loading={opening.loading} />
       </div>
-      <CirclesToolbar tab={tab} onTab={setTab} counts={{ all: CIRCLES.length, yours: CIRCLES.filter((c) => c.mine).length }} sort={sort} onSort={setSort} view={view} onView={setView} />
+      <CirclesToolbar
+        tab={tab}
+        onTab={setTab}
+        counts={{ all: CIRCLES.length, yours: CIRCLES.filter((c) => c.mine).length }}
+        sort={sort}
+        onSort={setSort}
+        view={view}
+        onView={setView}
+      />
       <SavingsNote />
-      {isPending ? <SkeletonList rows={8} /> : list.length ? <><CircleList circles={list.slice(0, shown)} view={view} /><ShowMore shown={Math.min(shown, list.length)} total={list.length} onMore={() => setShown((n) => n + 60)} /></> : <p className="py-6 text-t3">{tab === "yours" ? "You have not created a Circle yet. Press Create a Circle to open one." : "No pairs yet."}</p>}
-      {creating && <CreateCircleModal existing={new Set(all.map((c) => c.id))} onClose={() => setCreating(false)} />}
+      {isPending ? (
+        <SkeletonList rows={8} />
+      ) : list.length ? (
+        <>
+          <CircleList circles={list.slice(0, shown)} view={view} />
+          <ShowMore
+            shown={Math.min(shown, list.length)}
+            total={list.length}
+            onMore={() => setShown((n) => n + 60)}
+          />
+        </>
+      ) : (
+        <p className="py-6 text-t3">
+          {tab === "yours"
+            ? "You have not created a Circle yet. Press Create a Circle to open one."
+            : "No pairs yet."}
+        </p>
+      )}
+      {creating && (
+        <CreateCircleModal existing={new Set(all.map((c) => c.id))} onClose={() => setCreating(false)} />
+      )}
     </div>
   );
 }

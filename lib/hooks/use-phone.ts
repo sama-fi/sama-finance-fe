@@ -10,4 +10,9 @@ const subscribe = (fn: () => void) => {
 };
 
 /** True on phone-width screens (same breakpoint as the `phone` Tailwind variant). */
-export const usePhone = (): boolean => useSyncExternalStore(subscribe, () => window.matchMedia(QUERY).matches, () => false);
+export const usePhone = (): boolean =>
+  useSyncExternalStore(
+    subscribe,
+    () => window.matchMedia(QUERY).matches,
+    () => false,
+  );

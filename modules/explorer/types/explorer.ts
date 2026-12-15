@@ -42,4 +42,11 @@ export type Round = {
   duration: number;
 };
 
-export type SearchHit = { type: "Round" | "Transaction" | "Token" | "Circle" | "Wallet"; title: string; detail: string; href: string; symbols?: string[]; mono?: boolean };
+export type SearchHit = {
+  type: "Round" | "Transaction" | "Token" | "Circle" | "Wallet";
+  title: string;
+  detail: string;
+  href: string;
+  symbols?: string[];
+  mono?: boolean;
+};

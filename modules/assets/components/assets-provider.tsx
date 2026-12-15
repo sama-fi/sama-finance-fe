@@ -32,7 +32,23 @@ export function AssetsProvider({ children }: { children: ReactNode }) {
     const metrics = tradingMetrics(volume);
     const list: LiveAsset[] = (q.data?.assets ?? []).map((a) => ({ ...a, ...metrics(a.mint) }));
     // SOL pays fees and can be sent, but it is not a SAMA market: it has a real CoinGecko price and no Circle.
-    if (sol?.price && list.length) list.push({ symbol: "SOL", label: "SOL", name: "Solana", mint: NATIVE_SOL_MINT, decimals: 9, tokenProgram: "token", issuer: "solana", kind: "cash", price: Number(sol.price), change24h: sol.change_24h_pct, volume24h: 0, matched24h: 0, tradable: false, exclusion: "SOL pays network fees and is not traded in SAMA." } as LiveAsset);
+    if (sol?.price && list.length)
+      list.push({
+        symbol: "SOL",
+        label: "SOL",
+        name: "Solana",
+        mint: NATIVE_SOL_MINT,
+        decimals: 9,
+        tokenProgram: "token",
+        issuer: "solana",
+        kind: "cash",
+        price: Number(sol.price),
+        change24h: sol.change_24h_pct,
+        volume24h: 0,
+        matched24h: 0,
+        tradable: false,
+        exclusion: "SOL pays network fees and is not traded in SAMA.",
+      } as LiveAsset);
     return list;
   }, [q.data, volume, sol]);
   useEffect(() => {
@@ -41,7 +57,15 @@ export function AssetsProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AssetsApi>(() => {
     const bySymbol = Object.fromEntries(assets.map((a) => [a.symbol, a]));
     const byMint = Object.fromEntries(assets.map((a) => [a.mint, a]));
-    return { assets, bySymbol, byMint, priceOf: (s) => bySymbol[s]?.price ?? 0, isLoading: q.isPending, error: q.error, refetch: q.refetch };
+    return {
+      assets,
+      bySymbol,
+      byMint,
+      priceOf: (s) => bySymbol[s]?.price ?? 0,
+      isLoading: q.isPending,
+      error: q.error,
+      refetch: q.refetch,
+    };
   }, [assets, q.isPending, q.error, q.refetch]);
   return <AssetsContext.Provider value={value}>{children}</AssetsContext.Provider>;
 }

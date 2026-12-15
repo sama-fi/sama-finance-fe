@@ -155,8 +155,14 @@ export function sizeTrades(rows: Row[], cash: string = CASH, minUsd: number = MI
 
 /** Pairs the biggest sell with the biggest buy and so on; what is left on one side goes through the cash asset. */
 export function pairOrders(moves: Move[], cash: string = CASH, minUsd: number = MIN_TRADE_USD): Order[] {
-  const sells = moves.filter((m) => m.side === "sell").map((m) => ({ symbol: m.symbol, left: m.usd })).sort((a, b) => b.left - a.left);
-  const buys = moves.filter((m) => m.side === "buy").map((m) => ({ symbol: m.symbol, left: m.usd })).sort((a, b) => b.left - a.left);
+  const sells = moves
+    .filter((m) => m.side === "sell")
+    .map((m) => ({ symbol: m.symbol, left: m.usd }))
+    .sort((a, b) => b.left - a.left);
+  const buys = moves
+    .filter((m) => m.side === "buy")
+    .map((m) => ({ symbol: m.symbol, left: m.usd }))
+    .sort((a, b) => b.left - a.left);
   const orders: Order[] = [];
   let i = 0;
   let j = 0;
@@ -168,13 +174,16 @@ export function pairOrders(moves: Move[], cash: string = CASH, minUsd: number = 
     if (sells[i]!.left < 1e-9) i++;
     if (buys[j]!.left < 1e-9) j++;
   }
-  for (; i < sells.length; i++) if (sells[i]!.left >= minUsd) orders.push({ from: sells[i]!.symbol, to: cash, usd: sells[i]!.left });
-  for (; j < buys.length; j++) if (buys[j]!.left >= minUsd) orders.push({ from: cash, to: buys[j]!.symbol, usd: buys[j]!.left });
+  for (; i < sells.length; i++)
+    if (sells[i]!.left >= minUsd) orders.push({ from: sells[i]!.symbol, to: cash, usd: sells[i]!.left });
+  for (; j < buys.length; j++)
+    if (buys[j]!.left >= minUsd) orders.push({ from: cash, to: buys[j]!.symbol, usd: buys[j]!.left });
   return orders;
 }
 
 /** Lowest value the wallet can end with: every order is guaranteed at least (1 - SLIPPAGE) of its reference value. */
-export const minValueAfter = (portfolioUsd: number, orders: Order[]): number => portfolioUsd - orders.reduce((s, o) => s + o.usd, 0) * SLIPPAGE;
+export const minValueAfter = (portfolioUsd: number, orders: Order[]): number =>
+  portfolioUsd - orders.reduce((s, o) => s + o.usd, 0) * SLIPPAGE;
 
 /** Calendar quarters use UTC so a change of device timezone cannot retrigger a review. */
 export function nextQuarter(timestamp: number) {

@@ -24,7 +24,10 @@ export function PricePanel({ from, to, circle, now }: Props) {
   const [kind, setKind] = useState<ChartKind>("line");
   const chart = useFetchChart([from.symbol, to.symbol], range);
   const data = chart.data;
-  const points = useMemo(() => ratioSeries(data?.series ?? {}, from.symbol, to.symbol), [data, from.symbol, to.symbol]);
+  const points = useMemo(
+    () => ratioSeries(data?.series ?? {}, from.symbol, to.symbol),
+    [data, from.symbol, to.symbol],
+  );
   // Real CoinGecko candles first; the price line bucketed into candles only stands in while those are missing.
   const ohlc = useFetchOhlc([from.symbol, to.symbol], range).data;
   const candles = useMemo(() => {
@@ -46,7 +49,9 @@ export function PricePanel({ from, to, circle, now }: Props) {
       </div>
       <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
         <b className="text-[clamp(22px,2.4vw,27px)] font-semibold tracking-tight whitespace-nowrap tabular-nums">
-          {rate > 0 ? `1 ${tokenLabel(from.symbol)} = ${compactAmount(rate)} ${tokenLabel(to.symbol)}` : "Reference price unavailable"}
+          {rate > 0
+            ? `1 ${tokenLabel(from.symbol)} = ${compactAmount(rate)} ${tokenLabel(to.symbol)}`
+            : "Reference price unavailable"}
         </b>
         <RangeSelect range={range} onRange={setRange} />
       </div>
@@ -56,12 +61,31 @@ export function PricePanel({ from, to, circle, now }: Props) {
             <CandleChart candles={candles} format={compactAmount} />
           </div>
         ) : (
-          <HistoryChart bare loading={chart.isLoading} points={points} range={range} onRange={setRange} format={compactAmount} label={`${from.symbol} in ${to.symbol}`} empty={chart.isPending ? "Loading the price history…" : "CoinGecko has no price history for this pair yet."} />
+          <HistoryChart
+            bare
+            loading={chart.isLoading}
+            points={points}
+            range={range}
+            onRange={setRange}
+            format={compactAmount}
+            label={`${from.symbol} in ${to.symbol}`}
+            empty={
+              chart.isPending
+                ? "Loading the price history…"
+                : "CoinGecko has no price history for this pair yet."
+            }
+          />
         )}
       </div>
-      {chart.data?.thin?.length ? <p className="mb-3 text-[11.5px] text-t3">Thinly traded right now: this shows the latest prices available, not a full range.</p> : null}
+      {chart.data?.thin?.length ? (
+        <p className="mb-3 text-[11.5px] text-t3">
+          Thinly traded right now: this shows the latest prices available, not a full range.
+        </p>
+      ) : null}
       <StatGrid stats={stats} />
-      <div className="mt-3.5 text-[11.5px] text-t3">Reference price from CoinGecko · history from CoinGecko · {clockTime(now)}</div>
+      <div className="mt-3.5 text-[11.5px] text-t3">
+        Reference price from CoinGecko · history from CoinGecko · {clockTime(now)}
+      </div>
     </Card>
   );
 }

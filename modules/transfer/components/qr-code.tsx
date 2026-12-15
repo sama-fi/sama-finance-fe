@@ -20,12 +20,20 @@ export function QrCode({ value, label }: { value: string; label: string }) {
   const n = rows.length;
   const size = n + quiet * 2;
   const from = Math.floor((n - LOGO_MODULES) / 2);
-  const inLogo = (x: number, y: number) => x >= from && x < from + LOGO_MODULES && y >= from && y < from + LOGO_MODULES;
-  const inFinder = (x: number, y: number) => (x < 7 && y < 7) || (x >= n - 7 && y < 7) || (x < 7 && y >= n - 7);
+  const inLogo = (x: number, y: number) =>
+    x >= from && x < from + LOGO_MODULES && y >= from && y < from + LOGO_MODULES;
+  const inFinder = (x: number, y: number) =>
+    (x < 7 && y < 7) || (x >= n - 7 && y < 7) || (x < 7 && y >= n - 7);
   // Data modules are round dots; the three corner finders are drawn as rounded squares below.
   const r = 0.46;
   const d = rows
-    .flatMap((row, y) => row.map((dark, x) => (dark && !inLogo(x, y) && !inFinder(x, y) ? `M${x + quiet + 0.5 - r} ${y + quiet + 0.5}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0` : "")))
+    .flatMap((row, y) =>
+      row.map((dark, x) =>
+        dark && !inLogo(x, y) && !inFinder(x, y)
+          ? `M${x + quiet + 0.5 - r} ${y + quiet + 0.5}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`
+          : "",
+      ),
+    )
     .join("");
   const finders = [
     [0, 0],
@@ -38,7 +46,13 @@ export function QrCode({ value, label }: { value: string; label: string }) {
   const markH = tile * 0.64;
   const markW = (markH * 198) / 216;
   return (
-    <svg viewBox={`0 0 ${size} ${size}`} role="img" aria-label={label} shapeRendering="geometricPrecision" className="size-full rounded-2xl bg-white">
+    <svg
+      viewBox={`0 0 ${size} ${size}`}
+      role="img"
+      aria-label={label}
+      shapeRendering="geometricPrecision"
+      className="size-full rounded-2xl bg-white"
+    >
       <path d={d} fill="#000" />
       {finders.map(([fx, fy]) => (
         <g key={`${fx}-${fy}`} shapeRendering="geometricPrecision">
@@ -47,8 +61,23 @@ export function QrCode({ value, label }: { value: string; label: string }) {
           <rect x={quiet + fx! + 2} y={quiet + fy! + 2} width={3} height={3} rx={1.1} fill="#000" />
         </g>
       ))}
-      <rect x={tx + 0.6} y={tx + 0.6} width={tile - 1.2} height={tile - 1.2} rx={2.2} fill="#fff" shapeRendering="geometricPrecision" />
-      <svg x={tx + (tile - markW) / 2} y={tx + (tile - markH) / 2} width={markW} height={markH} viewBox="0 0 198 216" shapeRendering="geometricPrecision">
+      <rect
+        x={tx + 0.6}
+        y={tx + 0.6}
+        width={tile - 1.2}
+        height={tile - 1.2}
+        rx={2.2}
+        fill="#fff"
+        shapeRendering="geometricPrecision"
+      />
+      <svg
+        x={tx + (tile - markW) / 2}
+        y={tx + (tile - markH) / 2}
+        width={markW}
+        height={markH}
+        viewBox="0 0 198 216"
+        shapeRendering="geometricPrecision"
+      >
         {MARK_PATHS.map((d) => (
           <path key={d} d={d} fill="#000" />
         ))}

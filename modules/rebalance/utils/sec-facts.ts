@@ -24,7 +24,12 @@ export type Fundamentals = {
   ocfMarginPct: number | null;
 };
 
-const REVENUE = ["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax", "RevenueFromContractWithCustomerIncludingAssessedTax", "SalesRevenueNet"];
+const REVENUE = [
+  "Revenues",
+  "RevenueFromContractWithCustomerExcludingAssessedTax",
+  "RevenueFromContractWithCustomerIncludingAssessedTax",
+  "SalesRevenueNet",
+];
 const DAY = 86_400_000;
 
 /** Full-year facts from 10-Ks, one per fiscal year end (the latest filing wins), newest first. */
@@ -43,12 +48,15 @@ function annual(concept: Concept | undefined, unit: string, instant = false): Fa
   return [...byEnd.values()].sort((a, b) => (a.end < b.end ? 1 : -1));
 }
 
-const pct = (a: number | null | undefined, b: number | null | undefined) => (a != null && b != null && b !== 0 ? ((a - b) / Math.abs(b)) * 100 : null);
+const pct = (a: number | null | undefined, b: number | null | undefined) =>
+  a != null && b != null && b !== 0 ? ((a - b) / Math.abs(b)) * 100 : null;
 
 export function parseCompanyFacts(j: CompanyFacts): Fundamentals | null {
   const g = j.facts?.["us-gaap"];
   if (!g) return null;
-  const revName = REVENUE.map((n) => ({ n, a: annual(g[n], "USD") })).sort((x, y) => (y.a[0]?.end ?? "").localeCompare(x.a[0]?.end ?? ""))[0];
+  const revName = REVENUE.map((n) => ({ n, a: annual(g[n], "USD") })).sort((x, y) =>
+    (y.a[0]?.end ?? "").localeCompare(x.a[0]?.end ?? ""),
+  )[0];
   const rev = revName?.a ?? [];
   const ni = annual(g.NetIncomeLoss, "USD");
   const eps = annual(g.EarningsPerShareDiluted, "USD/shares");
@@ -58,7 +66,11 @@ export function parseCompanyFacts(j: CompanyFacts): Fundamentals | null {
   if (!latest) return null;
   const at = (a: Fact[], end: string) => a.find((f) => f.end === end)?.val ?? null;
   const prevEnd = rev[1]?.end;
-  const revenue = at(rev, latest.end), netIncome = at(ni, latest.end), epsDiluted = at(eps, latest.end), equity = at(eq, latest.end), operatingCashFlow = at(ocf, latest.end);
+  const revenue = at(rev, latest.end),
+    netIncome = at(ni, latest.end),
+    epsDiluted = at(eps, latest.end),
+    equity = at(eq, latest.end),
+    operatingCashFlow = at(ocf, latest.end);
   return {
     entity: j.entityName ?? "",
     fiscalYearEnd: latest.end,
@@ -77,4 +89,5 @@ export function parseCompanyFacts(j: CompanyFacts): Fundamentals | null {
 }
 
 /** Price over last fiscal year's diluted EPS. Null when EPS is missing or not positive: a loss has no meaningful P/E. */
-export const peRatio = (price: number, eps: number | null): number | null => (eps != null && eps > 0 && price > 0 ? price / eps : null);
+export const peRatio = (price: number, eps: number | null): number | null =>
+  eps != null && eps > 0 && price > 0 ? price / eps : null;

@@ -6,14 +6,14 @@ indexer (CoinGecko Pro). 300 random portfolios of 4 stocks plus 10% USDC. Cost i
 
 ## What it shows (30 bps per order, full year, mean over the 300 portfolios)
 
-| Policy | Return | Volatility | Sharpe | Max drawdown | Turnover | Rebalances | vs buy & hold |
-|---|---|---|---|---|---|---|---|
-| Buy & hold | -11.42% | 27.9% | -0.25 | -23.2% | 0x | 0 | |
-| Calendar daily | -10.73% | 30.1% | -0.17 | -24.7% | 2.40x | 364 | +0.69 pts |
-| Calendar weekly | -11.27% | 29.9% | -0.19 | -24.7% | 0.92x | 52 | +0.15 pts |
-| Calendar monthly | -9.87% | 30.0% | -0.15 | -24.2% | 0.47x | 12 | +1.55 pts |
-| **Band 5pt / 20% (shipped)** | -10.97% | 29.7% | -0.19 | -24.5% | **0.33x** | **5** | +0.45 pts |
-| Band 5/20 + hold back buys in a downtrend | -10.52% | 28.2% | -0.20 | -23.2% | 0.59x | 65 | +0.90 pts |
+| Policy                                    | Return  | Volatility | Sharpe | Max drawdown | Turnover  | Rebalances | vs buy & hold |
+| ----------------------------------------- | ------- | ---------- | ------ | ------------ | --------- | ---------- | ------------- |
+| Buy & hold                                | -11.42% | 27.9%      | -0.25  | -23.2%       | 0x        | 0          |               |
+| Calendar daily                            | -10.73% | 30.1%      | -0.17  | -24.7%       | 2.40x     | 364        | +0.69 pts     |
+| Calendar weekly                           | -11.27% | 29.9%      | -0.19  | -24.7%       | 0.92x     | 52         | +0.15 pts     |
+| Calendar monthly                          | -9.87%  | 30.0%      | -0.15  | -24.2%       | 0.47x     | 12         | +1.55 pts     |
+| **Band 5pt / 20% (shipped)**              | -10.97% | 29.7%      | -0.19  | -24.5%       | **0.33x** | **5**      | +0.45 pts     |
+| Band 5/20 + hold back buys in a downtrend | -10.52% | 28.2%      | -0.20  | -23.2%       | 0.59x     | 65         | +0.90 pts     |
 
 ## Honest reading
 
@@ -43,12 +43,12 @@ Question: does moving only the assets that broke their band, and only part of th
 Costs swept: 0 bps (order matched inside SAMA) and 45 bps (median Jupiter cost measured by `scripts/gapmon.mjs`, 72 quotes,
 $1k and $10k, 8 xStocks plus USDC). Variants were fixed before running and reported for both halves of the year.
 
-| Policy (full year) | Turnover | vs buy & hold at 0 bps | vs buy & hold at 45 bps |
-|---|---|---|---|
-| Band 5/20, full (shipped) | 0.33x | +0.55 pts | +0.41 pts |
-| Breached only, full | 0.40x | +0.56 pts | +0.43 pts |
-| Breached only, half | 0.22x | +0.22 pts | +0.13 pts |
-| All assets, half | 0.19x | +0.20 pts | +0.13 pts |
+| Policy (full year)        | Turnover | vs buy & hold at 0 bps | vs buy & hold at 45 bps |
+| ------------------------- | -------- | ---------------------- | ----------------------- |
+| Band 5/20, full (shipped) | 0.33x    | +0.55 pts              | +0.41 pts               |
+| Breached only, full       | 0.40x    | +0.56 pts              | +0.43 pts               |
+| Breached only, half       | 0.22x    | +0.22 pts              | +0.13 pts               |
+| All assets, half          | 0.19x    | +0.20 pts              | +0.13 pts               |
 
 Reading: partial plans cut turnover by 35 to 45% but give up about the same share of the edge, so return per dollar traded
 does not improve. In the second half every variant is within 0.1 pts of buy & hold. Verdict: the shipped band stays; the

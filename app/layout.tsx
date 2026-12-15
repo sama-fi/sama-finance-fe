@@ -9,13 +9,20 @@ import { THEME_BOOT_SCRIPT } from "@/lib/theme/theme";
 import "./globals.css";
 
 /** Registers the service worker once the page has loaded (browsers only allow it on https or localhost). */
-const SW_REGISTER = "if(\"serviceWorker\" in navigator)addEventListener(\"load\",function(){navigator.serviceWorker.register(\"/sw.js\").catch(function(){})})";
+const SW_REGISTER =
+  'if("serviceWorker" in navigator)addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})})';
 
-const inter = Inter({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-inter", display: "swap" });
+const inter = Inter({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-inter",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: { default: "SAMA", template: "%s · SAMA" },
-  description: "Rotate and rebalance tokenized stocks on Solana with one signature, matched wallet to wallet at a fair reference price.",
+  description:
+    "Rotate and rebalance tokenized stocks on Solana with one signature, matched wallet to wallet at a fair reference price.",
   appleWebApp: { capable: true, title: "SAMA", statusBarStyle: "black-translucent" },
   icons: {
     icon: [

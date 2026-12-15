@@ -27,14 +27,21 @@ export default function MarketsPage() {
   const [shown, setShown] = useState(60);
   const fills = all.reduce((s, x) => s + (x.fills24h ?? 0), 0);
   const matched = all.reduce((s, x) => s + x.matched24h, 0);
-  const stocks = useMemo(() => filterStocks(all, { query, tab, held: (sym) => balanceOf(sym) * priceOf(sym) }), [all, query, tab, balanceOf, priceOf]);
+  const stocks = useMemo(
+    () => filterStocks(all, { query, tab, held: (sym) => balanceOf(sym) * priceOf(sym) }),
+    [all, query, tab, balanceOf, priceOf],
+  );
 
   // A new search or tab starts the list from the top again.
   useEffect(() => setShown(60), [query, tab]);
   // Trending in SAMA: what settled the most in the last 24 hours; stocks with no matches yet are ranked by how far they moved.
   const tradable = useRoundWindow().data?.tradable;
   const trending = useMemo(
-    () => all.filter((s) => !tradable || tradable.includes(s.symbol)).sort((a, b) => b.matched24h - a.matched24h || Math.abs(b.change24h) - Math.abs(a.change24h)).slice(0, 12),
+    () =>
+      all
+        .filter((s) => !tradable || tradable.includes(s.symbol))
+        .sort((a, b) => b.matched24h - a.matched24h || Math.abs(b.change24h) - Math.abs(a.change24h))
+        .slice(0, 12),
     [all, tradable],
   );
 
@@ -42,12 +49,24 @@ export default function MarketsPage() {
     <div className="mx-auto w-full max-w-300">
       <h1 className="text-[26px] font-semibold tracking-tight">Markets</h1>
       <p className="mt-1 mb-6 text-sm text-t2">
-        {all[0]?.fills24h == null ? "Checking 24h matches…" : <>
-          <b className="font-semibold text-t1">{fills.toLocaleString("en-US")}</b> stock fills · <b className="font-semibold text-match">{compactMoney(matched)}</b> matched in SAMA over 24h
-        </>}
+        {all[0]?.fills24h == null ? (
+          "Checking 24h matches…"
+        ) : (
+          <>
+            <b className="font-semibold text-t1">{fills.toLocaleString("en-US")}</b> stock fills ·{" "}
+            <b className="font-semibold text-match">{compactMoney(matched)}</b> matched in SAMA over 24h
+          </>
+        )}
       </p>
       {isLoading && (
-        <section className="mb-7" aria-hidden><Skeleton className="mb-3 h-6 w-44" /><div className="flex gap-3 overflow-hidden">{Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="h-28 w-52 shrink-0 rounded-[20px]" />)}</div></section>
+        <section className="mb-7" aria-hidden>
+          <Skeleton className="mb-3 h-6 w-44" />
+          <div className="flex gap-3 overflow-hidden">
+            {Array.from({ length: 5 }, (_, i) => (
+              <Skeleton key={i} className="h-28 w-52 shrink-0 rounded-[20px]" />
+            ))}
+          </div>
+        </section>
       )}
       {trending.length >= 4 && (
         <section className="mb-7">
@@ -67,7 +86,11 @@ export default function MarketsPage() {
       ) : stocks.length ? (
         <>
           <StockList stocks={stocks.slice(0, shown)} view={view} />
-          <ShowMore shown={Math.min(shown, stocks.length)} total={stocks.length} onMore={() => setShown((n) => n + 60)} />
+          <ShowMore
+            shown={Math.min(shown, stocks.length)}
+            total={stocks.length}
+            onMore={() => setShown((n) => n + 60)}
+          />
         </>
       ) : (
         <Card>
@@ -82,7 +105,9 @@ export default function MarketsPage() {
               ) : undefined
             }
           >
-            {query ? "Try a ticker like NVDA or a name like Tesla." : "Swap into a stock and it shows up here."}
+            {query
+              ? "Try a ticker like NVDA or a name like Tesla."
+              : "Swap into a stock and it shows up here."}
           </EmptyState>
         </Card>
       )}

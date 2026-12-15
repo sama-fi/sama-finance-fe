@@ -118,6 +118,7 @@ export function qrMatrix(text: string): boolean[][] | null {
         }
       }
   }
-  for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) if (!fixed[y]![x]! && (x + y) % 2 === 0) m[y]![x] = !m[y]![x];
+  for (let y = 0; y < SIZE; y++)
+    for (let x = 0; x < SIZE; x++) if (!fixed[y]![x]! && (x + y) % 2 === 0) m[y]![x] = !m[y]![x];
   return m;
 }

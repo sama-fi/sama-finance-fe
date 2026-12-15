@@ -14,24 +14,49 @@ export function brief(a: Activity): { icon: IconName; title: string; status: str
     };
   }
   if (a.kind === "rebalance") {
-    return { icon: "rebalance", title: "Rebalance to target", status: a.failed ? "Not sent · price moved" : `Completed · ${a.trades} trades`, bad: !!a.failed };
+    return {
+      icon: "rebalance",
+      title: "Rebalance to target",
+      status: a.failed ? "Not sent · price moved" : `Completed · ${a.trades} trades`,
+      bad: !!a.failed,
+    };
   }
   if (a.kind === "faucet") {
-    return { icon: "water", title: `Faucet · ${tokenLabel(a.symbol)}`, status: `Received · ${tokenAmountPrecise(a.amount, a.symbol)} ${tokenLabel(a.symbol)}`, bad: false };
+    return {
+      icon: "water",
+      title: `Faucet · ${tokenLabel(a.symbol)}`,
+      status: `Received · ${tokenAmountPrecise(a.amount, a.symbol)} ${tokenLabel(a.symbol)}`,
+      bad: false,
+    };
   }
   const dep = a.kind === "deposit";
-  return { icon: dep ? "deposit" : "withdraw", title: `${dep ? "Received" : "Sent"} ${tokenLabel(a.symbol ?? "USDC")}`, status: `Completed · ${tokenAmountPrecise(a.amount, a.symbol ?? "USDC")} ${tokenLabel(a.symbol ?? "USDC")}`, bad: false };
+  return {
+    icon: dep ? "deposit" : "withdraw",
+    title: `${dep ? "Received" : "Sent"} ${tokenLabel(a.symbol ?? "USDC")}`,
+    status: `Completed · ${tokenAmountPrecise(a.amount, a.symbol ?? "USDC")} ${tokenLabel(a.symbol ?? "USDC")}`,
+    bad: false,
+  };
 }
 
 /** Title, subtitle and the two right-hand lines of a row in the Activity list. */
-export function describeRow(a: Activity): { title: string; sub: string; primary: string; primaryGood: boolean; secondary: string } {
+export function describeRow(a: Activity): {
+  title: string;
+  sub: string;
+  primary: string;
+  primaryGood: boolean;
+  secondary: string;
+} {
   if (a.kind === "swap") {
     const [from, fromAmt] = a.from;
     const [to, toAmt] = a.to;
     const sell = `${tokenAmountPrecise(fromAmt, from)} ${tokenLabel(from)}`;
     return {
       title: a.failed ? "Swap failed" : `Swapped ${tokenLabel(from)} for ${tokenLabel(to)}`,
-      sub: a.failed ? "Nothing traded" : a.orderAmount ? `Filled ${tokenAmountPrecise(fromAmt, from)} of ${tokenAmountPrecise(a.orderAmount, from)} ${tokenLabel(from)}` : `Fill in Circle ${a.circleName ?? ""}`,
+      sub: a.failed
+        ? "Nothing traded"
+        : a.orderAmount
+          ? `Filled ${tokenAmountPrecise(fromAmt, from)} of ${tokenAmountPrecise(a.orderAmount, from)} ${tokenLabel(from)}`
+          : `Fill in Circle ${a.circleName ?? ""}`,
       primary: a.failed ? sell : `+${tokenAmountPrecise(toAmt, to)} ${tokenLabel(to)}`,
       primaryGood: !a.failed,
       secondary: a.failed ? "Not sent" : `-${sell}`,
@@ -40,15 +65,29 @@ export function describeRow(a: Activity): { title: string; sub: string; primary:
   if (a.kind === "rebalance") {
     return {
       title: a.failed ? "Rebalance failed" : `Rebalanced with ${a.trades} trades`,
-      sub: a.failed ? "Price moved past the guard. Nothing was traded" : `${Math.round(a.matchedPct)}% matched in Circles`,
+      sub: a.failed
+        ? "Price moved past the guard. Nothing was traded"
+        : `${Math.round(a.matchedPct)}% matched in Circles`,
       primary: money(a.usd),
       primaryGood: false,
       secondary: a.failed ? "Not sent" : "traded",
     };
   }
   if (a.kind === "faucet") {
-    return { title: `Claimed ${tokenLabel(a.symbol)} from the faucet`, sub: "Free test tokens on devnet", primary: `+${tokenAmountPrecise(a.amount, a.symbol)} ${tokenLabel(a.symbol)}`, primaryGood: true, secondary: "" };
+    return {
+      title: `Claimed ${tokenLabel(a.symbol)} from the faucet`,
+      sub: "Free test tokens on devnet",
+      primary: `+${tokenAmountPrecise(a.amount, a.symbol)} ${tokenLabel(a.symbol)}`,
+      primaryGood: true,
+      secondary: "",
+    };
   }
   const dep = a.kind === "deposit";
-  return { title: dep ? "Received" : "Sent", sub: `${dep ? "From" : "To"} ${a.address}`, primary: `${dep ? "+" : "-"}${tokenAmountPrecise(a.amount, a.symbol ?? "USDC")} ${tokenLabel(a.symbol ?? "USDC")}`, primaryGood: dep, secondary: "" };
+  return {
+    title: dep ? "Received" : "Sent",
+    sub: `${dep ? "From" : "To"} ${a.address}`,
+    primary: `${dep ? "+" : "-"}${tokenAmountPrecise(a.amount, a.symbol ?? "USDC")} ${tokenLabel(a.symbol ?? "USDC")}`,
+    primaryGood: dep,
+    secondary: "",
+  };
 }

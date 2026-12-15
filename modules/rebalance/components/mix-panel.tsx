@@ -22,10 +22,24 @@ function AllocRow({ row, scale }: { row: DriftRow; scale: number }) {
     <div className="grid grid-cols-[22px_58px_minmax(0,1fr)_88px] items-center gap-3 py-1.5 text-[13px] font-medium max-[600px]:grid-cols-[22px_52px_minmax(0,1fr)_80px] max-[600px]:gap-2">
       <TokenLogo symbol={row.symbol} size={22} />
       <span>{tokenLabel(row.symbol)}</span>
-      <span className="relative h-2" role="img" aria-label={`${tokenLabel(row.symbol)} ${rounded}% now, target ${row.target}%`}>
+      <span
+        className="relative h-2"
+        role="img"
+        aria-label={`${tokenLabel(row.symbol)} ${rounded}% now, target ${row.target}%`}
+      >
         <i className="absolute inset-0 rounded-full bg-[color-mix(in_srgb,var(--t1)_6%,transparent)]" />
-        <motion.i className="absolute top-0 left-0 h-2 rounded-full bg-[color-mix(in_srgb,var(--t1)_16%,transparent)]" initial={false} animate={{ width: `${(row.target / scale) * 100}%` }} transition={SPRING} />
-        <motion.i className="absolute top-0 left-0 h-2 rounded-full bg-t1" initial={{ width: 0 }} animate={{ width: `${(row.current / scale) * 100}%` }} transition={SPRING} />
+        <motion.i
+          className="absolute top-0 left-0 h-2 rounded-full bg-[color-mix(in_srgb,var(--t1)_16%,transparent)]"
+          initial={false}
+          animate={{ width: `${(row.target / scale) * 100}%` }}
+          transition={SPRING}
+        />
+        <motion.i
+          className="absolute top-0 left-0 h-2 rounded-full bg-t1"
+          initial={{ width: 0 }}
+          animate={{ width: `${(row.current / scale) * 100}%` }}
+          transition={SPRING}
+        />
       </span>
       <span className="flex flex-col items-end leading-tight whitespace-nowrap tabular-nums">
         {onTarget ? (
@@ -47,18 +61,41 @@ function AllocRow({ row, scale }: { row: DriftRow; scale: number }) {
   );
 }
 
-const list = (rows: DriftRow[]) => (rows.length ? rows.slice(0, 2).map((r) => tokenLabel(r.symbol)).join(", ") + (rows.length > 2 ? ` +${rows.length - 2}` : "") : "None");
+const list = (rows: DriftRow[]) =>
+  rows.length
+    ? rows
+        .slice(0, 2)
+        .map((r) => tokenLabel(r.symbol))
+        .join(", ") + (rows.length > 2 ? ` +${rows.length - 2}` : "")
+    : "None";
 
-type Props = { rows: DriftRow[]; off: number; info: RebalanceInfo; hasTrades: boolean; breached: boolean; lastRebalanced: string; now: number; onEditTarget: () => void };
+type Props = {
+  rows: DriftRow[];
+  off: number;
+  info: RebalanceInfo;
+  hasTrades: boolean;
+  breached: boolean;
+  lastRebalanced: string;
+  now: number;
+  onEditTarget: () => void;
+};
 
 /** Left column of Rebalance: the title, and how the mix compares with the target. */
 export function MixPanel({ rows, off, info, hasTrades, breached, lastRebalanced, now, onEditTarget }: Props) {
   const furthest = rows.reduce((m, r) => (Math.abs(r.diff) > Math.abs(m.diff) ? r : m), rows[0]!);
   const gap = Math.round(Math.abs(furthest.diff));
-  const scale = Math.max(50, Math.ceil(Math.max(...rows.map((r) => Math.max(r.current, r.target))) / 10) * 10);
+  const scale = Math.max(
+    50,
+    Math.ceil(Math.max(...rows.map((r) => Math.max(r.current, r.target))) / 10) * 10,
+  );
   const over = rows.filter((r) => r.diff <= -1).sort((x, y) => x.diff - y.diff);
   const under = rows.filter((r) => r.diff >= 1).sort((x, y) => y.diff - x.diff);
-  const symbols = hasTrades ? rows.filter((r) => Math.abs(r.diff) >= 1 && r.symbol !== "USDC").map((r) => r.symbol).slice(0, 4) : rows.slice(0, 4).map((r) => r.symbol);
+  const symbols = hasTrades
+    ? rows
+        .filter((r) => Math.abs(r.diff) >= 1 && r.symbol !== "USDC")
+        .map((r) => r.symbol)
+        .slice(0, 4)
+    : rows.slice(0, 4).map((r) => r.symbol);
   const needs = off >= 1;
 
   return (
@@ -66,16 +103,28 @@ export function MixPanel({ rows, off, info, hasTrades, breached, lastRebalanced,
       <TitleRow
         symbols={symbols}
         title="Rebalance to your target"
-        badge={<Badge tone={breached ? "warn" : needs ? "steady" : "busy"}>{breached ? "Rebalance recommended" : needs ? "Inside your band" : "On target"}</Badge>}
+        badge={
+          <Badge tone={breached ? "warn" : needs ? "steady" : "busy"}>
+            {breached ? "Rebalance recommended" : needs ? "Inside your band" : "On target"}
+          </Badge>
+        }
         action={<PillButton onClick={onEditTarget}>Edit target</PillButton>}
       >
-        {info.pairs.length ? `Your trades join ${info.circles} Circle${info.circles > 1 ? "s" : ""} with ${info.people} people in them right now` : "Nothing to trade right now."}
+        {info.pairs.length
+          ? `Your trades join ${info.circles} Circle${info.circles > 1 ? "s" : ""} with ${info.people} people in them right now`
+          : "Nothing to trade right now."}
       </TitleRow>
       <Card>
         <Caption>Your mix vs target</Caption>
         <div className="flex flex-wrap items-baseline gap-2.5">
-          <b className="text-[clamp(22px,2.4vw,27px)] font-semibold tracking-tight tabular-nums">{needs ? `${Math.round(off)}% off target` : "On target"}</b>
-          <span className="text-[13px] font-medium text-t2">{gap ? `${tokenLabel(furthest.symbol)} is furthest, ${gap}% ${furthest.diff > 0 ? "under" : "over"}` : "Every stock matches your target"}</span>
+          <b className="text-[clamp(22px,2.4vw,27px)] font-semibold tracking-tight tabular-nums">
+            {needs ? `${Math.round(off)}% off target` : "On target"}
+          </b>
+          <span className="text-[13px] font-medium text-t2">
+            {gap
+              ? `${tokenLabel(furthest.symbol)} is furthest, ${gap}% ${furthest.diff > 0 ? "under" : "over"}`
+              : "Every stock matches your target"}
+          </span>
         </div>
         <div className="mt-2 flex gap-3.5 text-xs text-t3">
           <Legend className="bg-t1" label="Now" />

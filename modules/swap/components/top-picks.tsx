@@ -18,13 +18,21 @@ import { cx } from "@/utils/cx";
 const POOL = 10;
 const SHOWN = 2;
 
-const LABEL = (v: number) => (v >= 4.5 ? "Strong buy" : v >= 3.5 ? "Buy" : v >= 2.5 ? "Hold" : v >= 1.5 ? "Sell" : "Strong sell");
-const TONE: Record<string, string> = { "Strong buy": "text-pos", Buy: "text-pos", Hold: "text-t1", Sell: "text-warn", "Strong sell": "text-neg" };
+const LABEL = (v: number) =>
+  v >= 4.5 ? "Strong buy" : v >= 3.5 ? "Buy" : v >= 2.5 ? "Hold" : v >= 1.5 ? "Sell" : "Strong sell";
+const TONE: Record<string, string> = {
+  "Strong buy": "text-pos",
+  Buy: "text-pos",
+  Hold: "text-t1",
+  Sell: "text-warn",
+  "Strong sell": "text-neg",
+};
 
 /** One plain line on why a stock ranks where it does. */
 function reason(t: Technical): string {
   const trend = t.trend === "up" ? "Uptrend" : t.trend === "down" ? "Downtrend" : "Sideways";
-  if (t.vsSma50Pct != null) return `${trend}, ${Math.abs(t.vsSma50Pct).toFixed(1)}% ${t.vsSma50Pct >= 0 ? "above" : "below"} its 50-day average`;
+  if (t.vsSma50Pct != null)
+    return `${trend}, ${Math.abs(t.vsSma50Pct).toFixed(1)}% ${t.vsSma50Pct >= 0 ? "above" : "below"} its 50-day average`;
   return t.rsi14 != null ? `${trend}, RSI ${Math.round(t.rsi14)}` : trend;
 }
 
@@ -33,8 +41,18 @@ function reason(t: Technical): string {
  * the page would otherwise end at the swap form. The ranking is worked out here from daily prices, one vote per indicator.
  */
 export function TopPicks({ assets, onPick }: { assets: LiveAsset[]; onPick: (symbol: string) => void }) {
-  const pool = useMemo(() => assets.filter((a) => a.kind === "stock" && a.tradable && a.price > 0).sort((a, b) => b.volume24h - a.volume24h).slice(0, POOL), [assets]);
-  const chart = useFetchChart(pool.map((a) => a.symbol), "365");
+  const pool = useMemo(
+    () =>
+      assets
+        .filter((a) => a.kind === "stock" && a.tradable && a.price > 0)
+        .sort((a, b) => b.volume24h - a.volume24h)
+        .slice(0, POOL),
+    [assets],
+  );
+  const chart = useFetchChart(
+    pool.map((a) => a.symbol),
+    "365",
+  );
 
   const picks = useMemo(() => {
     const series = chart.data?.series;
@@ -42,9 +60,17 @@ export function TopPicks({ assets, onPick }: { assets: LiveAsset[]; onPick: (sym
     return pool
       .map((a) => {
         const v = series[a.symbol];
-        const t = v && v.length >= 50 ? technical(a.symbol, v.map(([, p]) => p)) : null;
+        const t =
+          v && v.length >= 50
+            ? technical(
+                a.symbol,
+                v.map(([, p]) => p),
+              )
+            : null;
         const rating = t ? technicalRating(t) : null;
-        return t && rating && v ? { asset: a, t, value: rating.value, line: v.slice(-60).map(([, p]) => p) } : null;
+        return t && rating && v
+          ? { asset: a, t, value: rating.value, line: v.slice(-60).map(([, p]) => p) }
+          : null;
       })
       .filter((x): x is NonNullable<typeof x> => !!x)
       .sort((a, b) => b.value - a.value || b.asset.volume24h - a.asset.volume24h)
@@ -66,7 +92,9 @@ export function TopPicks({ assets, onPick }: { assets: LiveAsset[]; onPick: (sym
   return (
     <section className="mt-5" aria-labelledby="top-picks-heading">
       <div className="flex items-baseline justify-between gap-3 px-1">
-        <h2 id="top-picks-heading" className="text-sm font-semibold">Top picks</h2>
+        <h2 id="top-picks-heading" className="text-sm font-semibold">
+          Top picks
+        </h2>
         <span className="text-xs text-t3">By technical rating</span>
       </div>
       <div className="mt-3 grid grid-cols-2 gap-2.5 max-[560px]:grid-cols-1">
@@ -86,7 +114,9 @@ export function TopPicks({ assets, onPick }: { assets: LiveAsset[]; onPick: (sym
                 </div>
                 <div className="text-right leading-tight tabular-nums">
                   <b className="block text-[15px] font-semibold whitespace-nowrap">{price(a.price)}</b>
-                  <span className={cx("mt-0.5 block text-xs font-semibold", up ? "text-pos" : "text-neg")}>{pct(a.change24h, 2)}</span>
+                  <span className={cx("mt-0.5 block text-xs font-semibold", up ? "text-pos" : "text-neg")}>
+                    {pct(a.change24h, 2)}
+                  </span>
                 </div>
               </div>
               <Spark data={line} up={line.at(-1)! >= line[0]!} className="mt-2.5 h-14 w-full" />
@@ -96,11 +126,18 @@ export function TopPicks({ assets, onPick }: { assets: LiveAsset[]; onPick: (sym
                 {reason(t)}
               </p>
               <div className="mt-3 flex items-center justify-between gap-2">
-                <Link href={`/markets/${a.symbol}`} className="inline-flex items-center gap-1.5 text-[13px] font-medium whitespace-nowrap text-t2 transition hover:text-t1 focus-visible:outline-2 focus-visible:outline-ac">
+                <Link
+                  href={`/markets/${a.symbol}`}
+                  className="inline-flex items-center gap-1.5 text-[13px] font-medium whitespace-nowrap text-t2 transition hover:text-t1 focus-visible:outline-2 focus-visible:outline-ac"
+                >
                   Open page
                   <Icon name="external" size={14} />
                 </Link>
-                <button type="button" onClick={() => onPick(a.symbol)} className="h-8 rounded-full bg-field px-3.5 text-xs font-semibold whitespace-nowrap text-t1 transition hover:bg-hov focus-visible:outline-2 focus-visible:outline-ac">
+                <button
+                  type="button"
+                  onClick={() => onPick(a.symbol)}
+                  className="h-8 rounded-full bg-field px-3.5 text-xs font-semibold whitespace-nowrap text-t1 transition hover:bg-hov focus-visible:outline-2 focus-visible:outline-ac"
+                >
                   Swap
                 </button>
               </div>
@@ -108,7 +145,10 @@ export function TopPicks({ assets, onPick }: { assets: LiveAsset[]; onPick: (sym
           );
         })}
       </div>
-      <p className="mt-3 px-1 text-[11.5px] text-t3">Ranked from daily prices, one vote per indicator. It describes the past and is not advice or a forecast.</p>
+      <p className="mt-3 px-1 text-[11.5px] text-t3">
+        Ranked from daily prices, one vote per indicator. It describes the past and is not advice or a
+        forecast.
+      </p>
     </section>
   );
 }

@@ -18,7 +18,7 @@ const BG = "#ffffff"; // matches manifest.webmanifest's background_color
 // flat colored shapes.
 const RAW_SVG = readFileSync(path.join(ROOT, "public", "sama-logo.svg"), "utf8");
 const SVG_BUFFER = Buffer.from(
-  RAW_SVG.replace(/\sfilter="url\([^)]*\)"/g, "").replace(/<defs>[\s\S]*?<\/defs>/, "")
+  RAW_SVG.replace(/\sfilter="url\([^)]*\)"/g, "").replace(/<defs>[\s\S]*?<\/defs>/, ""),
 );
 
 async function renderOnBg({ size, scale, out, bg = BG }) {

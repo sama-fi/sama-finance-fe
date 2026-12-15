@@ -25,7 +25,10 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext.Provider value={api}>
       {children}
-      <div className="pointer-events-none fixed right-5 bottom-5 z-90 flex flex-col items-end gap-2 phone:right-4 phone:bottom-24" aria-live="polite">
+      <div
+        className="pointer-events-none fixed right-5 bottom-5 z-90 flex flex-col items-end gap-2 phone:right-4 phone:bottom-24"
+        aria-live="polite"
+      >
         <AnimatePresence>
           {toasts.map((t) => (
             <motion.div
@@ -37,7 +40,11 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               exit={{ opacity: 0, y: 6 }}
               transition={{ duration: 0.2 }}
             >
-              <Icon name={t.error ? "alert" : "check"} size={18} className={cx(t.error ? "text-neg" : "text-pos")} />
+              <Icon
+                name={t.error ? "alert" : "check"}
+                size={18}
+                className={cx(t.error ? "text-neg" : "text-pos")}
+              />
               <span>{t.message}</span>
             </motion.div>
           ))}

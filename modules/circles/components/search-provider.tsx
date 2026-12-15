@@ -23,10 +23,21 @@ export function useCircleSearch() {
 
 export async function requestSearch(payload: object, timeout = 8000) {
   const res = await fetch("/api/circle-match", {
-    method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify(payload), signal: AbortSignal.timeout(timeout),
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(timeout),
   });
-  if (!res.ok) throw new Error(res.status === 410 ? "Search expired. Run the analysis again." : res.status === 403 ? "The wallet signature was not accepted." : res.status === 404 ? "Circle search is only available on Devnet." : "Circle search unavailable. Try again.");
+  if (!res.ok)
+    throw new Error(
+      res.status === 410
+        ? "Search expired. Run the analysis again."
+        : res.status === 403
+          ? "The wallet signature was not accepted."
+          : res.status === 404
+            ? "Circle search is only available on Devnet."
+            : "Circle search unavailable. Try again.",
+    );
   return res.json();
 }
 
@@ -34,10 +45,13 @@ export async function requestSearch(payload: object, timeout = 8000) {
 // the moment it starts, so the leave waits a moment and is cancelled when the same token is watched again.
 const pendingLeave = new Map<string, ReturnType<typeof setTimeout>>();
 function scheduleLeave(token: string) {
-  pendingLeave.set(token, setTimeout(() => {
-    pendingLeave.delete(token);
-    leave(token);
-  }, 400));
+  pendingLeave.set(
+    token,
+    setTimeout(() => {
+      pendingLeave.delete(token);
+      leave(token);
+    }, 400),
+  );
 }
 function cancelLeave(token: string) {
   clearTimeout(pendingLeave.get(token));
@@ -78,12 +92,19 @@ export function CircleSearchProvider({ children }: { children: ReactNode }) {
   }, [token, search, run, result, stop]);
 
   return (
-    <Context.Provider value={{ search, status, stop, join(value) {
-      if (address) {
-        setStatus("");
-        setActive({ ...value, owner: address });
-      }
-    } }}>
+    <Context.Provider
+      value={{
+        search,
+        status,
+        stop,
+        join(value) {
+          if (address) {
+            setStatus("");
+            setActive({ ...value, owner: address });
+          }
+        },
+      }}
+    >
       {search && <Monitor key={search.token} search={search} update={setActive} end={stop} />}
       {children}
     </Context.Provider>
@@ -91,7 +112,11 @@ export function CircleSearchProvider({ children }: { children: ReactNode }) {
 }
 
 type Active = Search & { owner: string };
-function Monitor({ search, update, end }: {
+function Monitor({
+  search,
+  update,
+  end,
+}: {
   search: Active;
   update: (fn: (prev: Active | null) => Active | null) => void;
   end: (reason: string) => void;
@@ -112,7 +137,7 @@ function Monitor({ search, update, end }: {
         if (Date.now() >= expires) throw new Error();
         const { match } = await requestSearch({ action: "poll", token });
         if (cancelled) return;
-        update(prev => prev?.token === token && prev.match?.id !== match?.id ? { ...prev, match } : prev);
+        update((prev) => (prev?.token === token && prev.match?.id !== match?.id ? { ...prev, match } : prev));
         timer = setTimeout(poll, 5000);
       } catch {
         if (!cancelled) end("Search ended or connection lost. Run the analysis again.");

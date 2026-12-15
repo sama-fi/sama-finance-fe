@@ -1,6 +1,18 @@
 import {
-  AccountRole, address, appendTransactionMessageInstructions, compileTransaction, createSolanaRpc, createTransactionMessage, getAddressEncoder, getProgramDerivedAddress, getTransactionEncoder, pipe,
-  setTransactionMessageFeePayer, setTransactionMessageLifetimeUsingBlockhash, type Address, type Instruction,
+  AccountRole,
+  address,
+  appendTransactionMessageInstructions,
+  compileTransaction,
+  createSolanaRpc,
+  createTransactionMessage,
+  getAddressEncoder,
+  getProgramDerivedAddress,
+  getTransactionEncoder,
+  pipe,
+  setTransactionMessageFeePayer,
+  setTransactionMessageLifetimeUsingBlockhash,
+  type Address,
+  type Instruction,
 } from "@solana/kit";
 import { env } from "@/lib/env";
 
@@ -13,16 +25,37 @@ const PLACE_ORDER = Uint8Array.from([51, 194, 155, 175, 109, 130, 96, 106]);
 export const rpc = createSolanaRpc(env.rpcUrl);
 const enc = getAddressEncoder();
 const te = new TextEncoder();
-const u64 = (n: bigint) => { const b = new Uint8Array(8); new DataView(b.buffer).setBigUint64(0, n, true); return b; };
-const i64 = (n: bigint) => { const b = new Uint8Array(8); new DataView(b.buffer).setBigInt64(0, n, true); return b; };
-const cat = (...p: Uint8Array[]) => { const o = new Uint8Array(p.reduce((s, x) => s + x.length, 0)); let i = 0; for (const x of p) { o.set(x, i); i += x.length; } return o; };
+const u64 = (n: bigint) => {
+  const b = new Uint8Array(8);
+  new DataView(b.buffer).setBigUint64(0, n, true);
+  return b;
+};
+const i64 = (n: bigint) => {
+  const b = new Uint8Array(8);
+  new DataView(b.buffer).setBigInt64(0, n, true);
+  return b;
+};
+const cat = (...p: Uint8Array[]) => {
+  const o = new Uint8Array(p.reduce((s, x) => s + x.length, 0));
+  let i = 0;
+  for (const x of p) {
+    o.set(x, i);
+    i += x.length;
+  }
+  return o;
+};
 const bytes = (a: Address) => enc.encode(a) as Uint8Array;
 const tokenProgramOf = (p: "token" | "token-2022") => (p === "token" ? TOKEN : TOKEN_2022);
 
 export type OrderAsset = { mint: string; decimals: number; tokenProgram: "token" | "token-2022" };
 
 export const findAta = async (owner: string, a: OrderAsset): Promise<Address> =>
-  (await getProgramDerivedAddress({ programAddress: ATA_PROGRAM, seeds: [bytes(address(owner)), bytes(tokenProgramOf(a.tokenProgram)), bytes(address(a.mint))] }))[0];
+  (
+    await getProgramDerivedAddress({
+      programAddress: ATA_PROGRAM,
+      seeds: [bytes(address(owner)), bytes(tokenProgramOf(a.tokenProgram)), bytes(address(a.mint))],
+    })
+  )[0];
 
 /** Decimal string of a token amount to raw atoms, with no float rounding surprises. Rounds down. */
 export function toAtoms(amount: number, decimals: number): bigint {
@@ -35,17 +68,36 @@ async function sha256(data: Uint8Array): Promise<Uint8Array> {
 }
 const b64 = (u: Uint8Array) => btoa(String.fromCharCode(...u));
 
-export type BuiltOrder = { batch: Address; tx: Uint8Array; order: Address; nonce: bigint; sellAtoms: bigint; minReceiveAtoms: bigint; salt: string };
+export type BuiltOrder = {
+  batch: Address;
+  tx: Uint8Array;
+  order: Address;
+  nonce: bigint;
+  sellAtoms: bigint;
+  minReceiveAtoms: bigint;
+  salt: string;
+};
 
 /**
  * One transaction, one wallet signature: make sure the wallet has an account for what it buys, approve the SAMA
  * authority for exactly the amount sold, and seal the order (`approve_checked` + `place_order`). Nothing leaves the
  * wallet until the round settles.
  */
-export async function buildOrderTx(input: { programId: string; owner: string; sell: OrderAsset; buy: OrderAsset; sellAmount: number; /** Exact atoms to sell; when set it wins over `sellAmount` so rounding can never exceed the balance. */ sellAtoms?: bigint; minReceive: number; batchNo: number; expiresAtSec: number }): Promise<BuiltOrder> {
+export async function buildOrderTx(input: {
+  programId: string;
+  owner: string;
+  sell: OrderAsset;
+  buy: OrderAsset;
+  sellAmount: number;
+  /** Exact atoms to sell; when set it wins over `sellAmount` so rounding can never exceed the balance. */ sellAtoms?: bigint;
+  minReceive: number;
+  batchNo: number;
+  expiresAtSec: number;
+}): Promise<BuiltOrder> {
   const programId = address(input.programId);
   const owner = address(input.owner);
-  const pda = async (seeds: Uint8Array[]) => (await getProgramDerivedAddress({ programAddress: programId, seeds }))[0];
+  const pda = async (seeds: Uint8Array[]) =>
+    (await getProgramDerivedAddress({ programAddress: programId, seeds }))[0];
   const config = await pda([te.encode("config")]);
   const auth = await pda([te.encode("auth")]);
   const batch = await pda([te.encode("batch"), u64(BigInt(input.batchNo))]);
@@ -59,34 +111,64 @@ export async function buildOrderTx(input: { programId: string; owner: string; se
   const sellAtoms = input.sellAtoms ?? toAtoms(input.sellAmount, input.sell.decimals);
   const minReceiveAtoms = toAtoms(input.minReceive, input.buy.decimals);
   const saltBytes = crypto.getRandomValues(new Uint8Array(32));
-  const commitment = await sha256(cat(bytes(owner), u64(nonce), bytes(address(input.buy.mint)), u64(minReceiveAtoms), saltBytes));
+  const commitment = await sha256(
+    cat(bytes(owner), u64(nonce), bytes(address(input.buy.mint)), u64(minReceiveAtoms), saltBytes),
+  );
   const sellProgram = tokenProgramOf(input.sell.tokenProgram);
 
   const createBuyAta: Instruction = {
     programAddress: ATA_PROGRAM,
     accounts: [
-      { address: owner, role: AccountRole.WRITABLE_SIGNER }, { address: buyAta, role: AccountRole.WRITABLE }, { address: owner, role: AccountRole.READONLY },
-      { address: address(input.buy.mint), role: AccountRole.READONLY }, { address: SYSTEM, role: AccountRole.READONLY }, { address: tokenProgramOf(input.buy.tokenProgram), role: AccountRole.READONLY },
+      { address: owner, role: AccountRole.WRITABLE_SIGNER },
+      { address: buyAta, role: AccountRole.WRITABLE },
+      { address: owner, role: AccountRole.READONLY },
+      { address: address(input.buy.mint), role: AccountRole.READONLY },
+      { address: SYSTEM, role: AccountRole.READONLY },
+      { address: tokenProgramOf(input.buy.tokenProgram), role: AccountRole.READONLY },
     ],
     data: Uint8Array.of(1),
   };
   const approve: Instruction = {
     programAddress: sellProgram,
-    accounts: [{ address: sellAta, role: AccountRole.WRITABLE }, { address: address(input.sell.mint), role: AccountRole.READONLY }, { address: auth, role: AccountRole.READONLY }, { address: owner, role: AccountRole.READONLY_SIGNER }],
+    accounts: [
+      { address: sellAta, role: AccountRole.WRITABLE },
+      { address: address(input.sell.mint), role: AccountRole.READONLY },
+      { address: auth, role: AccountRole.READONLY },
+      { address: owner, role: AccountRole.READONLY_SIGNER },
+    ],
     data: cat(Uint8Array.of(13), u64(sellAtoms), Uint8Array.of(input.sell.decimals)),
   };
   const place: Instruction = {
     programAddress: programId,
     accounts: [
-      { address: owner, role: AccountRole.WRITABLE_SIGNER }, { address: config, role: AccountRole.READONLY }, { address: batch, role: AccountRole.WRITABLE }, { address: order, role: AccountRole.WRITABLE },
-      { address: userState, role: AccountRole.WRITABLE }, { address: address(input.sell.mint), role: AccountRole.READONLY }, { address: sellAsset, role: AccountRole.READONLY }, { address: sellAta, role: AccountRole.READONLY },
-      { address: auth, role: AccountRole.READONLY }, { address: SYSTEM, role: AccountRole.READONLY },
+      { address: owner, role: AccountRole.WRITABLE_SIGNER },
+      { address: config, role: AccountRole.READONLY },
+      { address: batch, role: AccountRole.WRITABLE },
+      { address: order, role: AccountRole.WRITABLE },
+      { address: userState, role: AccountRole.WRITABLE },
+      { address: address(input.sell.mint), role: AccountRole.READONLY },
+      { address: sellAsset, role: AccountRole.READONLY },
+      { address: sellAta, role: AccountRole.READONLY },
+      { address: auth, role: AccountRole.READONLY },
+      { address: SYSTEM, role: AccountRole.READONLY },
     ],
-    data: cat(PLACE_ORDER, u64(BigInt(input.batchNo)), u64(nonce), u64(sellAtoms), commitment, i64(BigInt(input.expiresAtSec))),
+    data: cat(
+      PLACE_ORDER,
+      u64(BigInt(input.batchNo)),
+      u64(nonce),
+      u64(sellAtoms),
+      commitment,
+      i64(BigInt(input.expiresAtSec)),
+    ),
   };
 
   const { value: bh } = await rpc.getLatestBlockhash().send();
-  const msg = pipe(createTransactionMessage({ version: 0 }), (m) => setTransactionMessageFeePayer(owner, m), (m) => setTransactionMessageLifetimeUsingBlockhash(bh, m), (m) => appendTransactionMessageInstructions([createBuyAta, approve, place], m));
+  const msg = pipe(
+    createTransactionMessage({ version: 0 }),
+    (m) => setTransactionMessageFeePayer(owner, m),
+    (m) => setTransactionMessageLifetimeUsingBlockhash(bh, m),
+    (m) => appendTransactionMessageInstructions([createBuyAta, approve, place], m),
+  );
   const tx = getTransactionEncoder().encode(compileTransaction(msg)) as Uint8Array;
   return { tx, batch, order, nonce, sellAtoms, minReceiveAtoms, salt: b64(saltBytes) };
 }

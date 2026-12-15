@@ -26,14 +26,26 @@ type Props<T extends string> = {
  * A dropdown that shows only the current choice. The menu is frosted glass: translucent, blurred, rounded, and it fades
  * and un-blurs in and out; the chosen option is marked by a filled background. Keyboard: arrows move, Enter or Space picks, Escape closes. Closes on an outside click.
  */
-export function Dropdown<T extends string>({ value, options, onChange, label, prefix, size = "sm", align = "right", className }: Props<T>) {
+export function Dropdown<T extends string>({
+  value,
+  options,
+  onChange,
+  label,
+  prefix,
+  size = "sm",
+  align = "right",
+  className,
+}: Props<T>) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const reduce = useReducedMotion();
   const id = useId();
-  const selected = Math.max(0, options.findIndex((o) => o.value === value));
+  const selected = Math.max(
+    0,
+    options.findIndex((o) => o.value === value),
+  );
   const current = options[selected]?.label ?? value;
 
   const close = useCallback((refocus = false) => {
@@ -48,7 +60,9 @@ export function Dropdown<T extends string>({ value, options, onChange, label, pr
 
   useEffect(() => {
     if (!open) return;
-    const away = (e: PointerEvent) => { if (!root.current?.contains(e.target as Node)) setOpen(false); };
+    const away = (e: PointerEvent) => {
+      if (!root.current?.contains(e.target as Node)) setOpen(false);
+    };
     document.addEventListener("pointerdown", away);
     return () => document.removeEventListener("pointerdown", away);
   }, [open]);
@@ -61,16 +75,32 @@ export function Dropdown<T extends string>({ value, options, onChange, label, pr
 
   const onKey = (e: KeyboardEvent) => {
     if (!open) {
-      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); show(); }
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        show();
+      }
       return;
     }
-    if (e.key === "Escape") { e.preventDefault(); close(true); }
-    else if (e.key === "Tab") close();
-    else if (e.key === "ArrowDown") { e.preventDefault(); setActive((i) => (i + 1) % options.length); }
-    else if (e.key === "ArrowUp") { e.preventDefault(); setActive((i) => (i - 1 + options.length) % options.length); }
-    else if (e.key === "Home") { e.preventDefault(); setActive(0); }
-    else if (e.key === "End") { e.preventDefault(); setActive(options.length - 1); }
-    else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(active); }
+    if (e.key === "Escape") {
+      e.preventDefault();
+      close(true);
+    } else if (e.key === "Tab") close();
+    else if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setActive((i) => (i + 1) % options.length);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setActive((i) => (i - 1 + options.length) % options.length);
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      setActive(0);
+    } else if (e.key === "End") {
+      e.preventDefault();
+      setActive(options.length - 1);
+    } else if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      pick(active);
+    }
   };
 
   const hidden = reduce ? { opacity: 0 } : { opacity: 0, scale: 0.94, y: -6, filter: "blur(10px)" };
@@ -93,7 +123,11 @@ export function Dropdown<T extends string>({ value, options, onChange, label, pr
       >
         {prefix && <span className="font-normal text-t2">{prefix}</span>}
         {current}
-        <Icon name="chev-down" size={size === "sm" ? 14 : 16} className={cx("text-t2 transition-transform duration-200", open && "rotate-180")} />
+        <Icon
+          name="chev-down"
+          size={size === "sm" ? 14 : 16}
+          className={cx("text-t2 transition-transform duration-200", open && "rotate-180")}
+        />
       </button>
       <AnimatePresence>
         {open && (

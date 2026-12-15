@@ -8,23 +8,39 @@ import { describeTxError } from "@/lib/tx-error";
  * (sells paired with buys, the rest through USDC), so what is signed is exactly what the review screen showed.
  * Orders are placed one after another, each with its own wallet signature.
  */
-export async function submitRebalance(plan: RebalancePlan, deps: PlaceDeps, priceOf: (s: string) => number): Promise<{ placed: PlacedOrder[]; notice?: string }> {
+export async function submitRebalance(
+  plan: RebalancePlan,
+  deps: PlaceDeps,
+  priceOf: (s: string) => number,
+): Promise<{ placed: PlacedOrder[]; notice?: string }> {
   const orders = plan.orders;
   if (!orders.length) throw new Error("Nothing to trade: the mix is already at target.");
   const placed: PlacedOrder[] = [];
   for (const [i, o] of orders.entries()) {
     deps.onStatus?.(`Order ${i + 1} of ${orders.length}: ${o.from} → ${o.to}`);
     try {
-      const pa = priceOf(o.from), pb = priceOf(o.to);
+      const pa = priceOf(o.from),
+        pb = priceOf(o.to);
       if (!pa || !pb) throw new Error(`No price for ${!pa ? o.from : o.to}.`);
-      const order = await placeOrder(deps, { from: o.from, to: o.to, amount: o.usd / pa, minReceive: (o.usd / pb) * (1 - SLIPPAGE) });
+      const order = await placeOrder(deps, {
+        from: o.from,
+        to: o.to,
+        amount: o.usd / pa,
+        minReceive: (o.usd / pb) * (1 - SLIPPAGE),
+      });
       placed.push({ ...order, usd: o.usd });
       if (order.matcherPending) {
-        return { placed, notice: `Solana confirmed ${placed.length} of ${orders.length} orders. The last order’s matcher status is unknown.` };
+        return {
+          placed,
+          notice: `Solana confirmed ${placed.length} of ${orders.length} orders. The last order’s matcher status is unknown.`,
+        };
       }
     } catch (e) {
       if (!placed.length) throw e;
-      return { placed, notice: `Solana confirmed ${placed.length} of ${orders.length} orders. Order ${i + 1} stopped. ${describeTxError(e)}` };
+      return {
+        placed,
+        notice: `Solana confirmed ${placed.length} of ${orders.length} orders. Order ${i + 1} stopped. ${describeTxError(e)}`,
+      };
     }
   }
   return { placed };

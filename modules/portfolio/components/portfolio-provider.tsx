@@ -6,9 +6,17 @@ import { useSession } from "@/components/wallet/session-context";
 import { useAssets } from "@/modules/assets/components/assets-provider";
 import { useFaucetInfo } from "@/modules/faucet/hooks/useClaimFaucet";
 import { useFetchActivity } from "@/modules/indexer/hooks/useIndexer";
-import { PORTFOLIO_QUERY_KEY, useFetchWalletBalances } from "@/modules/portfolio/hooks/useFetchWalletBalances";
+import {
+  PORTFOLIO_QUERY_KEY,
+  useFetchWalletBalances,
+} from "@/modules/portfolio/hooks/useFetchWalletBalances";
 import { useWalletStream } from "@/modules/portfolio/hooks/useWalletStream";
-import { DEFAULT_TARGET, type Activity, type Balances, type Target } from "@/modules/portfolio/types/portfolio";
+import {
+  DEFAULT_TARGET,
+  type Activity,
+  type Balances,
+  type Target,
+} from "@/modules/portfolio/types/portfolio";
 
 type PortfolioApi = {
   balances: Balances;
@@ -68,31 +76,62 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
 
   const activities = useMemo<Activity[]>(() => {
     // Test tokens from the faucet are not SAMA transactions, so the indexer never sees them; the faucet keeps its own list.
-    const received: Activity[] = (faucetHistory ?? []).map((h) => ({ id: `faucet-${h.sig}-${h.symbol}`, kind: "faucet" as const, ts: h.ts, amount: h.amount, symbol: h.symbol, sig: h.sig }));
+    const received: Activity[] = (faucetHistory ?? []).map((h) => ({
+      id: `faucet-${h.sig}-${h.symbol}`,
+      kind: "faucet" as const,
+      ts: h.ts,
+      amount: h.amount,
+      symbol: h.symbol,
+      sig: h.sig,
+    }));
     const swaps: Activity[] = (activityQuery.data ?? []).map((a) => ({
-        id: a.id,
-        kind: "swap" as const,
-        ts: a.ts,
-        from: [a.sell_symbol, a.give_ui] as [string, number],
-        to: [a.buy_symbol, a.receive_ui] as [string, number],
-        orderAmount: a.order_amount_ui,
-        sig: a.sig,
-        circleId: a.circle,
-        circleName: `${a.sell_symbol} · ${a.buy_symbol}`,
-        savedUsd: a.saved_usd ?? null,
-      }));
+      id: a.id,
+      kind: "swap" as const,
+      ts: a.ts,
+      from: [a.sell_symbol, a.give_ui] as [string, number],
+      to: [a.buy_symbol, a.receive_ui] as [string, number],
+      orderAmount: a.order_amount_ui,
+      sig: a.sig,
+      circleId: a.circle,
+      circleName: `${a.sell_symbol} · ${a.buy_symbol}`,
+      savedUsd: a.saved_usd ?? null,
+    }));
     return [...swaps, ...received].sort((x, y) => y.ts - x.ts);
   }, [activityQuery.data, faucetHistory]);
 
-  const refresh = useCallback(() => void queryClient.invalidateQueries({ queryKey: [PORTFOLIO_QUERY_KEY.BALANCES] }), [queryClient]);
+  const refresh = useCallback(
+    () => void queryClient.invalidateQueries({ queryKey: [PORTFOLIO_QUERY_KEY.BALANCES] }),
+    [queryClient],
+  );
 
   // The chain pushes balance changes over WebSocket; the 20 s poll covers a dropped socket.
   useWalletStream(address, refresh);
 
   const value = useMemo<PortfolioApi>(() => {
     const totalUsd = Object.entries(balances).reduce((s, [sym, amt]) => s + amt * priceOf(sym), 0);
-    return { balances, activities, target, setTarget, balanceOf: (s) => balances[s] ?? 0, priceOf, refresh, balanceError: balancesQuery.isError, isLoading: !!address && balancesQuery.isPending, totalUsd };
-  }, [balances, activities, target, setTarget, priceOf, refresh, address, balancesQuery.isPending, balancesQuery.isError]);
+    return {
+      balances,
+      activities,
+      target,
+      setTarget,
+      balanceOf: (s) => balances[s] ?? 0,
+      priceOf,
+      refresh,
+      balanceError: balancesQuery.isError,
+      isLoading: !!address && balancesQuery.isPending,
+      totalUsd,
+    };
+  }, [
+    balances,
+    activities,
+    target,
+    setTarget,
+    priceOf,
+    refresh,
+    address,
+    balancesQuery.isPending,
+    balancesQuery.isError,
+  ]);
 
   return <PortfolioContext.Provider value={value}>{children}</PortfolioContext.Provider>;
 }

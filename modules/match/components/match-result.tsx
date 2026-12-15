@@ -1,5 +1,6 @@
 "use client";
 
+import { useSettings } from "@/modules/settings/utils/settings";
 import { motion } from "motion/react";
 import { SavingAmount } from "@/modules/circles/components/saved-fees";
 import { ExecutionBreakdown } from "./execution-breakdown";
@@ -20,15 +21,28 @@ import { cx } from "@/utils/cx";
 import { SwapRemainder } from "@/modules/route/components/swap-remainder";
 import { JupiterGapRow } from "@/modules/swap/components/jupiter-gap-row";
 
-type Props = { run: MatchRun; result: SwapResult | RebalanceResult; onRetry: () => void; /** Called when the person leaves the result, so the progress button elsewhere can reset. */ onLeave: () => void; totalAfter: number };
+type Props = {
+  run: MatchRun;
+  result: SwapResult | RebalanceResult;
+  onRetry: () => void;
+  /** Called when the person leaves the result, so the progress button elsewhere can reset. */ onLeave: () => void;
+  totalAfter: number;
+};
 
 const iconTile = "flex size-14 items-center justify-center rounded-full";
 
 function OutcomeIcon({ outcome }: { outcome: Props["result"]["outcome"] }) {
-  const pop = { initial: { scale: 0.5, opacity: 0 }, animate: { scale: 1, opacity: 1 }, transition: { type: "spring", stiffness: 380, damping: 18 } } as const;
+  const pop = {
+    initial: { scale: 0.5, opacity: 0 },
+    animate: { scale: 1, opacity: 1 },
+    transition: { type: "spring", stiffness: 380, damping: 18 },
+  } as const;
   if (outcome === "failed")
     return (
-      <motion.div className={cx(iconTile, "bg-[color-mix(in_srgb,var(--neg)_16%,transparent)] text-neg")} {...pop}>
+      <motion.div
+        className={cx(iconTile, "bg-[color-mix(in_srgb,var(--neg)_16%,transparent)] text-neg")}
+        {...pop}
+      >
         <Icon name="alert" size={28} />
       </motion.div>
     );
@@ -43,47 +57,83 @@ function OutcomeIcon({ outcome }: { outcome: Props["result"]["outcome"] }) {
 
 /** What a finished order did: the headline, what you got, and how it was filled. */
 export function MatchResult({ run, result, onRetry, onLeave, totalAfter }: Props) {
+  const { jup } = useSettings();
   const failed = result.outcome === "failed";
   const swap = result.kind === "swap";
-  const pending = result.executions.some(x => x.route?.status === "pending");
-  const routed = result.executions.some(x => x.route?.status === "confirmed");
-  const completed = result.executions.every(x => x.execution.remaining_atoms === "0" || x.route?.status === "confirmed");
-  const rows = swap ? <SwapDetail run={run} result={result} /> : <RebalanceDetail run={run} result={result} />;
+  const pending = result.executions.some((x) => x.route?.status === "pending");
+  const routed = result.executions.some((x) => x.route?.status === "confirmed");
+  const completed = result.executions.every(
+    (x) => x.execution.remaining_atoms === "0" || x.route?.status === "confirmed",
+  );
+  const rows = swap ? (
+    <SwapDetail run={run} result={result} />
+  ) : (
+    <RebalanceDetail run={run} result={result} />
+  );
 
   return (
-    <motion.div className={cx("mx-auto mt-2 flex max-w-140 flex-col items-center text-center phone:min-h-[calc(100dvh-210px)] phone:justify-center phone:pt-[calc(1.5rem+env(safe-area-inset-top))] phone:pb-6", failed && "min-h-[calc(100dvh-260px)] justify-center")} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
+    <motion.div
+      className={cx(
+        "mx-auto mt-2 flex max-w-140 flex-col items-center text-center phone:min-h-[calc(100dvh-210px)] phone:justify-center phone:pt-[calc(1.5rem+env(safe-area-inset-top))] phone:pb-6",
+        failed && "min-h-[calc(100dvh-260px)] justify-center",
+      )}
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3 }}
+    >
       <OutcomeIcon outcome={pending ? "none" : routed ? "partial" : result.outcome} />
-      <h1 className="mt-3.5 text-[30px] font-semibold tracking-tight">{pending ? "Checking external swap" : routed ? completed ? "Submitted orders filled" : "Partially filled" : result.headline}</h1>
-      {run.spec.submissionNotice && result.kind === "rebalance" && <p className="mt-2 text-sm text-t2">{run.spec.submissionNotice}</p>}
+      <h1 className="mt-3.5 text-[30px] font-semibold tracking-tight">
+        {pending
+          ? "Checking external swap"
+          : routed
+            ? completed
+              ? "Submitted orders filled"
+              : "Partially filled"
+            : result.headline}
+      </h1>
+      {run.spec.submissionNotice && result.kind === "rebalance" && (
+        <p className="mt-2 text-sm text-t2">{run.spec.submissionNotice}</p>
+      )}
 
-      {swap ? <SwapSummary run={run} result={result} /> : <RebalanceSummary run={run} result={result} totalAfter={totalAfter} />}
+      {swap ? (
+        <SwapSummary run={run} result={result} />
+      ) : (
+        <RebalanceSummary run={run} result={result} totalAfter={totalAfter} />
+      )}
       <ExecutionBreakdown result={result} />
       {rows}
-      {result.executions.map(entry => entry.execution.remaining_atoms !== "0" &&
-        <SwapRemainder key={entry.placed.order} entry={entry} />)}
+      {result.executions.map(
+        (entry) =>
+          entry.execution.remaining_atoms !== "0" &&
+          (jup || entry.route?.status === "pending" || entry.route?.status === "confirmed") && (
+            <SwapRemainder key={entry.placed.order} entry={entry} />
+          ),
+      )}
 
-      {!pending && <div className="mt-5 flex flex-wrap justify-center gap-2 phone:mt-6 phone:w-full phone:flex-col phone:[&>*]:w-full">
-        {failed ? (
-          <>
-            <Button variant="primary" onClick={onRetry}>
-              <Icon name="refresh" size={18} />
-              Try again
-            </Button>
-            <Link className={buttonClass({})} href={swap ? "/swap" : "/rebalance"} onClick={onLeave}>
-              Back
-            </Link>
-          </>
-        ) : (
-          <>
-            <Link className={buttonClass({ variant: "primary" })} href="/" onClick={onLeave}>
-              Done
-            </Link>
-            <Link className={buttonClass({})} href={swap ? "/swap" : "/activity"} onClick={onLeave}>
-              {swap ? "Swap again" : "View activity"}
-            </Link>
-          </>
-        )}
-      </div>}
+      {!pending && (
+        <div className="mt-5 flex flex-wrap justify-center gap-2 phone:mt-6 phone:w-full phone:flex-col phone:[&>*]:w-full">
+          {failed ? (
+            <>
+              <Button variant="primary" onClick={onRetry}>
+                <Icon name="refresh" size={18} />
+                Try again
+              </Button>
+              <Link className={buttonClass({})} href={swap ? "/swap" : "/rebalance"} onClick={onLeave}>
+                Back
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link className={buttonClass({ variant: "primary" })} href="/" onClick={onLeave}>
+                Done
+              </Link>
+              <Link className={buttonClass({})} href={swap ? "/swap" : "/activity"} onClick={onLeave}>
+                {swap ? "Swap again" : "View activity"}
+              </Link>
+            </>
+          )}
+        </div>
+      )}
     </motion.div>
   );
 }
@@ -91,8 +141,14 @@ export function MatchResult({ run, result, onRetry, onLeave, totalAfter }: Props
 function SwapSummary({ result }: { run: MatchRun; result: SwapResult }) {
   const entry = result.executions[0]!;
   const received = result.received + Number(entry.route?.received ?? 0) / 10 ** entry.placed.buyDecimals;
-  if (!received && entry.route?.status === "pending") return <p className="mt-2 text-sm text-t2">Waiting for the wallet balance changes to confirm.</p>;
-  if (!received) return <p className="mt-2 text-sm text-t2">No fill in this round. You can keep your tokens or review a separate swap.</p>;
+  if (!received && entry.route?.status === "pending")
+    return <p className="mt-2 text-sm text-t2">Waiting for the wallet balance changes to confirm.</p>;
+  if (!received)
+    return (
+      <p className="mt-2 text-sm text-t2">
+        No fill in this round. You can keep your tokens or review a separate swap.
+      </p>
+    );
   return (
     <>
       <p className="mt-1 text-[13px] text-t2">Confirmed received</p>
@@ -109,14 +165,32 @@ function SwapDetail({ run, result }: { run: MatchRun; result: SwapResult }) {
       <KeyValue label={`Round #${run.round.toLocaleString("en-US")}`}>
         {tokenAmountPrecise(result.matchedUnits, result.from)} {tokenLabel(result.from)} matched in round
       </KeyValue>
-      <KeyValue label="Minimum for full order">{tokenAmountPrecise(result.minReceive, result.to)} {tokenLabel(result.to)}</KeyValue>
-      {result.executions[0]?.execution.fills.map(f =>
-        <a key={f.ring} className="block py-1.5 text-sm text-act hover:underline" target="_blank" rel="noreferrer" href={txUrl(f.sig)}>
-          View ring #{f.ring + 1} on Solana{f.saved_usd != null && <> · <SavingAmount value={f.saved_usd} /> vs Meteora quote</>}
-        </a>)}
+      <KeyValue label="Minimum for full order">
+        {tokenAmountPrecise(result.minReceive, result.to)} {tokenLabel(result.to)}
+      </KeyValue>
+      {result.executions[0]?.execution.fills.map((f) => (
+        <a
+          key={f.ring}
+          className="block py-1.5 text-sm text-act hover:underline"
+          target="_blank"
+          rel="noreferrer"
+          href={txUrl(f.sig)}
+        >
+          View ring #{f.ring + 1} on Solana
+          {f.saved_usd != null && (
+            <>
+              {" "}
+              · <SavingAmount value={f.saved_usd} /> vs Meteora quote
+            </>
+          )}
+        </a>
+      ))}
       {run.outcome === "full" && <JupiterGapRow from={result.from} to={result.to} units={result.amount} />}
       {result.circleId && result.matchedUnits > 0 && (
-        <Link className="mt-3 inline-flex items-center gap-1 text-[13px] font-semibold text-act hover:underline" href={`/circles/${result.circleId}`}>
+        <Link
+          className="mt-3 inline-flex items-center gap-1 text-[13px] font-semibold text-act hover:underline"
+          href={`/circles/${result.circleId}`}
+        >
           View Circle proof <Icon name="chev-right" size={16} />
         </Link>
       )}
@@ -124,12 +198,26 @@ function SwapDetail({ run, result }: { run: MatchRun; result: SwapResult }) {
   );
 }
 
-function RebalanceSummary({ result, totalAfter }: { run: MatchRun; result: RebalanceResult; totalAfter: number }) {
+function RebalanceSummary({
+  result,
+  totalAfter,
+}: {
+  run: MatchRun;
+  result: RebalanceResult;
+  totalAfter: number;
+}) {
   return (
     <>
       <p className="mt-2 text-[13px] text-t2">Current portfolio value</p>
       <div className="text-3xl font-bold tabular-nums">{money(totalAfter)}</div>
-      <p className="mt-2 text-sm text-t2">{result.executions.length} submitted · {result.executions.filter(x => x.execution.status === "filled" || x.route?.status === "confirmed").length} filled in full</p>
+      <p className="mt-2 text-sm text-t2">
+        {result.executions.length} submitted ·{" "}
+        {
+          result.executions.filter((x) => x.execution.status === "filled" || x.route?.status === "confirmed")
+            .length
+        }{" "}
+        filled in full
+      </p>
     </>
   );
 }
@@ -137,20 +225,48 @@ function RebalanceSummary({ result, totalAfter }: { run: MatchRun; result: Rebal
 function RebalanceDetail({ result }: { run: MatchRun; result: RebalanceResult }) {
   return (
     <Card className="mt-3 w-full text-left">
-      {result.executions.map(({placed:p,execution:e,route}) => {
-        const sold = route?.status === "confirmed" ? p.amount : p.amount * (1 - Number(e.remaining_atoms) / Number(e.sell_atoms));
-        const received = Number(BigInt(e.received_atoms) + BigInt(route?.received ?? "0")) / 10 ** p.buyDecimals;
-        return <div key={p.order} className="flex items-center gap-2.5 border-t border-bd py-2 first:border-0">
-          <TokenLogo symbol={p.from} size={28} />
-          <div className="min-w-0 flex-1 text-sm">
-            <b>{tokenLabel(p.from)} → {tokenLabel(p.to)}</b>
-            <div className="text-xs text-t2">Sold {tokenAmount(sold)} · Received {tokenAmount(received)}</div>
+      {result.executions.map(({ placed: p, execution: e, route }) => {
+        const sold =
+          route?.status === "confirmed"
+            ? p.amount
+            : p.amount * (1 - Number(e.remaining_atoms) / Number(e.sell_atoms));
+        const received =
+          Number(BigInt(e.received_atoms) + BigInt(route?.received ?? "0")) / 10 ** p.buyDecimals;
+        return (
+          <div key={p.order} className="flex items-center gap-2.5 border-t border-bd py-2 first:border-0">
+            <TokenLogo symbol={p.from} size={28} />
+            <div className="min-w-0 flex-1 text-sm">
+              <b>
+                {tokenLabel(p.from)} → {tokenLabel(p.to)}
+              </b>
+              <div className="text-xs text-t2">
+                Sold {tokenAmount(sold)} · Received {tokenAmount(received)}
+              </div>
+            </div>
+            <div className="grid shrink-0 gap-1 text-xs text-act">
+              <a href={txUrl(p.signature)} className="hover:underline" target="_blank" rel="noreferrer">
+                Round #{p.round}
+              </a>
+              {e.fills.map((f) => (
+                <a
+                  key={f.ring}
+                  className="hover:underline"
+                  href={txUrl(f.sig)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Ring #{f.ring + 1}
+                  {f.saved_usd != null && (
+                    <>
+                      {" "}
+                      · <SavingAmount value={f.saved_usd} /> vs quote
+                    </>
+                  )}
+                </a>
+              ))}
+            </div>
           </div>
-          <div className="grid shrink-0 gap-1 text-xs text-act">
-            <a href={txUrl(p.signature)} className="hover:underline" target="_blank" rel="noreferrer">Round #{p.round}</a>
-            {e.fills.map(f => <a key={f.ring} className="hover:underline" href={txUrl(f.sig)} target="_blank" rel="noreferrer">Ring #{f.ring + 1}{f.saved_usd != null && <> · <SavingAmount value={f.saved_usd} /> vs quote</>}</a>)}
-          </div>
-        </div>;
+        );
       })}
     </Card>
   );

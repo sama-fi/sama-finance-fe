@@ -13,13 +13,22 @@ import { cx } from "@/utils/cx";
 function Tile({ s }: { s: Stock }) {
   const symbol = s.symbol;
   return (
-    <Link href={`/markets/${symbol}`} draggable={false} aria-label={s.name} className="group flex w-33 shrink-0 flex-col items-center gap-2.5 rounded-[28px] p-1.5 text-center transition hover:bg-hov">
+    <Link
+      href={`/markets/${symbol}`}
+      draggable={false}
+      aria-label={s.name}
+      className="group flex w-33 shrink-0 flex-col items-center gap-2.5 rounded-[28px] p-1.5 text-center transition hover:bg-hov"
+    >
       <TokenLogo symbol={symbol} size={132} className="rounded-[28px]" />
       <span className="flex items-center gap-2 text-sm">
         <b className="font-semibold">{tokenLabel(symbol)}</b>
-        <span className={cx("font-medium tabular-nums", s.change24h >= 0 ? "text-pos" : "text-neg")}>{pct(s.change24h)}</span>
+        <span className={cx("font-medium tabular-nums", s.change24h >= 0 ? "text-pos" : "text-neg")}>
+          {pct(s.change24h)}
+        </span>
       </span>
-      <small className="-mt-1.5 text-xs text-t3">{s.fills24h == null ? "–" : compactMoney(s.matched24h)} matched</small>
+      <small className="-mt-1.5 text-xs text-t3">
+        {s.fills24h == null ? "–" : compactMoney(s.matched24h)} matched
+      </small>
     </Link>
   );
 }
@@ -34,7 +43,11 @@ export function TrendingCarousel({ stocks }: { stocks: Stock[] }) {
   // Starts the drift when the track mounts; the returned function stops it again.
   const track = (el: HTMLDivElement | null) => {
     if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    controls.current = animate(el, { x: ["0%", "-50%"] }, { duration: stocks.length * 6, ease: "linear", repeat: Infinity });
+    controls.current = animate(
+      el,
+      { x: ["0%", "-50%"] },
+      { duration: stocks.length * 6, ease: "linear", repeat: Infinity },
+    );
     return () => controls.current?.stop();
   };
 

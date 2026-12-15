@@ -16,6 +16,12 @@ export class ApiError extends Error {
 
   /** True for failures that can succeed on a later identical request. */
   get transient(): boolean {
-    return this.status === 429 || this.status === 502 || this.status === 503 || this.code === "NETWORK" || this.code === "TIMEOUT";
+    return (
+      this.status === 429 ||
+      this.status === 502 ||
+      this.status === 503 ||
+      this.code === "NETWORK" ||
+      this.code === "TIMEOUT"
+    );
   }
 }

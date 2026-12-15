@@ -10,7 +10,11 @@ export function SwapDetails({ quote, open }: { quote: Quote; open: boolean }) {
   return (
     <Collapse open={open}>
       <DetailRow label="Minimum received">
-        <Flash>{quote.minReceive > 0 ? `${tokenAmountPrecise(quote.minReceive, quote.to)} ${tokenLabel(quote.to)}` : "–"}</Flash>
+        <Flash>
+          {quote.minReceive > 0
+            ? `${tokenAmountPrecise(quote.minReceive, quote.to)} ${tokenLabel(quote.to)}`
+            : "–"}
+        </Flash>
       </DetailRow>
       <DetailRow label="SAMA fee">
         <span title="Struck through: what the same swap would pay in fees on SAMA's benchmark Meteora pools. SAMA charges none.">

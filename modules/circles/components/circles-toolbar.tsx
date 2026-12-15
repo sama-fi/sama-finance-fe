@@ -15,12 +15,40 @@ const VIEWS: Array<{ value: CircleView; label: string; icon: ViewKind }> = [
 ];
 
 /** All/your pairs tabs, the sort and the layout switch. */
-export function CirclesToolbar({ tab, onTab, counts, sort, onSort, view, onView }: { tab: CircleTab; onTab: (t: CircleTab) => void; counts: Record<CircleTab, number>; sort: CircleSort; onSort: (s: CircleSort) => void; view: CircleView; onView: (v: CircleView) => void }) {
+export function CirclesToolbar({
+  tab,
+  onTab,
+  counts,
+  sort,
+  onSort,
+  view,
+  onView,
+}: {
+  tab: CircleTab;
+  onTab: (t: CircleTab) => void;
+  counts: Record<CircleTab, number>;
+  sort: CircleSort;
+  onSort: (s: CircleSort) => void;
+  view: CircleView;
+  onView: (v: CircleView) => void;
+}) {
   return (
     <div className="mb-4 flex flex-wrap items-center gap-3 phone:flex-nowrap phone:gap-2 phone:overflow-x-auto">
       <div role="radiogroup" aria-label="Show" className="hidden shrink-0 gap-2 phone:flex">
-        {([["all", `All ${counts.all}`], ["yours", `Your pairs ${counts.yours}`]] as const).map(([v, l]) => (
-          <button key={v} type="button" role="radio" aria-checked={tab === v} onClick={() => onTab(v)} className="h-9 rounded-full bg-s1 px-4 text-sm font-medium whitespace-nowrap text-t2 transition active:scale-95 aria-checked:bg-t1 aria-checked:font-semibold aria-checked:text-bg">
+        {(
+          [
+            ["all", `All ${counts.all}`],
+            ["yours", `Your pairs ${counts.yours}`],
+          ] as const
+        ).map(([v, l]) => (
+          <button
+            key={v}
+            type="button"
+            role="radio"
+            aria-checked={tab === v}
+            onClick={() => onTab(v)}
+            className="h-9 rounded-full bg-s1 px-4 text-sm font-medium whitespace-nowrap text-t2 transition active:scale-95 aria-checked:bg-t1 aria-checked:font-semibold aria-checked:text-bg"
+          >
             {l}
           </button>
         ))}
@@ -38,10 +66,27 @@ export function CirclesToolbar({ tab, onTab, counts, sort, onSort, view, onView 
           { value: "yours", label: `Your pairs · ${counts.yours}` },
         ]}
       />
-      <Dropdown size="md" prefix="Sort" label="Sort by" value={sort} onChange={onSort} options={SORTS} className="ml-auto phone:hidden" />
+      <Dropdown
+        size="md"
+        prefix="Sort"
+        label="Sort by"
+        value={sort}
+        onChange={onSort}
+        options={SORTS}
+        className="ml-auto phone:hidden"
+      />
       <div role="group" aria-label="Layout" className="flex gap-0.5 rounded-xl bg-field p-[3px] phone:hidden">
         {VIEWS.map((v) => (
-          <button key={v.value} type="button" aria-label={v.label} aria-pressed={view === v.value} onClick={() => onView(v.value)} className={cx("grid size-8 place-items-center rounded-[9px] text-t2 transition hover:text-t1 aria-pressed:bg-s2 aria-pressed:text-t1")}>
+          <button
+            key={v.value}
+            type="button"
+            aria-label={v.label}
+            aria-pressed={view === v.value}
+            onClick={() => onView(v.value)}
+            className={cx(
+              "grid size-8 place-items-center rounded-[9px] text-t2 transition hover:text-t1 aria-pressed:bg-s2 aria-pressed:text-t1",
+            )}
+          >
             <ViewIcon kind={v.icon} />
           </button>
         ))}

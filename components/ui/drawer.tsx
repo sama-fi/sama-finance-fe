@@ -16,7 +16,15 @@ export const useDrawerDismiss = () => useContext(DrawerDismiss);
  * sheet with a grabber that can be dragged down to close. Focus trap, Escape and inert page come from the browser.
  * `onClose` runs once the exit animation has finished.
  */
-export function Drawer({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Drawer({
+  title,
+  onClose,
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
   const id = useId();
   const phone = usePhone();
   const drag = useDragControls();
@@ -26,7 +34,12 @@ export function Drawer({ title, onClose, children }: { title: string; onClose: (
   const off = reduce ? { opacity: 0 } : phone ? { y: "100%" } : { x: "100%" };
   const on = reduce ? { opacity: 1 } : phone ? { y: 0 } : { x: 0 };
   // In: a critically damped spring (no overshoot) so it settles softly. Out: a short ease-in so it leaves briskly.
-  const spring = { type: "spring" as const, stiffness: phone ? 380 : 320, damping: phone ? 38 : 34, mass: 0.9 };
+  const spring = {
+    type: "spring" as const,
+    stiffness: phone ? 380 : 320,
+    damping: phone ? 38 : 34,
+    mass: 0.9,
+  };
   const leave = { duration: 0.26, ease: [0.4, 0, 0.9, 0.6] as [number, number, number, number] };
 
   return (
@@ -45,7 +58,16 @@ export function Drawer({ title, onClose, children }: { title: string; onClose: (
       <AnimatePresence onExitComplete={onClose}>
         {open && (
           <>
-            <motion.div key="scrim" aria-hidden className="absolute inset-0 bg-scrim backdrop-blur-[2px]" onClick={dismiss} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.24, ease: "easeIn" } }} transition={{ duration: 0.32, ease: "easeOut" }} />
+            <motion.div
+              key="scrim"
+              aria-hidden
+              className="absolute inset-0 bg-scrim backdrop-blur-[2px]"
+              onClick={dismiss}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0, transition: { duration: 0.24, ease: "easeIn" } }}
+              transition={{ duration: 0.32, ease: "easeOut" }}
+            />
             <motion.aside
               key="panel"
               className="absolute right-0 bottom-0 flex flex-col bg-s1 will-change-transform phone:inset-x-0 phone:max-h-[90dvh] phone:w-full phone:rounded-t-3xl desk:inset-y-0 desk:w-105"
@@ -67,7 +89,11 @@ export function Drawer({ title, onClose, children }: { title: string; onClose: (
                   <h2 id={id} className="text-lg font-semibold tracking-tight">
                     {title}
                   </h2>
-                  <IconButton label={`Close ${title.toLowerCase()}`} className="phone:size-9 phone:rounded-full phone:bg-s2" onClick={dismiss}>
+                  <IconButton
+                    label={`Close ${title.toLowerCase()}`}
+                    className="phone:size-9 phone:rounded-full phone:bg-s2"
+                    onClick={dismiss}
+                  >
                     <Icon name="close" />
                   </IconButton>
                 </div>

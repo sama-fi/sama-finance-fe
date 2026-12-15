@@ -8,7 +8,12 @@ export function useElementSize(): [(el: HTMLElement | null) => void, { w: number
   // A stable callback: a ref callback that changes identity would re-run on every render.
   const ref = useCallback((el: HTMLElement | null) => {
     if (!el) return;
-    const read = () => setSize((prev) => (prev.w === el.clientWidth && prev.h === el.clientHeight ? prev : { w: el.clientWidth, h: el.clientHeight }));
+    const read = () =>
+      setSize((prev) =>
+        prev.w === el.clientWidth && prev.h === el.clientHeight
+          ? prev
+          : { w: el.clientWidth, h: el.clientHeight },
+      );
     read();
     const ro = new ResizeObserver(read);
     ro.observe(el);

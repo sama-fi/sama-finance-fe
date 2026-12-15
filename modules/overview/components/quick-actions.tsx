@@ -22,18 +22,34 @@ function Glyph({ children }: { children: ReactNode }) {
 
 const TARGET = (
   <Glyph>
-    <path fill="currentColor" fillRule="evenodd" d="M12 5.5a6.5 6.5 0 1 0 0 13a6.5 6.5 0 0 0 0-13Zm0 4.5a2 2 0 1 0 0 4a2 2 0 0 0 0-4Z" />
-    <path stroke="currentColor" strokeWidth="2" strokeLinecap="round" d="M12 1.75v2.5M12 19.75v2.5M1.75 12h2.5M19.75 12h2.5" />
+    <path
+      fill="currentColor"
+      fillRule="evenodd"
+      d="M12 5.5a6.5 6.5 0 1 0 0 13a6.5 6.5 0 0 0 0-13Zm0 4.5a2 2 0 1 0 0 4a2 2 0 0 0 0-4Z"
+    />
+    <path
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      d="M12 1.75v2.5M12 19.75v2.5M1.75 12h2.5M19.75 12h2.5"
+    />
   </Glyph>
 );
 const CIRCLE = (
   <Glyph>
-    <path fill="currentColor" fillRule="evenodd" d="M12 1.75a10.25 10.25 0 1 0 0 20.5a10.25 10.25 0 0 0 0-20.5ZM13 8a1 1 0 1 0-2 0v3H8a1 1 0 1 0 0 2h3v3a1 1 0 1 0 2 0v-3h3a1 1 0 1 0 0-2h-3V8Z" />
+    <path
+      fill="currentColor"
+      fillRule="evenodd"
+      d="M12 1.75a10.25 10.25 0 1 0 0 20.5a10.25 10.25 0 0 0 0-20.5ZM13 8a1 1 0 1 0-2 0v3H8a1 1 0 1 0 0 2h3v3a1 1 0 1 0 2 0v-3h3a1 1 0 1 0 0-2h-3V8Z"
+    />
   </Glyph>
 );
 const SEND = (
   <Glyph>
-    <path fill="currentColor" d="M21.2 2.8c.5.5.62 1.27.32 1.9l-7.4 16.3c-.47 1.03-1.98.93-2.3-.15l-1.6-5.4 4.06-4.06a1 1 0 0 0-1.42-1.42L8.8 14.03l-5.4-1.6c-1.08-.32-1.18-1.83-.15-2.3L19.3 2.48c.63-.3 1.4-.18 1.9.32Z" />
+    <path
+      fill="currentColor"
+      d="M21.2 2.8c.5.5.62 1.27.32 1.9l-7.4 16.3c-.47 1.03-1.98.93-2.3-.15l-1.6-5.4 4.06-4.06a1 1 0 0 0-1.42-1.42L8.8 14.03l-5.4-1.6c-1.08-.32-1.18-1.83-.15-2.3L19.3 2.48c.63-.3 1.4-.18 1.9.32Z"
+    />
   </Glyph>
 );
 

@@ -4,7 +4,10 @@ import { address as toAddress, createSolanaRpcSubscriptions, type Address } from
 import { useEffect, useRef } from "react";
 import { rpcWsUrl } from "@/lib/env";
 
-const TOKEN_PROGRAMS = ["TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"] as const;
+const TOKEN_PROGRAMS = [
+  "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+  "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+] as const;
 const OWNER_OFFSET = 32n;
 const DEBOUNCE_MS = 800;
 const BACKOFF_MS = [1_000, 2_000, 4_000, 8_000, 16_000, 30_000];
@@ -29,7 +32,9 @@ export function useWalletStream(owner: string | null, onChange: () => void): voi
       timer = setTimeout(() => handler.current(), DEBOUNCE_MS);
     };
 
-    const watch = async (open: (subs: ReturnType<typeof createSolanaRpcSubscriptions>) => Promise<AsyncIterable<unknown>>) => {
+    const watch = async (
+      open: (subs: ReturnType<typeof createSolanaRpcSubscriptions>) => Promise<AsyncIterable<unknown>>,
+    ) => {
       let attempt = 0;
       while (!abort.signal.aborted) {
         try {
@@ -48,7 +53,9 @@ export function useWalletStream(owner: string | null, onChange: () => void): voi
     };
 
     const me: Address = toAddress(owner);
-    void watch((s) => s.accountNotifications(me, { commitment: "confirmed" }).subscribe({ abortSignal: abort.signal }));
+    void watch((s) =>
+      s.accountNotifications(me, { commitment: "confirmed" }).subscribe({ abortSignal: abort.signal }),
+    );
     for (const program of TOKEN_PROGRAMS) {
       void watch((s) =>
         s

@@ -30,7 +30,9 @@ export const NAV: NavSection[] = [
       { label: "Circles", href: "/circles", icon: "circles" },
       { label: "Matching", href: "/matching", icon: "merge", tip: "How matching works" },
       { label: "Explorer", href: "/explorer", icon: "explorer" },
-      ...(env.cluster === "devnet" ? [{ label: "Faucet", href: "/faucet", icon: "water" as const, tip: "Free test tokens" }] : []),
+      ...(env.cluster === "devnet"
+        ? [{ label: "Faucet", href: "/faucet", icon: "water" as const, tip: "Free test tokens" }]
+        : []),
     ],
   },
 ];
@@ -45,6 +47,7 @@ export const BOTTOM_NAV: Array<{ label: string; href: string; icon: IconName; sw
 ];
 
 export function isActive(pathname: string, item: Pick<NavItem, "href" | "also">): boolean {
-  const matches = (base: string) => (base === "/" ? pathname === "/" : pathname === base || pathname.startsWith(`${base}/`));
+  const matches = (base: string) =>
+    base === "/" ? pathname === "/" : pathname === base || pathname.startsWith(`${base}/`);
   return matches(item.href) || (item.also ?? []).some(matches);
 }

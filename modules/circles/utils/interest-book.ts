@@ -80,7 +80,14 @@ export class InterestBook {
       let best = 0;
       let partner: string | undefined;
       for (const [id, other] of this.entries) {
-        if (other.submitted || other.peer || me.owner === other.owner || me.from !== other.to || me.to !== other.from) continue;
+        if (
+          other.submitted ||
+          other.peer ||
+          me.owner === other.owner ||
+          me.from !== other.to ||
+          me.to !== other.from
+        )
+          continue;
         const score = Math.min(me.usd, other.usd) / Math.max(me.usd, other.usd);
         if (score > best) {
           best = score;
@@ -99,4 +106,4 @@ export class InterestBook {
 }
 
 const shared = globalThis as typeof globalThis & { samaInterestBook?: InterestBook };
-export const book = shared.samaInterestBook ??= new InterestBook();
+export const book = (shared.samaInterestBook ??= new InterestBook());

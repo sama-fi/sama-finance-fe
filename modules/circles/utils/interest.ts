@@ -5,8 +5,12 @@ export type Ticket = Interest & { id: string; expires: number };
 export type Candidate = { id: string; usd: number; since: number };
 
 export function matchesPlan(ticket: Interest, orders: Interest[]) {
-  return orders.some(order => order.from === ticket.from && order.to === ticket.to &&
-    Math.abs(order.usd - ticket.usd) <= Math.max(0.01, ticket.usd * 0.02));
+  return orders.some(
+    (order) =>
+      order.from === ticket.from &&
+      order.to === ticket.to &&
+      Math.abs(order.usd - ticket.usd) <= Math.max(0.01, ticket.usd * 0.02),
+  );
 }
 
 export function invitation(ticket: Ticket) {
@@ -35,6 +39,6 @@ export function gainPct(history: IdxActivity[], symbol: string, balance: number,
     }
   }
   if (!cost || Math.abs(units - balance) > 1e-8) return null;
-  const gain = (balance * price / cost - 1) * 100;
+  const gain = ((balance * price) / cost - 1) * 100;
   return Number.isFinite(gain) ? Math.round(gain * 100) / 100 : null;
 }

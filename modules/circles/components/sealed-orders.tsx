@@ -24,11 +24,17 @@ function Side({ token, other, orders }: { token: string; other: string; orders: 
         Selling {tokenLabel(token)} for {tokenLabel(other)}
       </div>
       {orders.map((o) => (
-        <div key={o.wallet} className="flex items-center justify-between gap-3 border-t border-bd py-2 text-sm first:border-0">
+        <div
+          key={o.wallet}
+          className="flex items-center justify-between gap-3 border-t border-bd py-2 text-sm first:border-0"
+        >
           <span className="flex flex-col leading-tight">
             <b className="font-mono text-[13px] font-semibold">{o.wallet}</b>
             <small className="text-xs text-t3">
-              waiting <span className="tabular-nums"><Waiting seconds={o.seconds} /></span>
+              waiting{" "}
+              <span className="tabular-nums">
+                <Waiting seconds={o.seconds} />
+              </span>
             </small>
           </span>
           <span className="flex flex-col items-end leading-tight">
@@ -42,7 +48,15 @@ function Side({ token, other, orders }: { token: string; other: string; orders: 
 }
 
 /** Orders waiting in the current round. Amounts stay hidden until the round closes. */
-export function SealedOrders({ a, b, orders }: { a: string; b: string; orders: { a: SealedOrder[]; b: SealedOrder[] } }) {
+export function SealedOrders({
+  a,
+  b,
+  orders,
+}: {
+  a: string;
+  b: string;
+  orders: { a: SealedOrder[]; b: SealedOrder[] };
+}) {
   return (
     <Card>
       <div className="mb-3 flex items-center justify-between">

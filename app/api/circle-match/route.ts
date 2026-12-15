@@ -18,9 +18,11 @@ export async function POST(request: Request) {
       const bytes = getAddressEncoder().encode(address(owner));
       const key = createPublicKey({
         key: Buffer.concat([Buffer.from("302a300506032b6570032100", "hex"), Buffer.from(bytes)]),
-        format: "der", type: "spki",
+        format: "der",
+        type: "spki",
       });
-      if (!verify(null, Buffer.from(invitation(entry)), key, Buffer.from(signature, "base64"))) return fail(403);
+      if (!verify(null, Buffer.from(invitation(entry)), key, Buffer.from(signature, "base64")))
+        return fail(403);
       const result = book.join(entry, owner, Date.now());
       return result ? Response.json(result) : fail(410);
     }

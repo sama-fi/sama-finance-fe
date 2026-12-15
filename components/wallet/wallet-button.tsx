@@ -9,19 +9,43 @@ import { TokenLogo } from "@/components/token/token-logo";
 import { shortAddress } from "@/lib/format";
 import { cx } from "@/utils/cx";
 
-const WALLET_LOGO: Record<string, string> = { Phantom: "W_phantom", Solflare: "W_solflare", Backpack: "W_backpack", Ledger: "W_ledger" };
+const WALLET_LOGO: Record<string, string> = {
+  Phantom: "W_phantom",
+  Solflare: "W_solflare",
+  Backpack: "W_backpack",
+  Ledger: "W_ledger",
+};
 const AVATAR_COLORS = ["#ff7a4a", "#2f6fe0", "#7d52cc", "#12945a", "#b4b4ba"];
 const MENU_ID = "wallet-menu";
 
-const pill = "inline-flex h-10 items-center gap-2 rounded-full whitespace-nowrap font-semibold transition active:scale-[.98]";
+const pill =
+  "inline-flex h-10 items-center gap-2 rounded-full whitespace-nowrap font-semibold transition active:scale-[.98]";
 
-function WalletAvatar({ address, walletName, size }: { address: string; walletName: string | null; size: number }) {
+function WalletAvatar({
+  address,
+  walletName,
+  size,
+}: {
+  address: string;
+  walletName: string | null;
+  size: number;
+}) {
   const logo = walletName ? WALLET_LOGO[walletName] : undefined;
   if (logo) return <TokenLogo symbol={logo} size={size} className="rounded-lg object-cover" />;
   return <Avatar name={address} variant="beam" size={size} colors={AVATAR_COLORS} />;
 }
 
-function MenuItem({ icon, danger, onClick, children }: { icon: IconName; danger?: boolean; onClick: () => void; children: string }) {
+function MenuItem({
+  icon,
+  danger,
+  onClick,
+  children,
+}: {
+  icon: IconName;
+  danger?: boolean;
+  onClick: () => void;
+  children: string;
+}) {
   return (
     <button
       type="button"
@@ -29,7 +53,10 @@ function MenuItem({ icon, danger, onClick, children }: { icon: IconName; danger?
       popoverTarget={MENU_ID}
       popoverTargetAction="hide"
       onClick={onClick}
-      className={cx("flex h-10 w-full items-center gap-2.5 rounded-[10px] px-2.5 text-left transition hover:bg-hov focus-visible:bg-hov", danger ? "text-neg" : "text-t1")}
+      className={cx(
+        "flex h-10 w-full items-center gap-2.5 rounded-[10px] px-2.5 text-left transition hover:bg-hov focus-visible:bg-hov",
+        danger ? "text-neg" : "text-t1",
+      )}
     >
       <Icon name={icon} size={18} />
       {children}
@@ -38,7 +65,17 @@ function MenuItem({ icon, danger, onClick, children }: { icon: IconName; danger?
 }
 
 /** Square action tile in the wallet menu, as in web3 wallet account panels. */
-function MenuTile({ icon, danger, onClick, children }: { icon: IconName; danger?: boolean; onClick: () => void; children: string }) {
+function MenuTile({
+  icon,
+  danger,
+  onClick,
+  children,
+}: {
+  icon: IconName;
+  danger?: boolean;
+  onClick: () => void;
+  children: string;
+}) {
   return (
     <button
       type="button"
@@ -46,7 +83,10 @@ function MenuTile({ icon, danger, onClick, children }: { icon: IconName; danger?
       popoverTarget={MENU_ID}
       popoverTargetAction="hide"
       onClick={onClick}
-      className={cx("flex flex-col items-center gap-1.5 rounded-2xl bg-s2 px-2 py-3.5 text-[13px] font-medium transition hover:bg-hov active:scale-[.97]", danger ? "text-neg" : "text-t1")}
+      className={cx(
+        "flex flex-col items-center gap-1.5 rounded-2xl bg-s2 px-2 py-3.5 text-[13px] font-medium transition hover:bg-hov active:scale-[.97]",
+        danger ? "text-neg" : "text-t1",
+      )}
     >
       <Icon name={icon} size={24} />
       {children}
@@ -76,7 +116,16 @@ export function WalletButton() {
 
   return (
     <>
-      <button type="button" popoverTarget={MENU_ID} aria-haspopup="menu" aria-label={`Wallet ${shortAddress(address)}`} className={cx(pill, "border border-cardbd bg-s1 px-4 hover:bg-s2 phone:order-first phone:mr-auto phone:h-12 phone:border-0 phone:bg-transparent phone:pr-2 phone:pl-0 phone:hover:bg-transparent")}>
+      <button
+        type="button"
+        popoverTarget={MENU_ID}
+        aria-haspopup="menu"
+        aria-label={`Wallet ${shortAddress(address)}`}
+        className={cx(
+          pill,
+          "border border-cardbd bg-s1 px-4 hover:bg-s2 phone:order-first phone:mr-auto phone:h-12 phone:border-0 phone:bg-transparent phone:pr-2 phone:pl-0 phone:hover:bg-transparent",
+        )}
+      >
         <span className="hidden size-10 shrink-0 overflow-hidden rounded-full phone:block [&>*]:size-full">
           <WalletAvatar address={address} walletName={walletName} size={40} />
         </span>
