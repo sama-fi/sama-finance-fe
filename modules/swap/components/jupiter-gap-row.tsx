@@ -23,7 +23,9 @@ export function JupiterGapRow({ from, to, units }: { from: string; to: string; u
       <span className="inline-flex items-center gap-1.5">
         <VenueLogo venue="jupiter" size={16} />
         {gap
-          ? `${gap.bps > 0 ? "" : "none, "}${Math.abs(gap.bps).toFixed(0)} bps, about ${money((usd * Math.max(gap.bps, 0)) / 1e4)} · measured ${day}`
+          ? gap.bps > 0
+            ? `${gap.bps.toFixed(0)} bps, about ${money((usd * gap.bps) / 1e4)} · measured ${day}`
+            : `No extra cost: Jupiter quoted ${Math.abs(gap.bps).toFixed(0)} bps better than the reference · measured ${day}`
           : "Not measured for this pair"}
       </span>
     </KeyValue>

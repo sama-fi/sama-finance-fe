@@ -12,6 +12,7 @@ import { addressUrl } from "@/lib/solana";
 import { useFetchStats } from "@/modules/indexer/hooks/useIndexer";
 import { useBotStatus, useControlBots } from "./hooks/useBots";
 import { ResolverPresets } from "./components/resolver-presets";
+import { PoolSyncCard } from "./components/pool-sync-card";
 import { adminToken } from "./utils/api";
 import type { BotSettings, ResolveStatus } from "./types/admin";
 
@@ -175,6 +176,8 @@ export default function AdminPage() {
           ]}
         />
       </Card>
+
+      <PoolSyncCard enabled={authed} />
 
       <Card>
         <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
