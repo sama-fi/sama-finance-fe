@@ -58,7 +58,7 @@ export function SwapForm({ assets, quote, balance, sellText, receiveText, detail
   const overBalance = quote.error.startsWith("Not enough");
   const rateText = inverted ? `1 ${tokenLabel(to)} = ${compactAmount(1 / quote.rate)} ${tokenLabel(from)}` : `1 ${tokenLabel(from)} = ${compactAmount(quote.rate)} ${tokenLabel(to)}`;
   const connected = ready && !!address;
-  const matching = !!match.run && !match.result;
+  const matching = !!match.run && (!match.result || match.routing);
 
   async function sign() {
     if (signingStore.get() || matching || !address) return;
@@ -101,7 +101,7 @@ export function SwapForm({ assets, quote, balance, sellText, receiveText, detail
   const note = !connected ? (
     "Connect a Solana wallet to swap."
   ) : !quote.error ? (
-    `One signature submits the order for matching. If it fills, you receive at least ${compactAmount(quote.minReceive)} ${tokenLabel(to)}.`
+    `One signature submits the order for matching. A full match pays at least ${compactAmount(quote.minReceive)} ${tokenLabel(to)}. Partial fills use the same minimum rate. You can keep the rest or sign a separate swap.`
   ) : overBalance ? (
     <>
       You have {tokenAmountPrecise(balance(from), from)} {tokenLabel(from)}.{" "}

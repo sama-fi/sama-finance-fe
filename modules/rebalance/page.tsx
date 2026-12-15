@@ -61,7 +61,7 @@ export default function RebalanceScreen() {
   const sumOk = sum === 100;
   const hasTrades = plan.trades.length > 0 && sumOk;
   const connected = ready && !!address;
-  const matching = !!match.run && !match.result;
+  const matching = !!match.run && (!match.result || match.routing);
 
   async function sign(order?: Order) {
     if (signingStore.get() || matching || job || !connected || !address || blocked || !sumOk || editing) return;

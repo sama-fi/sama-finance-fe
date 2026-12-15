@@ -1,19 +1,20 @@
 "use client";
 
 import { motion } from "motion/react";
-import { useState } from "react";
+import { ExecutionBreakdown } from "./execution-breakdown";
+import { txUrl } from "@/lib/solana";
 import Link from "next/link";
 import { Icon } from "@/components/icons/icon";
 import { TokenLogo } from "@/components/token/token-logo";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { KeyValue } from "@/components/ui/key-value";
-import { MatchBar } from "@/components/ui/match-bar";
+
 import { SuccessTick } from "@/components/ui/modal";
 import type { MatchRun, RebalanceResult, SwapResult } from "@/modules/match/types/match";
 import { money, tokenAmount, tokenAmountPrecise } from "@/lib/format";
 import { tokenLabel } from "@/modules/swap/utils/quote";
-import { usePhone } from "@/lib/hooks/use-phone";
+
 import { cx } from "@/utils/cx";
 import { SwapRemainder } from "@/modules/route/components/swap-remainder";
 import { JupiterGapRow } from "@/modules/swap/components/jupiter-gap-row";
@@ -43,19 +44,24 @@ function OutcomeIcon({ outcome }: { outcome: Props["result"]["outcome"] }) {
 export function MatchResult({ run, result, onRetry, onLeave, totalAfter }: Props) {
   const failed = result.outcome === "failed";
   const swap = result.kind === "swap";
+  const pending = result.executions.some(x => x.route?.status === "pending");
+  const routed = result.executions.some(x => x.route?.status === "confirmed");
+  const completed = result.executions.every(x => x.execution.remaining_atoms === "0" || x.route?.status === "confirmed");
   const rows = swap ? <SwapDetail run={run} result={result} /> : <RebalanceDetail run={run} result={result} />;
 
   return (
     <motion.div className={cx("mx-auto mt-2 flex max-w-140 flex-col items-center text-center phone:min-h-[calc(100dvh-210px)] phone:justify-center phone:pt-[calc(1.5rem+env(safe-area-inset-top))] phone:pb-6", failed && "min-h-[calc(100dvh-260px)] justify-center")} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
-      <OutcomeIcon outcome={result.outcome} />
-      <h1 className="mt-3.5 text-[30px] font-semibold tracking-tight">{result.headline}</h1>
+      <OutcomeIcon outcome={pending ? "none" : routed ? "partial" : result.outcome} />
+      <h1 className="mt-3.5 text-[30px] font-semibold tracking-tight">{pending ? "Checking external swap" : routed ? completed ? "Submitted orders filled" : "Partially filled" : result.headline}</h1>
+      {run.spec.submissionNotice && result.kind === "rebalance" && <p className="mt-2 text-sm text-t2">{run.spec.submissionNotice}</p>}
 
       {swap ? <SwapSummary run={run} result={result} /> : <RebalanceSummary run={run} result={result} totalAfter={totalAfter} />}
+      <ExecutionBreakdown result={result} />
       {rows}
-      {result.kind === "rebalance" && (result.outcome === "partial" || result.outcome === "none") && <RebalanceLeftovers result={result} />}
-      {swap && result.kind === "swap" && (result.outcome === "partial" || result.outcome === "none") && result.returnedUnits > 0 && <SwapRemainder from={result.from} to={result.to} units={result.returnedUnits} />}
+      {result.executions.map(entry => entry.execution.remaining_atoms !== "0" &&
+        <SwapRemainder key={entry.placed.order} entry={entry} />)}
 
-      <div className="mt-5 flex flex-wrap justify-center gap-2 phone:mt-6 phone:w-full phone:flex-col phone:[&>*]:w-full">
+      {!pending && <div className="mt-5 flex flex-wrap justify-center gap-2 phone:mt-6 phone:w-full phone:flex-col phone:[&>*]:w-full">
         {failed ? (
           <>
             <Button variant="primary" onClick={onRetry}>
@@ -76,142 +82,75 @@ export function MatchResult({ run, result, onRetry, onLeave, totalAfter }: Props
             </Link>
           </>
         )}
-      </div>
+      </div>}
     </motion.div>
   );
 }
 
-/** The part of each rebalance order that nobody matched, as swaps the person can sign: a stock sells into USDC, a purchase buys with USDC. */
-function RebalanceLeftovers({ result }: { result: RebalanceResult }) {
-  const left = result.legs
-    .map((leg) => ({ leg, rest: 1 - Math.min(1, Math.max(0, leg.share)) }))
-    .filter(({ leg, rest }) => rest > 0.001 && leg.symbol !== "USDC" && (leg.side === "sell" ? leg.units * rest : leg.usd * rest) > 0);
-  const shown = left.slice(0, 4);
+function SwapSummary({ result }: { run: MatchRun; result: SwapResult }) {
+  const entry = result.executions[0]!;
+  const received = result.received + Number(entry.route?.received ?? 0) / 10 ** entry.placed.buyDecimals;
+  if (!received && entry.route?.status === "pending") return <p className="mt-2 text-sm text-t2">Waiting for the wallet balance changes to confirm.</p>;
+  if (!received) return <p className="mt-2 text-sm text-t2">No fill in this round. You can keep your tokens or review a separate swap.</p>;
   return (
     <>
-      {shown.map(({ leg, rest }) => (
-        <SwapRemainder key={leg.symbol} from={leg.side === "sell" ? leg.symbol : "USDC"} to={leg.side === "sell" ? "USDC" : leg.symbol} units={leg.side === "sell" ? leg.units * rest : leg.usd * rest} />
-      ))}
-      {left.length > shown.length && (
-        <p className="mt-3 text-[13px] text-t2">
-          {left.length - shown.length} more orders were not matched. Swap them one by one from the <Link className="font-semibold text-act hover:underline" href="/swap">Swap page</Link>.
-        </p>
-      )}
-    </>
-  );
-}
-
-function SwapSummary({ run, result }: { run: MatchRun; result: SwapResult }) {
-  if (result.outcome === "failed")
-    return (
-      <p className="mt-1.5 text-base text-t2">
-        Check Activity for your wallet’s latest transactions before placing another swap.
-      </p>
-    );
-  const where = result.circleName;
-  return (
-    <>
-      <p className="mt-1 text-[13px] text-t2">You got</p>
+      <p className="mt-1 text-[13px] text-t2">Confirmed received</p>
       <div className="text-[clamp(32px,6vw,44px)] leading-[1.1] font-bold tracking-tight tabular-nums">
-        {tokenAmountPrecise(result.received, result.to)} {tokenLabel(result.to)}
+        {tokenAmountPrecise(received, result.to)} {tokenLabel(result.to)}
       </div>
-      <p className="mt-2 text-t2">
-        {result.outcome === "full"
-          ? `All of it matched in Circle ${where}.`
-          : result.outcome === "partial"
-            ? `${Math.round(result.matchedPct)}% matched in Circle ${where}. ${tokenAmount(result.returnedUnits)} ${tokenLabel(result.from)} was not traded and stays in your wallet.`
-            : `No one matched in ${run.waitMinutes} minutes. Your ${tokenAmount(result.amount)} ${tokenLabel(result.from)} was not traded and stays in your wallet.`}
-      </p>
     </>
   );
 }
 
 function SwapDetail({ run, result }: { run: MatchRun; result: SwapResult }) {
-  const phone = usePhone();
-  const [toggled, setToggled] = useState<boolean | null>(null);
-  if (result.outcome === "failed") return null;
-  // The list of people is open on desktop and folded on phones until tapped.
-  const open = toggled ?? !phone;
   return (
-    <Card className="mt-5 w-full text-left">
-      <KeyValue label="Matched in SAMA">
-        <span className="text-match">
-          {tokenAmount(result.matchedUnits)} {tokenLabel(result.from)} ({Math.round(result.matchedPct)}%)
-        </span>
+    <Card className="mt-3 w-full text-left">
+      <KeyValue label={`Round #${run.round.toLocaleString("en-US")}`}>
+        {tokenAmountPrecise(result.matchedUnits, result.from)} {tokenLabel(result.from)} matched in round
       </KeyValue>
-      <MatchBar className="my-1" matched={result.matchedPct} />
-      <KeyValue label="Not traded, stays in your wallet">
-        {tokenAmount(result.returnedUnits)} {tokenLabel(result.from)}
-      </KeyValue>
-      {run.outcome !== "none" && <KeyValue label="Matched in">Round #{run.round.toLocaleString("en-US")}, at the reference price</KeyValue>}
-      <KeyValue label="Minimum you set">
-        {tokenAmountPrecise(result.minReceive, result.to)} {tokenLabel(result.to)}
-      </KeyValue>
-      <JupiterGapRow from={result.from} to={result.to} units={result.amount} />
-      {result.fills.length > 0 && (
-        <>
-          <button type="button" aria-expanded={open} onClick={() => setToggled(!open)} className="mt-3.5 mb-1 flex w-full items-center justify-between text-left">
-            <h3>Matched with · {result.fills.length}</h3>
-            <Icon name="chev-down" size={16} className={cx("text-t2 transition-transform", open && "rotate-180")} />
-          </button>
-          {open && result.fills.map((f) => (
-            <div key={f.at} className="flex items-center gap-2.5 border-t border-bd py-2 first:border-0">
-              <span className={cx("flex size-8 items-center justify-center rounded-full text-xs font-bold", f.agent ? "bg-agentsoft text-agent" : "bg-s2")}>{f.agent ? <Icon name="robot" size={16} /> : f.wallet.slice(0, 2)}</span>
-              <b className="flex-1 font-semibold">
-                {f.wallet}
-                
-              </b>
-              <span className="tabular-nums">
-                {tokenAmount(f.units)} {tokenLabel(result.from)}
-              </span>
-            </div>
-          ))}
-        </>
-      )}
-      {result.circleId && (
-        <Link className="mt-3.5 inline-flex items-center gap-1 text-[13px] font-semibold text-act hover:underline" href={`/circles/${result.circleId}`}>
-          View Circle proof
-          <Icon name="chev-right" size={16} />
+      <KeyValue label="Minimum for full order">{tokenAmountPrecise(result.minReceive, result.to)} {tokenLabel(result.to)}</KeyValue>
+      {result.executions[0]?.execution.fills.map(f =>
+        <a key={f.ring} className="block py-1.5 text-sm text-act hover:underline" target="_blank" rel="noreferrer" href={txUrl(f.sig)}>
+          View ring #{f.ring + 1} on Solana
+        </a>)}
+      {run.outcome === "full" && <JupiterGapRow from={result.from} to={result.to} units={result.amount} />}
+      {result.circleId && result.matchedUnits > 0 && (
+        <Link className="mt-3 inline-flex items-center gap-1 text-[13px] font-semibold text-act hover:underline" href={`/circles/${result.circleId}`}>
+          View Circle proof <Icon name="chev-right" size={16} />
         </Link>
       )}
     </Card>
   );
 }
 
-function RebalanceSummary({ run, result, totalAfter }: { run: MatchRun; result: RebalanceResult; totalAfter: number }) {
-  if (result.outcome === "failed")
-    return <p className="mt-1.5 text-base text-t2">Check Activity for your wallet’s latest transactions before placing another rebalance.</p>;
+function RebalanceSummary({ result, totalAfter }: { run: MatchRun; result: RebalanceResult; totalAfter: number }) {
   return (
     <>
-      <p className="mt-1 text-[13px] text-t2">Portfolio value after</p>
-      <div className="text-[clamp(32px,6vw,44px)] leading-[1.1] font-bold tracking-tight tabular-nums">{money(totalAfter)}</div>
-      <p className="mt-2 text-t2">
-        {result.outcome === "none" ? `No one matched in ${run.waitMinutes} minutes. Nothing was traded and your funds stay in your wallet.` : `${Math.round(result.matchedPct)}% matched in Circles${result.outcome === "partial" ? ", the rest was not traded" : ""}.`}
-        {result.outcome === "full" && ` The estimated minimum was ${money(result.minAfter)}.`}
-      </p>
+      <p className="mt-2 text-[13px] text-t2">Current portfolio value</p>
+      <div className="text-3xl font-bold tabular-nums">{money(totalAfter)}</div>
+      <p className="mt-2 text-sm text-t2">{result.executions.length} submitted · {result.executions.filter(x => x.execution.status === "filled" || x.route?.status === "confirmed").length} filled in full</p>
     </>
   );
 }
 
-function RebalanceDetail({ run, result }: { run: MatchRun; result: RebalanceResult }) {
-  if (result.outcome === "failed") return null;
+function RebalanceDetail({ result }: { run: MatchRun; result: RebalanceResult }) {
   return (
-    <Card className="mt-5 w-full text-left">
-      {result.legs.map((leg) => (
-        <div key={leg.symbol} className="flex items-center gap-2.5 border-t border-bd py-2 first:border-0">
-          <TokenLogo symbol={leg.symbol} size={28} />
-          <span className="flex-1">
-            <b className="font-semibold">
-              {leg.side === "sell" ? "Sold" : "Bought"} {tokenAmount(leg.units * leg.share)} {tokenLabel(leg.symbol)}
-            </b>
-            <small className="block text-t3">
-              {Math.round(leg.share * 100)}% matched in {leg.circleName}
-            </small>
-          </span>
-          <span className="tabular-nums">{money(leg.usd)}</span>
-        </div>
-      ))}
-      {run.outcome !== "none" && <KeyValue label="Matched in">Round #{run.round.toLocaleString("en-US")}, at the reference price</KeyValue>}
+    <Card className="mt-3 w-full text-left">
+      {result.executions.map(({placed:p,execution:e,route}) => {
+        const sold = route?.status === "confirmed" ? p.amount : p.amount * (1 - Number(e.remaining_atoms) / Number(e.sell_atoms));
+        const received = Number(BigInt(e.received_atoms) + BigInt(route?.received ?? "0")) / 10 ** p.buyDecimals;
+        return <div key={p.order} className="flex items-center gap-2.5 border-t border-bd py-2 first:border-0">
+          <TokenLogo symbol={p.from} size={28} />
+          <div className="min-w-0 flex-1 text-sm">
+            <b>{tokenLabel(p.from)} → {tokenLabel(p.to)}</b>
+            <div className="text-xs text-t2">Sold {tokenAmount(sold)} · Received {tokenAmount(received)}</div>
+          </div>
+          <div className="grid shrink-0 gap-1 text-xs text-act">
+            <a href={txUrl(p.signature)} className="hover:underline" target="_blank" rel="noreferrer">Round #{p.round}</a>
+            {e.fills.map(f => <a key={f.ring} className="hover:underline" href={txUrl(f.sig)} target="_blank" rel="noreferrer">Ring #{f.ring + 1}</a>)}
+          </div>
+        </div>;
+      })}
     </Card>
   );
 }

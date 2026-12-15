@@ -1,6 +1,6 @@
 /** One line of the wallet history. Live mode maps these from `GET /v1/activity`. */
 export type Activity =
-  | { id: string; kind: "swap"; ts: number; from: [symbol: string, amount: number]; to: [symbol: string, amount: number]; matchedPct: number; circleId: string | null; circleName: string | null; savedUsd: number; failed?: boolean; returned?: boolean }
+  | { id: string; kind: "swap"; ts: number; from: [symbol: string, amount: number]; to: [symbol: string, amount: number]; orderAmount?: number; sig: string; circleId: string | null; circleName: string | null; savedUsd: number; failed?: boolean; returned?: boolean }
   | { id: string; kind: "rebalance"; ts: number; trades: number; usd: number; matchedPct: number; savedUsd: number; failed?: boolean }
   | { id: string; kind: "deposit"; ts: number; amount: number; address: string; symbol?: string }
   | { id: string; kind: "withdraw"; ts: number; amount: number; address: string; symbol?: string }

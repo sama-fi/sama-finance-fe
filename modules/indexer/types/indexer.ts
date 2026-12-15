@@ -21,7 +21,7 @@ export type IdxAddress = {
   orders: { order: string; round: number; sell: string; sell_amount: string; status: string; sig: string; ts: number }[];
   fills: { round: number; sell: string; buy: string; give: string; receive: string; usd: number; circle: string; sig: string; ts: number }[];
 };
-export type IdxActivity = { id: string; sig: string; ts: number; kind: "match"; sell: string; buy: string; sell_symbol: string; buy_symbol: string; give_ui: number; receive_ui: number; usd: number; round: number; circle: string };
+export type IdxActivity = { order?: string; order_amount_ui?: number; id: string; sig: string; ts: number; kind: "match"; sell: string; buy: string; sell_symbol: string; buy_symbol: string; give_ui: number; receive_ui: number; usd: number; round: number; circle: string };
 export type IdxVolume = { hours: number; items: { symbol: string; mint: string; volume_usd: number; fills: number }[] };
 export type IdxChart = { days: number; series: Record<string, Array<[number, number]>>; thin?: string[] };
 export type IdxOhlc = { days: number; series: Record<string, Array<[number, number, number, number, number]>> };

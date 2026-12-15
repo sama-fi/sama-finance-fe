@@ -12,7 +12,7 @@ export type PlaceDeps = {
   onStatus?: (text: string) => void;
 };
 
-export type PlacedOrder = { order: string; signature: string; round: number; closesAtSec: number; from: string; to: string; amount: number; minReceive: number; matcherPending?: boolean };
+export type PlacedOrder = { program: string; batch: string; owner: string; sellAtoms: string; minAtoms: string; sellMint: string; buyMint: string; buyDecimals: number; usd?: number; order: string; signature: string; round: number; closesAtSec: number; from: string; to: string; amount: number; minReceive: number; matcherPending?: boolean };
 
 let programId: string | null = null;
 async function getProgramId(): Promise<string> {
@@ -54,10 +54,7 @@ export async function placeOrder(deps: PlaceDeps, o: { from: string; to: string;
   const balRes = await rpc.getTokenAccountBalance(sellAta).send().then((r) => r.value, () => null);
   const bal = Number(balRes?.uiAmountString ?? 0);
   if (bal <= 0) throw new Error(`You have no ${sell.label} in this wallet to sell.`);
-  if (o.amount > bal) {
-    if (o.amount > bal * 1.02) throw new Error(`Not enough ${sell.label}: you hold ${bal}, the order needs ${o.amount}.`);
-    o = { ...o, amount: bal }; // plan was priced slightly above the real balance; sell what is there
-  }
+  if (o.amount > bal + 1e-12) throw new Error("Sell balance changed. Review the amount again.");
   // The program checks atoms, not the on-screen amount: never ask to sell more atoms than the token account holds.
   // Stocks carry a "scaled UI amount": the on-screen balance is the raw balance times a multiplier (MSFTx is about 1.006),
   // so raw atoms = screen amount / multiplier. Treating the screen amount as atoms asks for more than the account holds.
@@ -75,10 +72,10 @@ export async function placeOrder(deps: PlaceDeps, o: { from: string; to: string;
   deps.onStatus?.("Order sent. Confirming on Solana…");
   await confirm(signature);
   deps.onStatus?.("Matching your order…");
-  const placed = { order: built.order, signature, from: o.from, to: o.to, amount: o.amount, minReceive: o.minReceive };
+  const placed = { program: pid, batch: built.batch, owner: deps.address, sellAtoms: String(built.sellAtoms), minAtoms: String(built.minReceiveAtoms), sellMint: sell.mint, buyMint: buy.mint, buyDecimals: buy.decimals, order: built.order, signature, from: o.from, to: o.to, amount: o.amount, minReceive: o.minReceive };
   try {
     const reply = await postUserOrder({ owner: deps.address, order: built.order, nonce: String(built.nonce), sell_mint: sell.mint, buy_mint: buy.mint, sell_amount: String(built.sellAtoms), min_receive: String(built.minReceiveAtoms), salt: built.salt });
-    return { ...placed, round: reply.round, closesAtSec: reply.closes_at };
+    return { ...placed, round: round.number, closesAtSec: round.closesAtSec, matcherPending: reply.round !== round.number };
   } catch {
     // A missing matcher response cannot undo a confirmed Solana order.
     return { ...placed, round: round.number, closesAtSec: round.closesAtSec, matcherPending: true };

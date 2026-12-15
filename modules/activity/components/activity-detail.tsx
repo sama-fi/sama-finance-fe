@@ -1,8 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useToast } from "@/components/shell/toast-provider";
-import { Icon } from "@/components/icons/icon";
 import { MatchBar } from "@/components/ui/match-bar";
 import { KeyValue } from "@/components/ui/key-value";
 import { Drawer } from "@/components/ui/drawer";
@@ -40,7 +38,7 @@ function Body({ a }: { a: Activity }) {
             </span>
           </KeyValue>
         )}
-        <Matched pct={a.matchedPct} />
+        {a.orderAmount && <KeyValue label="Original order">{tokenAmountPrecise(a.orderAmount, a.from[0])} {tokenLabel(a.from[0])}</KeyValue>}
         <KeyValue label="Circle">
           {a.circleId ? (
             <Link href={`/circles/${a.circleId}`} className="text-act hover:underline">
@@ -50,7 +48,7 @@ function Body({ a }: { a: Activity }) {
             "None"
           )}
         </KeyValue>
-        <KeyValue label="Rest">{a.failed ? "Nothing traded" : a.matchedPct >= 100 ? "None" : "Not traded, stays in your wallet"}</KeyValue>
+        <KeyValue label="Transaction"><a href={txUrl(a.sig)} target="_blank" rel="noreferrer" className="text-act hover:underline">View fill on Solana</a></KeyValue>
         <KeyValue label="Price vs reference">{a.failed ? `Moved past ${PRICE_GUARD_PCT.toFixed(1)}% guard` : `Within ${PRICE_GUARD_PCT.toFixed(1)}% of reference`}</KeyValue>
       </>
     );
@@ -93,12 +91,11 @@ function Body({ a }: { a: Activity }) {
 
 /** Receipt for one history line. */
 export function ActivityDetail({ activity: a, onClose }: { activity: Activity; onClose: () => void }) {
-  const toast = useToast();
   const failed = (a.kind === "swap" || a.kind === "rebalance") && !!a.failed;
   return (
     <Drawer title={TITLE[a.kind]} onClose={onClose}>
       <div className="mb-3 flex items-center justify-between">
-        <span className={cx("rounded-full px-2.5 py-0.5 text-xs font-medium", failed ? "bg-[color-mix(in_srgb,var(--neg)_14%,transparent)] text-neg" : "bg-[color-mix(in_srgb,var(--pos)_13%,transparent)] text-pos")}>{failed ? "Failed" : "Complete"}</span>
+        <span className={cx("rounded-full px-2.5 py-0.5 text-xs font-medium", failed ? "bg-[color-mix(in_srgb,var(--neg)_14%,transparent)] text-neg" : "bg-[color-mix(in_srgb,var(--pos)_13%,transparent)] text-pos")}>{failed ? "Failed" : a.kind === "swap" ? "Fill confirmed" : "Complete"}</span>
         <span className="text-xs text-t3">{new Date(a.ts).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span>
       </div>
       <div className="[&>div]:border-t [&>div]:border-bd [&>div:first-child]:border-0">

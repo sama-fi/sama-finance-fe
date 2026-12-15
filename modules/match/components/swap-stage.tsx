@@ -13,11 +13,6 @@ type SwapSpec = Extract<MatchRun["spec"], { kind: "swap" }>;
 
 const LEAD = 1.15; // seconds a chip is on its way before it lands
 
-/** Small colored disc used where a counterparty has no logo. */
-function Avatar({ agent, children }: { agent?: boolean; children: React.ReactNode }) {
-  return <span className={cx("flex size-8 items-center justify-center rounded-full text-xs font-bold", agent ? "bg-agentsoft text-agent" : "bg-s2")}>{children}</span>;
-}
-
 /**
  * The picture of a swap being matched: your order in the middle, other people's orders arriving on curved paths
  * and locking in. Everything is a function of the round's clock, so
@@ -94,7 +89,7 @@ export function SwapStage({ run, state }: { run: MatchRun; state: RunState }) {
             return (
               <motion.div
                 key={k}
-                className={cx("absolute top-0 left-0 z-4 flex items-center gap-3 rounded-[20px] border bg-field py-2.5 pr-3.5 pl-2.5 whitespace-nowrap", l.agent && landed ? "border-agent" : landed ? "border-[color-mix(in_srgb,var(--match)_45%,transparent)]" : "border-bd")}
+                className={cx("absolute top-0 left-0 z-4 flex items-center gap-3 rounded-[20px] border bg-field py-2.5 pr-3.5 pl-2.5 whitespace-nowrap", landed ? "border-[color-mix(in_srgb,var(--match)_45%,transparent)]" : "border-bd")}
                 initial={false}
                 style={chipStyle}
                 animate={{ opacity: visible ? 1 : 0, x: chipX + (visible ? 0 : 18), y: chipY(k) - 28 }}

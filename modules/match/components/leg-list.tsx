@@ -22,9 +22,7 @@ export function LegList({ run, state }: { run: MatchRun; state: RunState }) {
                   ? run.outcome === "none"
                     ? `Waiting in ${leg.circleName} · no orders yet`
                     : `Matching in ${leg.circleName}`
-                  : run.outcome === "none"
-                    ? "Not matched"
-                    : "Matched";
+                  : s.matched >= leg.units ? "Matched" : s.matched > 0 ? "Partially matched" : "Checking settlement…";
         return (
           <div key={leg.symbol + i} className="grid grid-cols-[minmax(220px,1.1fr)_minmax(0,1fr)_140px] items-center gap-5 border-t border-bd py-4 first:border-0 max-[700px]:grid-cols-[minmax(0,1fr)_auto] max-[700px]:gap-y-2.5">
             <span className="flex items-center gap-3">

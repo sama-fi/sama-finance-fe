@@ -31,7 +31,7 @@ export function describeRow(a: Activity): { title: string; sub: string; primary:
     const sell = `${tokenAmountPrecise(fromAmt, from)} ${tokenLabel(from)}`;
     return {
       title: a.failed ? "Swap failed" : `Swapped ${tokenLabel(from)} for ${tokenLabel(to)}`,
-      sub: a.failed ? "Price moved past the guard. Nothing was traded" : a.matchedPct > 0 ? `${Math.round(a.matchedPct)}% matched in Circle ${a.circleName ?? ""}` : a.returned ? "No match. Returned to your wallet" : "No match. Filled on Jupiter",
+      sub: a.failed ? "Nothing traded" : a.orderAmount ? `Filled ${tokenAmountPrecise(fromAmt, from)} of ${tokenAmountPrecise(a.orderAmount, from)} ${tokenLabel(from)}` : `Fill in Circle ${a.circleName ?? ""}`,
       primary: a.failed ? sell : `+${tokenAmountPrecise(toAmt, to)} ${tokenLabel(to)}`,
       primaryGood: !a.failed,
       secondary: a.failed ? "Not sent" : `-${sell}`,

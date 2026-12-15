@@ -11,11 +11,12 @@ import { money, shortAddress } from "@/lib/format";
 import { addressUrl } from "@/lib/solana";
 import { useFetchStats } from "@/modules/indexer/hooks/useIndexer";
 import { useBotStatus, useControlBots } from "./hooks/useBots";
+import { ResolverPresets } from "./components/resolver-presets";
 import { adminToken } from "./utils/api";
 import type { BotSettings, ResolveStatus } from "./types/admin";
 
 const FIELDS: Array<{ key: keyof BotSettings; label: string; hint: string; step?: number }> = [
-  { key: "counterAgents", label: "Resolver agents", hint: "2 to 40, each answers one user order per round" },
+  { key: "counterAgents", label: "Resolver agents", hint: "0 to 40 wallets available for the next round." },
   { key: "windowS", label: "Round window (s)", hint: "30 to 300, a round is always open for users" },
   { key: "coverPairs", label: "Also walk unmatched pairs", hint: "0 = only resolve user orders, 1 = also trade every pair not matched yet" },
   { key: "minRings", label: "Heartbeat rings per round (min)", hint: "1 to 8, keep low to push few transactions" },
@@ -25,11 +26,11 @@ const FIELDS: Array<{ key: keyof BotSettings; label: string; hint: string; step?
   { key: "pauseMinS", label: "Pause between rounds, min (s)", hint: "0 to 600" },
   { key: "pauseMaxS", label: "Pause between rounds, max (s)", hint: "0 to 600" },
   { key: "agents", label: "Agents (trading wallets)", hint: "4 to 200, new wallets are created" },
-  { key: "threeLegShare", label: "Share of 3-wallet rings", hint: "0 to 1", step: 0.05 },
+  { key: "threeLegShare", label: "Heartbeat share of 3-wallet rings", hint: "0 to 1", step: 0.05 },
 ];
 
-const STATUS_TONE: Record<ResolveStatus, "busy" | "steady" | "quiet" | "warn"> = { settled: "busy", matching: "steady", received: "quiet", missed: "warn", rejected: "warn", failed: "warn" };
-const STATUS_LABEL: Record<ResolveStatus, string> = { settled: "Resolved", matching: "Matching", received: "Received", missed: "No open round", rejected: "Rejected", failed: "Failed" };
+const STATUS_TONE: Record<ResolveStatus, "busy" | "steady" | "quiet" | "warn"> = { partial: "steady", unmatched: "quiet", settled: "busy", matching: "steady", received: "quiet", missed: "warn", rejected: "warn", failed: "warn" };
+const STATUS_LABEL: Record<ResolveStatus, string> = { partial: "Partial", unmatched: "Unmatched", settled: "Resolved", matching: "Matching", received: "Received", missed: "No open round", rejected: "Rejected", failed: "Failed" };
 
 function Login({ onDone }: { onDone: () => void }) {
   const [v, setV] = useState("");
@@ -61,7 +62,6 @@ export default function AdminPage() {
   useEffect(() => {
     if (q.error && (q.error as { code?: number }).code === 401) { adminToken.set(""); setAuthed(false); }
   }, [q.error]);
-  useEffect(() => { if (s && !Object.keys(draft).length) setDraft(s.settings); }, [s, draft]);
 
   if (!authed) return <Login onDone={() => setAuthed(true)} />;
   if (!s) return <Card className="mx-auto my-10 max-w-110"><p className="text-t2">{q.error ? (q.error as Error).message : "Connecting to the agents…"}</p></Card>;
@@ -94,9 +94,21 @@ export default function AdminPage() {
         <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-semibold">Resolver</h2>
           <p className="text-sm text-t2">
-            {r.pending} matching now · {r.failed} failed · {r.rejected} rejected · {r.missed} arrived with no open round · {r.counter_agents} resolver agents · {s.stats.rounds} rounds, {s.stats.rings} rings settled
+            {r.pending} matching now · {r.partial ?? 0} partial · {r.unmatched ?? 0} unmatched · {r.failed} failed · {r.rejected} rejected · {r.missed} arrived with no open round · {r.counter_agents} resolver agents · {s.stats.rounds} rounds, {s.stats.rings} rings settled
           </p>
         </div>
+        {r.config ? (
+          <ResolverPresets
+            key={r.config.revision}
+            config={r.config}
+            wallets={r.counter_agents}
+            busy={control.isPending}
+            error={control.variables?.action === "resolver-preset" ? control.error?.message : undefined}
+            onApply={(request) => control.mutate(request)}
+          />
+        ) : (
+          <p className="my-3 text-sm text-warn">Update the Devnet resolver service to enable presets.</p>
+        )}
         {r.recent.length === 0 ? (
           <p className="mt-2 text-sm text-t2">No user order has reached the agents yet. When a user swaps or rebalances, each order shows up here with its result.</p>
         ) : (
@@ -135,18 +147,18 @@ export default function AdminPage() {
         <Card>
           <h2 className="mb-3 text-lg font-semibold">Settings</h2>
           <div className="grid grid-cols-2 gap-3 max-[600px]:grid-cols-1">
-            {FIELDS.map((f) => (
+            {FIELDS.filter(f => f.key in s.settings).map((f) => (
               <label key={f.key} className="flex flex-col gap-1 text-xs text-t3">
                 {f.label}
-                <input type="number" step={f.step ?? 1} value={String(draft[f.key] ?? "")} onChange={(e) => change(f.key, e.target.value)} className="h-10 rounded-xl bg-field px-3 text-sm text-t1 outline-none" />
+                <input type="number" step={f.step ?? 1} disabled={control.isPending} value={String(draft[f.key] ?? s.settings[f.key] ?? "")} onChange={(e) => change(f.key, e.target.value)} className="h-10 rounded-xl bg-field px-3 text-sm text-t1 outline-none" />
                 <span>{f.hint}</span>
               </label>
             ))}
           </div>
           <div className="mt-4 flex items-center gap-3">
-            <Button variant="primary" onClick={() => control.mutate({ action: "settings", settings: draft })} disabled={control.isPending}>Apply settings</Button>
-            {control.isError && <small className="text-neg">{(control.error as Error).message}</small>}
-            {control.isSuccess && <small className="text-pos">Applied</small>}
+            <Button variant="primary" onClick={() => control.mutate({ action: "settings", settings: draft }, { onSuccess: () => setDraft({}) })} disabled={control.isPending || !Object.keys(draft).length}>Apply settings</Button>
+            {control.variables?.action !== "resolver-preset" && control.isError && <small className="text-neg">{(control.error as Error).message}</small>}
+            {control.variables?.action === "settings" && !Object.keys(draft).length && control.isSuccess && <small className="text-pos">Applied</small>}
           </div>
         </Card>
       </div>

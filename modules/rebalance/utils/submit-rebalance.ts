@@ -18,7 +18,7 @@ export async function submitRebalance(plan: RebalancePlan, deps: PlaceDeps, pric
       const pa = priceOf(o.from), pb = priceOf(o.to);
       if (!pa || !pb) throw new Error(`No price for ${!pa ? o.from : o.to}.`);
       const order = await placeOrder(deps, { from: o.from, to: o.to, amount: o.usd / pa, minReceive: (o.usd / pb) * (1 - SLIPPAGE) });
-      placed.push(order);
+      placed.push({ ...order, usd: o.usd });
       if (order.matcherPending) {
         return { placed, notice: `Solana confirmed ${placed.length} of ${orders.length} orders. The last order’s matcher status is unknown.` };
       }

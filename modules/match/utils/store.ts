@@ -1,3 +1,4 @@
+import { breakdown, outcomeOf, validExecution, type Execution, type OrderExecution, type RouteReceipt } from "./execution";
 import { onGet } from "@/services/api";
 import { shortAddress } from "@/lib/format";
 import type { PlacedOrder } from "@/modules/order/utils/place";
@@ -14,11 +15,11 @@ export type MatchSnapshot = {
 };
 
 const IDLE: MatchSnapshot = { run: null, state: null, result: null, seen: false };
-const GIVE_UP_AFTER_CLOSE_S = 180;
+const DELAY_NOTICE_AFTER_CLOSE_S = 180;
 
-type Fill = { sig: string; ts: number; give_ui: number; receive_ui: number; usd: number; circle: string; counterparties: Array<{ owner: string; bot: boolean }> };
+type Fill = { sig: string; ts: number; give_ui: number; receive_ui: number; usd: number; circle: string; counterparties: Array<{ owner: string; bot: boolean; give_ui?: number }> };
 type Peer = { owner: string; bot: boolean; symbol: string; units: number };
-type OrderRow = { order: string; status: string; peers?: Peer[]; round?: number; batch_state?: string; closes_at?: number; fill: Fill | null };
+type OrderRow = { execution?: Execution; order: string; status: string; peers?: Peer[]; round?: number; batch_state?: string; closes_at?: number; fill: Fill | null };
 
 /**
  * Follows the orders that were really placed on the SAMA program. The round, the seal, the price post and the ring
@@ -31,6 +32,7 @@ export class MatchStore {
   private rows = new Map<string, OrderRow>();
   private timer: ReturnType<typeof setInterval> | undefined;
   private finished = false;
+  private polling: string | null = null;
 
   constructor(private readonly onFinish: (result: Result, run: MatchRun) => void) {}
 
@@ -72,30 +74,58 @@ export class MatchStore {
   private async poll() {
     const run = this.snap.run;
     if (!run || this.finished) return;
+    if (this.polling === run.id) return;
+    this.polling = run.id;
     try {
-      const res = await onGet<{ items: OrderRow[] }>("/idx/orders", { params: { pks: this.placed.map((p) => p.order).join(",") } });
-      if (this.finished || this.snap.run?.id !== run.id) return;
-      for (const r of res.data.items) this.rows.set(r.order, r);
+      for (let i = 0; i < this.placed.length; i += 12) {
+        const page = this.placed.slice(i,i+12);
+        const res = await onGet<{ items: OrderRow[] }>("/idx/orders", { params: { pks: page.map(p => p.order).join(",") } });
+        if (this.finished || this.snap.run?.id !== run.id) return;
+        for (const r of res.data.items) {
+          const p = page.find(x => x.order === r.order);
+          if (!p || r.round !== p.round || !validExecution(p, r.execution)) continue;
+          const e = r.execution;
+          if (e.final && e.status !== "filled" && r.batch_state !== "settled" && r.batch_state !== "rejected") continue;
+          const sold = p.amount * (Number(BigInt(e.sell_atoms) - BigInt(e.remaining_atoms)) / Number(e.sell_atoms));
+          const fill = e.fills.length ? {
+            sig: e.fills[0]!.sig, ts: r.fill?.ts ?? 0, give_ui: sold, receive_ui: Number(e.received_atoms) / 10 ** p.buyDecimals,
+            usd: (p.usd ?? 0) * sold / p.amount, circle: r.fill?.circle ?? "",
+            counterparties: e.fills.map(f => ({owner:f.supplier, bot:f.bot, give_ui:p.amount * Number(f.give) / Number(e.sell_atoms)})),
+          } : null;
+          this.rows.set(r.order, { ...r, execution: e, fill });
+        }
+      }
     } catch {
-      /* the indexer is briefly unreachable: keep the last view */
+      // Missing evidence is never an unfilled order. Keep polling without offering a second swap.
+    } finally {
+      if (this.polling === run.id) this.polling = null;
     }
     if (this.finished || this.snap.run?.id !== run.id) return;
     const now = Date.now();
-    if (run.spec.kind === "swap") {
-      const landings = this.landingsFor(run, now);
-      const next: MatchRun = { ...run, legs: run.legs.map((l, i) => (i === 0 ? { ...l, landings } : l)) };
-      this.snap = { ...this.snap, run: next };
-    }
-    const rows = this.placed.map((p) => this.rows.get(p.order));
-    const filled = rows.filter((r) => r?.status === "filled");
-    const closesAt = Math.max(...this.placed.map((p) => p.closesAtSec)) * 1000;
-    const dead = rows.map((r, i) => !!r && r.status !== "filled" && ((r.batch_state === "settled" || r.batch_state === "rejected") || now > closesAt + GIVE_UP_AFTER_CLOSE_S * 1000) && !!this.placed[i]);
-    if (filled.length === this.placed.length || (filled.length + dead.filter(Boolean).length === this.placed.length && dead.some(Boolean))) {
-      this.finish(run, now);
+    const current = run.spec.kind === "swap"
+      ? { ...run, legs: run.legs.map((l,i) => i ? l : { ...l, landings: this.landingsFor(run,now) }) } : run;
+    const executions = this.placed.flatMap(placed => {
+      const execution = this.rows.get(placed.order)?.execution;
+      return execution ? [{ placed, execution }] : [];
+    });
+    const outcome = outcomeOf(executions, run.spec.kind === "swap" ? 1 : run.spec.expectedOrders);
+    if (executions.length === this.placed.length && outcome) {
+      this.finish(current, now, executions, outcome);
       return;
     }
-    this.emit({ ...this.snap, state: this.stateAt(run, now) });
+    this.emit({ ...this.snap, run: current, state: this.stateAt(current, now) });
   }
+
+  updateRoute = (order: string, route: RouteReceipt) => {
+    const result = this.snap.result;
+    if (!result) return;
+    const executions = result.executions.map(x => {
+      if (x.placed.order !== order || x.route?.status === "confirmed" ||
+          (x.route?.status === "pending" && x.route.signature !== route.signature)) return x;
+      return { ...x, route };
+    });
+    this.emit({ ...this.snap, result: { ...result, executions } });
+  };
 
   private seen = new Map<string, number>();
 
@@ -103,22 +133,22 @@ export class MatchStore {
   private landingsFor(run: MatchRun, now: number): Landing[] {
     const row = this.rows.get(this.placed[0]!.order);
     const t = (now - run.startedAt) / 1000;
-    if (row?.fill) return row.fill.counterparties.map((w, i) => ({ units: row.fill!.give_ui, at: this.seen.get(w.owner) ?? t, wallet: shortAddress(w.owner, 4, 4), agent: w.bot, angle: i * 40 }));
+    if (row?.fill) return row.fill.counterparties.map((w, i) => ({ units: w.give_ui ?? row.fill!.give_ui, at: this.seen.get(w.owner) ?? t, wallet: shortAddress(w.owner, 4, 4), angle: i * 40 }));
     return (row?.peers ?? []).map((p, i) => {
       if (!this.seen.has(p.owner)) this.seen.set(p.owner, t);
-      return { units: p.units, at: this.seen.get(p.owner)! + 1.15, wallet: shortAddress(p.owner, 4, 4), agent: p.bot, angle: i * 40, pending: true };
+      return { units: p.units, at: this.seen.get(p.owner)! + 1.15, wallet: shortAddress(p.owner, 4, 4), angle: i * 40, pending: true };
     });
   }
 
   private stateAt(run: MatchRun, now: number): RunState {
     const closesAt = Math.max(...this.placed.map((p) => p.closesAtSec)) * 1000;
     const rows = this.placed.map((p) => this.rows.get(p.order));
-    const any = rows.some((r) => r?.status === "filled");
+    const any = rows.some((r) => !!r?.fill);
     const t = (now - run.startedAt) / 1000;
     const phase: Phase = any ? "settle" : now < closesAt ? "find" : "match";
     const total = run.spec.kind === "swap" ? run.spec.amount : run.spec.total;
     const matched = this.matchedAmount(run);
-    return { t, phase, matched, total, secondsLeft: Math.max(0, (closesAt - now) / 1000), legs: run.legs.map((l) => ({ matched: this.legMatched(l) })) };
+    return { t, phase, matched, total, delayed: now > closesAt + DELAY_NOTICE_AFTER_CLOSE_S * 1000, secondsLeft: Math.max(0, (closesAt - now) / 1000), legs: run.legs.map((l) => ({ matched: this.legMatched(l) })) };
   }
 
   private legMatched(l: Leg): number {
@@ -138,7 +168,7 @@ export class MatchStore {
     return Math.min(run.spec.total, f);
   }
 
-  private finish(run: MatchRun, now: number) {
+  private finish(run: MatchRun, now: number, executions: OrderExecution[], outcome: "none" | "full" | "partial") {
     this.finished = true;
     clearInterval(this.timer);
     const fills: Array<{ p: PlacedOrder; f: Fill }> = this.placed.flatMap((p) => {
@@ -146,32 +176,34 @@ export class MatchStore {
       return f ? [{ p, f }] : [];
     });
     const t = (now - run.startedAt) / 1000;
-    const expected = run.spec.kind === "rebalance" ? run.spec.expectedOrders : 1;
-    const all = fills.length === expected;
-    const outcome = fills.length === 0 ? "failed" : all ? "full" : "partial";
-    const landings: Landing[] = fills.flatMap(({ f }) => f.counterparties.map((w, i) => ({ units: f.give_ui, at: t, wallet: shortAddress(w.owner, 4, 4), agent: w.bot, angle: i * 40 })));
+    const all = outcome === "full";
+    const landings = this.landingsFor(run, now).filter(l => !l.pending);
     const finalRun: MatchRun = { ...run, outcome, end: t, matchEnd: t, legs: run.spec.kind === "swap" ? run.legs.map((l, i) => (i === 0 ? { ...l, landings } : l)) : run.legs };
     let result: Result;
     if (run.spec.kind === "swap") {
       const f = fills[0]?.f;
+      const { placed, execution } = executions[0]!;
+      const returnedUnits = placed.amount * (Number(execution.remaining_atoms) / Number(execution.sell_atoms));
       result = {
-        kind: "swap", outcome, from: run.spec.from, to: run.spec.to, amount: run.spec.amount, matchedUnits: f?.give_ui ?? 0, returnedUnits: f ? 0 : run.spec.amount, received: f?.receive_ui ?? 0,
-        matchedPct: f ? 100 : 0, minReceive: run.spec.minReceive, spent: f?.give_ui ?? 0, fills: landings, circleName: run.spec.circleName, circleId: f?.circle ?? run.spec.circleId,
-        headline: f ? `Swapped ${run.spec.from} for ${run.spec.to}` : "Swap ended without a confirmed fill",
+        kind: "swap", outcome, executions, from: run.spec.from, to: run.spec.to, amount: placed.amount, matchedUnits: f?.give_ui ?? 0, returnedUnits, received: f?.receive_ui ?? 0,
+        matchedPct: (f?.give_ui ?? 0) / placed.amount * 100, minReceive: run.spec.minReceive, spent: f?.give_ui ?? 0, fills: landings, circleName: run.spec.circleName, circleId: f?.circle ?? run.spec.circleId,
+        headline: outcome === "partial" ? "Part of your swap matched" : f ? `Swapped ${run.spec.from} for ${run.spec.to}` : "No match this round",
       };
     } else {
-      const usd = fills.reduce((s, x) => s + x.f.usd, 0);
+      const { total, sama, provider } = breakdown(executions);
+      const usd = sama + provider;
       result = {
-        kind: "rebalance", outcome, matchedUsd: usd, total: run.spec.total, matchedPct: run.spec.total ? Math.min(100, (usd / run.spec.total) * 100) : 0, minAfter: run.spec.minAfter,
+        kind: "rebalance", outcome, executions, matchedUsd: usd, total, matchedPct: total ? Math.min(100, (usd / total) * 100) : 0, minAfter: run.spec.minAfter,
         legs: run.legs.map((l) => ({ ...l, share: l.units ? this.legMatched(l) / l.units : 0 })), deltas: {},
-        headline: all ? `Rebalanced with ${fills.length} trade${fills.length > 1 ? "s" : ""}` : fills.length ? "Part of the rebalance settled" : "Rebalance ended without a confirmed fill",
+        headline: all ? `Rebalanced with ${fills.length} trade${fills.length > 1 ? "s" : ""}` : fills.length ? "Part of the rebalance settled" : "No orders matched this round",
       };
     }
-    this.emit({ run: finalRun, state: { ...this.stateAt(finalRun, now), phase: outcome === "failed" ? "failed" : "done", matched: result.kind === "swap" ? result.matchedUnits : result.matchedUsd }, result, seen: false });
+    this.emit({ run: finalRun, state: { ...this.stateAt(finalRun, now), phase: "done", matched: result.kind === "swap" ? result.matchedUnits : result.matchedUsd }, result, seen: false });
     this.onFinish(result, finalRun);
   }
 
   clear() {
+    if (this.snap.result?.executions.some(x => x.route?.status === "pending")) return;
     clearInterval(this.timer);
     this.finished = true;
     this.placed = [];

@@ -35,7 +35,7 @@ async function sha256(data: Uint8Array): Promise<Uint8Array> {
 }
 const b64 = (u: Uint8Array) => btoa(String.fromCharCode(...u));
 
-export type BuiltOrder = { tx: Uint8Array; order: Address; nonce: bigint; sellAtoms: bigint; minReceiveAtoms: bigint; salt: string };
+export type BuiltOrder = { batch: Address; tx: Uint8Array; order: Address; nonce: bigint; sellAtoms: bigint; minReceiveAtoms: bigint; salt: string };
 
 /**
  * One transaction, one wallet signature: make sure the wallet has an account for what it buys, approve the SAMA
@@ -88,7 +88,7 @@ export async function buildOrderTx(input: { programId: string; owner: string; se
   const { value: bh } = await rpc.getLatestBlockhash().send();
   const msg = pipe(createTransactionMessage({ version: 0 }), (m) => setTransactionMessageFeePayer(owner, m), (m) => setTransactionMessageLifetimeUsingBlockhash(bh, m), (m) => appendTransactionMessageInstructions([createBuyAta, approve, place], m));
   const tx = getTransactionEncoder().encode(compileTransaction(msg)) as Uint8Array;
-  return { tx, order, nonce, sellAtoms, minReceiveAtoms, salt: b64(saltBytes) };
+  return { tx, batch, order, nonce, sellAtoms, minReceiveAtoms, salt: b64(saltBytes) };
 }
 
 /** Polls until the signature is confirmed (or fails), so the order is on chain before the bot looks for it. */

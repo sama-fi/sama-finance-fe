@@ -1,3 +1,4 @@
+import type { OrderExecution } from "../utils/execution";
 export type Outcome = "full" | "partial" | "none" | "failed";
 export type Phase = "find" | "match" | "settle" | "failed" | "done";
 
@@ -9,7 +10,7 @@ export type MatchSpec = (
 ) & { submissionNotice?: string };
 
 /** `pending`: an order that sits in the same round but is not yet known to be your ring partner. */
-export type Landing = { units: number; at: number; wallet: string; agent: boolean; angle: number; pending?: boolean };
+export type Landing = { units: number; at: number; wallet: string; angle: number; pending?: boolean };
 export type Leg = Trade & { share: number; landings: Landing[]; orders: number; foundAt: number };
 
 export type MatchRun = {
@@ -29,6 +30,7 @@ export type MatchRun = {
 };
 
 export type RunState = {
+  delayed?: boolean;
   t: number;
   phase: Phase;
   /** Matched and total, in units of the token for a swap and in USD for a rebalance. */
@@ -42,6 +44,7 @@ export type RunState = {
 export type SwapResult = {
   kind: "swap";
   outcome: Outcome;
+  executions: OrderExecution[];
   from: string;
   to: string;
   amount: number;
@@ -62,6 +65,7 @@ export type SwapResult = {
 export type RebalanceResult = {
   kind: "rebalance";
   outcome: Outcome;
+  executions: OrderExecution[];
   matchedUsd: number;
   total: number;
   matchedPct: number;

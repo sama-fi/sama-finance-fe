@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
+import Link from "next/link";
 import { Icon } from "@/components/icons/icon";
 import { MatchBar } from "@/components/ui/match-bar";
 import { statusText } from "@/modules/match/utils/copy";
@@ -22,11 +23,13 @@ export function MatchProgress({ run, state }: { run: MatchRun; state: RunState }
   const ended = state.phase === "settle" || state.phase === "done" || state.phase === "failed";
   const left = mmss(Math.floor(state.secondsLeft));
 
+  if (state.delayed) return <p role="status" className="mt-5 text-sm text-t2">Waiting for verified order totals. Keep this order open and check <Link className="text-act underline" href="/activity">Activity</Link> before trading again.</p>;
+
   // While people are landing, the status line names the one who is landing now.
   let status = statusText(run, state.phase);
   if (swap && state.phase === "match") {
     const landing = run.legs[0]!.landings.find((l) => state.t >= l.at - 1.15 && state.t < l.at + 0.5);
-    if (landing && run.spec.kind === "swap") status = `${state.t < landing.at ? "Matching" : "Matched"} ${tokenAmount(landing.units)} ${tokenLabel(run.spec.from)} with ${landing.wallet}`;
+    if (landing && !landing.pending && run.spec.kind === "swap") status = `${state.t < landing.at ? "Matching" : "Matched"} ${tokenAmount(landing.units)} ${tokenLabel(run.spec.from)} with ${landing.wallet}`;
   }
   const tone = state.phase === "failed" ? "x" : state.phase === "done" ? "ok" : "run";
 
@@ -40,14 +43,14 @@ export function MatchProgress({ run, state }: { run: MatchRun; state: RunState }
           </div>
           <div className="flex items-center gap-1.5 text-[15px] text-t2 tabular-nums" title={ended ? "Window closed" : "Time left in this round"}>
             <Icon name="clock" size={16} />
-            <span>{ended && run.outcome === "full" ? "Done" : left}</span>
+            <span>{state.phase === "done" ? "Done" : ended ? "Verifying" : left}</span>
           </div>
         </div>
         <MatchBar className="mt-3.5 h-2" matched={pm} />
         <div className="mt-2.5 flex flex-wrap gap-4 text-sm text-t2">
           <span className="flex items-center gap-2">
             <i className="size-2 rounded-full bg-match" />
-            {pm}% matched with people
+            {pm}% matched in SAMA
           </span>
         </div>
       </div>

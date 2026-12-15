@@ -11,7 +11,7 @@ export async function getWindow(signal?: AbortSignal): Promise<RoundWindow> {
 }
 
 export type UserOrderBody = { owner: string; order: string; nonce: string; sell_mint: string; buy_mint: string; sell_amount: string; min_receive: string; salt: string };
-export type UserOrderReply = { ok: boolean; round: number; counter_receive: string; closes_at: number };
+export type UserOrderReply = { ok: boolean; round: number; counter_receive?: string; closes_at: number };
 
 /** Tells the SAMA matcher what the wallet sealed, so the ring can settle (PRD 7.1). The program checks it against the commitment. */
 export async function postUserOrder(body: UserOrderBody): Promise<UserOrderReply> {
