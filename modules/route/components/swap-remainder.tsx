@@ -1,7 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { motion } from "motion/react";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
+import { Cta, Note } from "@/modules/trade/components/cta";
+import { cx } from "@/utils/cx";
 import { Card } from "@/components/ui/card";
 import { Icon } from "@/components/icons/icon";
 import { KeyValue } from "@/components/ui/key-value";
@@ -29,6 +33,35 @@ import {
 } from "@/modules/route/utils/route";
 
 const SLIPPAGE_BPS = 15;
+const SPRING = { type: "spring", stiffness: 140, damping: 24 } as const;
+
+/** The same progress button as the main swap: the fill grows with each stage and the button turns green when it is done. */
+function StepCta({ label, pct, done, slow }: { label: string; pct: number; done?: boolean; slow?: boolean }) {
+  return (
+    <Cta
+      tone="busy"
+      disabled
+      aria-busy={!done}
+      fill={
+        <motion.i
+          className="absolute inset-y-0 left-0 bg-[color-mix(in_srgb,var(--ac)_30%,transparent)]"
+          initial={slow ? { width: "70%" } : false}
+          animate={{ width: `${done ? 100 : pct}%`, opacity: done ? 0 : 1 }}
+          transition={slow && !done ? { duration: 25, ease: "easeOut" } : SPRING}
+        />
+      }
+      className={cx(
+        "transition-colors duration-300 disabled:opacity-100",
+        done && "bg-[color-mix(in_srgb,var(--pos)_15%,var(--s1))]! text-pos!",
+      )}
+    >
+      <span className="relative flex items-center gap-2.5 tabular-nums">
+        {done ? <Icon name="check" size={18} /> : <Spinner />}
+        <b className="font-semibold">{label}</b>
+      </span>
+    </Cta>
+  );
+}
 
 /**
  * Offers to swap the part of an order that nobody matched. It is an ordinary swap the person signs from their own wallet:
@@ -52,6 +85,11 @@ export function SwapRemainder({
   const [quote, setQuote] = useState<RouteQuote | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [stage, setStage] = useState<{ label: string; pct: number } | null>(null);
+  const goto = (label: string, pct: number) => {
+    setStage({ label, pct });
+    signingStore.set({ kind: "swap", status: label });
+  };
   const [attempt, setAttempt] = useState(0);
   // Atoms of the sold token the wallet actually holds now (null while unknown). The order only delegates spending, so
   // the funds can already be gone even though the order shows a remainder.
@@ -123,20 +161,28 @@ export function SwapRemainder({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canQuote, address, placed.sellMint, attempt, tracking]);
 
-  if (tracking && sig)
+  if (tracking && sig) {
+    const confirmed = route.status === "confirmed";
     return (
       <Card className="mt-3 w-full text-left">
-        <p role="status" className="text-sm">
-          {route.status === "confirmed"
-            ? "External swap confirmed"
-            : "Checking external swap. Do not resubmit."}{" "}
-          · {tokenLabel(from)} → {tokenLabel(to)}
+        <p className="text-sm text-t2">
+          Swap the rest · {tokenLabel(from)} → {tokenLabel(to)}
         </p>
-        <a className="text-sm text-act hover:underline" href={txUrl(sig)} target="_blank" rel="noreferrer">
-          View transaction
-        </a>
+        <StepCta
+          label={confirmed ? "Swap done" : "Confirming on Solana…"}
+          pct={92}
+          done={confirmed}
+          slow={!confirmed}
+        />
+        <Note className="min-h-0">
+          {confirmed ? "External swap confirmed" : "Waiting for confirmation. Do not resubmit"}.{" "}
+          <a className="text-t1 underline underline-offset-3" href={txUrl(sig)} target="_blank" rel="noreferrer">
+            View transaction
+          </a>
+        </Note>
       </Card>
     );
+  }
   if (!a || !b || !usdc || !canQuote)
     return <p className="mt-3 text-sm text-t2">Use the original wallet and pair to review this remainder.</p>;
   const short = held !== null && held - reservedAtoms < BigInt(atoms);
@@ -151,6 +197,30 @@ export function SwapRemainder({
       ? Math.max(0, (1 - Number(quote.minOutAtoms) / Number(requiredOut)) * 100)
       : 0;
 
+  /**
+   * The wallet can report an error (for example its confirmation WebSocket failing) for a transaction that did land.
+   * The sold token leaving the wallet is the proof, so look for it before telling the person nothing happened.
+   */
+  async function landedSignature(before: bigint, startedAt: number): Promise<string | null> {
+    for (let i = 0; i < 6; i++) {
+      const now = await readHeld();
+      if (now !== null && before - now >= BigInt(atoms)) {
+        const recent = await rpc
+          .getSignaturesForAddress(solanaAddress(address!), { limit: 10, commitment: "confirmed" })
+          .send();
+        const hit = recent.find(
+          (x) => !x.err && (x.blockTime == null || Number(x.blockTime) * 1000 >= startedAt - 10_000),
+        );
+        if (hit) return hit.signature;
+        throw new Error(
+          "Your swap appears to have gone through, but its signature could not be read. Check Activity before trying again.",
+        );
+      }
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+    return null;
+  }
+
   async function run() {
     // Read the balance again right now: it may have changed since the card opened.
     const now = await readHeld();
@@ -162,16 +232,17 @@ export function SwapRemainder({
     if (now - reservedAtoms < BigInt(atoms)) return;
     if (!address || !a || !b || !usdc || !quote || busy || signingStore.get() || tracking || !canQuote)
       return;
-    signingStore.set({ kind: "swap", status: "Checking the unmatched amount…" });
+    goto("Checking the unmatched amount…", 20);
     setBusy(true);
     setError("");
     let sent: Uint8Array | null = null;
     try {
       const built = await buildRoute(address, a, b, usdc, atoms, SLIPPAGE_BPS);
       if (built.inAtoms !== atoms) throw new Error("The route amount differs from the unmatched amount.");
-      if (!coversRemainder(placed.sellAtoms, placed.minAtoms, atoms, built.minOutAtoms)) {
+      // Below the signed minimum is allowed only when the user already saw that warning and pressed "Swap anyway".
+      if (!belowLimit && !coversRemainder(placed.sellAtoms, placed.minAtoms, atoms, built.minOutAtoms)) {
         setQuote(built);
-        setError("The updated route falls below your original minimum.");
+        setError("The price moved below your signed minimum. Review the updated amounts.");
         return;
       }
       if (
@@ -210,7 +281,18 @@ export function SwapRemainder({
         throw new Error("Order totals changed. Check Activity before swapping.");
       }
       sent = built.tx;
-      const signature = await signAndSend(built.tx);
+      goto("Confirm in your wallet…", 55);
+      const startedAt = Date.now();
+      let signature: string;
+      try {
+        signature = await signAndSend(built.tx);
+      } catch (e) {
+        if (/reject|cancel|denied|declined/i.test(String((e as Error)?.message ?? e))) throw e;
+        const landed = await landedSignature(now, startedAt);
+        if (!landed) throw e;
+        console.warn("[route] the wallet reported an error but the swap landed; continuing", e);
+        signature = landed;
+      }
       updateRoute(placed.order, { status: "pending", signature });
     } catch (e) {
       let msg = describeTxError(e);
@@ -223,6 +305,7 @@ export function SwapRemainder({
       void readHeld();
     } finally {
       signingStore.set(null);
+      setStage(null);
       setBusy(false);
     }
   }
@@ -315,7 +398,7 @@ export function SwapRemainder({
           {tokenLabel(from)}.
         </p>
       )}
-      {error && !short && !belowLimit && (
+      {error && !short && (
         <p role="alert" className="mt-2 text-sm text-neg">
           {error}
         </p>
@@ -325,20 +408,21 @@ export function SwapRemainder({
           External swap failed · View transaction
         </a>
       )}
-      <Button
-        className="mt-3 w-full"
-        variant="primary"
-        disabled={busy || short || (!quote && !error)}
-        onClick={quote ? run : () => setAttempt((n) => n + 1)}
-      >
-        {busy
-          ? "Confirm in your wallet…"
-          : error && !quote
+      {busy ? (
+        <StepCta label={stage?.label ?? "Working…"} pct={stage?.pct ?? 20} />
+      ) : (
+        <Cta
+          tone={short || (!quote && !error) ? "off" : "primary"}
+          disabled={short || (!quote && !error)}
+          onClick={quote ? run : () => setAttempt((n) => n + 1)}
+        >
+          {error && !quote
             ? "Try again"
             : belowLimit
               ? `Swap anyway · ${tokenAmount(units)} ${tokenLabel(from)}`
               : `Swap ${tokenAmount(units)} ${tokenLabel(from)} for ${tokenLabel(to)}`}
-      </Button>
+        </Cta>
+      )}
       {belowLimit && !busy && (
         <Button className="mt-2 w-full" variant="default" onClick={() => setAttempt((n) => n + 1)}>
           Refresh quote

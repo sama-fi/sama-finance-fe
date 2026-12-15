@@ -168,7 +168,28 @@ export default function RebalanceScreen() {
       ? "Outside your band. No funded pair meets the $1 minimum."
       : "No trade is needed at the current minimum.";
   } else if (review.repeated && !pick) {
-    cta = (
+    // Orders that sell the same token are signed one at a time, so the button signs the first step the review points to.
+    const first = review.candidates[0]?.order;
+    cta = first ? (
+      <Cta
+        id="rebalance-cta"
+        tone={signing ? "busy" : "primary"}
+        disabled={signing || otherSigning}
+        aria-busy={signing}
+        onClick={() => sign(first)}
+      >
+        {signing ? (
+          <>
+            <Spinner />
+            {status || "Working…"}
+          </>
+        ) : (
+          <>
+            Sign {first.from} → {first.to} · {money(first.usd)}
+          </>
+        )}
+      </Cta>
+    ) : (
       <Cta
         disabled={signing || otherSigning}
         onClick={() => document.getElementById("order-review")?.scrollIntoView({ block: "center" })}
@@ -176,7 +197,9 @@ export default function RebalanceScreen() {
         Review individual orders
       </Cta>
     );
-    note = "Sign one, then re-check after it settles.";
+    note = first
+      ? "First step of the plan. Re-check your balances after it settles."
+      : "Sign one, then re-check after it settles.";
   } else {
     cta = (
       <Cta
@@ -295,81 +318,107 @@ export default function RebalanceScreen() {
           onToggleEdit={() => setEditing((e) => !e)}
           onStep={step}
         />
-        <div className="flex items-center justify-between gap-2.5 px-1.5 pt-4 pb-1.5 text-sm font-medium">
-          <span>
-            {hasTrades
-              ? `Full plan · ${plan.orders.length} order${plan.orders.length === 1 ? "" : "s"} · ${money(info.traded)}`
-              : sumOk
-                ? "Nothing to trade"
-                : "Targets need to add up to 100%"}
-          </span>
-          <DetailsToggle open={detailsOpen} onToggle={() => setDetailsOpen((o) => !o)} />
-        </div>
-        <Collapse open={detailsOpen}>
-          <DetailRow label="Minimum if all orders fill">{hasTrades ? money(plan.minAfter) : "–"}</DetailRow>
-          <DetailRow label="Rebalance band">{`±${ABS_BAND_PTS} pts`}</DetailRow>
-          <DetailRow label="Sealed orders">{hasTrades ? String(plan.orders.length) : "–"}</DetailRow>
-          <DetailRow label="SAMA fee">
-            <FreeFee />
-          </DetailRow>
-          <DetailRow label="Reference price">CoinGecko</DetailRow>
-          <DetailRow label="Estimates">Assume unchanged prices · pp = percentage points</DetailRow>
-        </Collapse>
-        {connected && !blocked && hasTrades && !editing && (
-          <div className="my-3 rounded-2xl border border-cardbd p-4 text-sm">
-            <b>
-              {review.within
-                ? "Inside your band"
-                : pick
-                  ? "One order can bring you back in range"
-                  : review.fullEnough
-                    ? "Several orders needed"
-                    : "The full plan may leave a gap"}
-            </b>
-            <p className="mt-1 text-t2">
-              Largest gap {review.current.toFixed(2)} pp now, {review.full.toFixed(2)} pp if every order fills at
-              its minimum.
-              {!pick && !review.within && review.repeated && review.candidates[0] && (
-                <>
-                  {" "}
-                  Start with {review.candidates[0].order.from} → {review.candidates[0].order.to} ·{" "}
-                  {money(review.candidates[0].order.usd)}.
-                </>
-              )}
-            </p>
-            {pick && (
-              <p className="mt-2">
-                {pick.order.from} → {pick.order.to} · {money(pick.order.usd)}
-                <br />
-                Largest gap at reference prices {pick.gap.toFixed(2)} pp. At minimum receive,{" "}
-                {pick.minimumGap.toFixed(2)} pp for a full fill or {pick.halfGap.toFixed(2)} pp for a half
-                fill.
-              </p>
-            )}
-            {review.repeated && (
-              <p className="mt-2 text-warn">Some orders sell the same token, so sign them one at a time.</p>
-            )}
-            {pick && !review.repeated && plan.orders.length > 1 && (
-              <button
-                type="button"
-                className="mt-3 font-medium text-act disabled:opacity-50"
-                disabled={!!job || matching || signing || otherSigning}
-                onClick={() => sign()}
-              >
-                Sign all {plan.orders.length} orders · {money(plan.total)}
-              </button>
-            )}
+        <section className="mt-3 overflow-hidden rounded-2xl border border-cardbd text-sm">
+          <div className="flex items-center justify-between gap-2.5 px-4 py-3 font-medium">
+            <span>
+              {hasTrades
+                ? `Full plan · ${plan.orders.length} order${plan.orders.length === 1 ? "" : "s"} · ${money(info.traded)}`
+                : sumOk
+                  ? "Nothing to trade"
+                  : "Targets need to add up to 100%"}
+            </span>
+            <DetailsToggle open={detailsOpen} onToggle={() => setDetailsOpen((o) => !o)} />
           </div>
-        )}
-        {connected && !blocked && hasTrades && !editing && (
-          <OrderReview
-            key={address}
-            input={advisorInput}
-            priceOf={priceOf}
-            disabled={!!job || matching || signing || otherSigning}
-            onSign={sign}
-          />
-        )}
+          <Collapse open={detailsOpen}>
+            <div className="px-2.5 pb-2">
+              <DetailRow label="Minimum if all orders fill">{hasTrades ? money(plan.minAfter) : "–"}</DetailRow>
+              <DetailRow label="Rebalance band">{`±${ABS_BAND_PTS} pts`}</DetailRow>
+              <DetailRow label="Sealed orders">{hasTrades ? String(plan.orders.length) : "–"}</DetailRow>
+              <DetailRow label="SAMA fee">
+                <FreeFee />
+              </DetailRow>
+              <DetailRow label="Reference price">CoinGecko</DetailRow>
+              <DetailRow label="Estimates">Assume unchanged prices · pp = percentage points</DetailRow>
+            </div>
+          </Collapse>
+          {connected && !blocked && hasTrades && !editing && (
+            <div className="border-t border-cardbd px-4 py-3">
+              <div className="flex items-center justify-between gap-3">
+                <b>
+                  {review.within
+                    ? "Inside your band"
+                    : pick
+                      ? "One order can bring you back in range"
+                      : review.fullEnough
+                        ? "Several orders needed"
+                        : "The full plan may leave a gap"}
+                </b>
+                {review.repeated && (
+                  <span className="shrink-0 rounded-full border border-cardbd px-2 py-0.5 text-[11px] font-medium text-warn">
+                    One at a time
+                  </span>
+                )}
+              </div>
+              <p className="mt-1 text-xs text-t2">
+                Largest gap{" "}
+                <b className="font-semibold text-t1 tabular-nums">
+                  {review.current.toFixed(2)} pp → {review.full.toFixed(2)} pp
+                </b>{" "}
+                if every order fills at its minimum
+              </p>
+              {((!pick && !review.within && review.repeated && review.candidates[0]) || pick || review.repeated) && (
+                <details className="group mt-1.5 text-xs text-t2">
+                  <summary className="flex cursor-pointer list-none items-center gap-1 font-medium hover:text-t1 [&::-webkit-details-marker]:hidden">
+                    <span aria-hidden className="transition-transform group-open:rotate-90">
+                      ›
+                    </span>
+                    Details
+                  </summary>
+                  <div className="mt-1.5 space-y-1 pl-3">
+                    {!pick && !review.within && review.repeated && review.candidates[0] && (
+                      <p>
+                        Start with{" "}
+                        <span className="font-medium text-t1">
+                          {review.candidates[0].order.from} → {review.candidates[0].order.to} ·{" "}
+                          {money(review.candidates[0].order.usd)}
+                        </span>
+                      </p>
+                    )}
+                    {pick && (
+                      <p>
+                        <span className="font-medium text-t1">
+                          {pick.order.from} → {pick.order.to} · {money(pick.order.usd)}
+                        </span>
+                        . At minimum receive the gap is {pick.minimumGap.toFixed(2)} pp for a full fill or{" "}
+                        {pick.halfGap.toFixed(2)} pp for a half fill.
+                      </p>
+                    )}
+                    {review.repeated && <p>These orders sell the same token, so each is signed separately.</p>}
+                  </div>
+                </details>
+              )}
+              {pick && !review.repeated && plan.orders.length > 1 && (
+                <button
+                  type="button"
+                  className="mt-2 font-medium text-act disabled:opacity-50"
+                  disabled={!!job || matching || signing || otherSigning}
+                  onClick={() => sign()}
+                >
+                  Sign all {plan.orders.length} orders · {money(plan.total)}
+                </button>
+              )}
+            </div>
+          )}
+          {connected && !blocked && hasTrades && !editing && (
+            <OrderReview
+              key={address}
+              input={advisorInput}
+              priceOf={priceOf}
+              disabled={!!job || matching || signing || otherSigning}
+              onSign={sign}
+            />
+          )}
+        </section>
         {job ? (
           <JobCta job={job} />
         ) : (

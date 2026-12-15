@@ -13,6 +13,8 @@ export type Activity =
       savedUsd: number | null;
       failed?: boolean;
       returned?: boolean;
+      /** Set for a separate swap through a liquidity pool instead of a SAMA fill. */
+      venue?: string;
     }
   | {
       id: string;

@@ -11,18 +11,22 @@ type Props = {
 
 export function OrderReview({ input, priceOf, disabled, onSign }: Props) {
   return (
-    <section id="order-review" className="mt-3 divide-y divide-cardbd text-[13px]">
-      <h3 className="pb-2 font-semibold">
-        {input.review === "hold" ? "Optional orders" : "Orders, one at a time"}
-      </h3>
+    <section id="order-review" className="divide-y divide-cardbd border-t border-cardbd text-[13px]">
+      {input.review === "hold" && <h3 className="px-4 py-2 text-xs font-semibold text-t2">Optional orders</h3>}
       {input.plan.orders.map((order) => {
         const { from, to, usd } = order;
         const give = usd / priceOf(from);
         const minimum = (usd / priceOf(to)) * (1 - SLIPPAGE);
         return (
-          <details key={JSON.stringify([from, to, give, minimum])} className="py-2">
-            <summary className="cursor-pointer font-medium hover:text-act">
-              {from} → {to} · {money(usd)}
+          <details key={JSON.stringify([from, to, give, minimum])} className="group px-4 py-2.5">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-medium hover:text-act [&::-webkit-details-marker]:hidden">
+              <span className="flex items-center gap-2">
+                <span aria-hidden className="text-t3 transition-transform group-open:rotate-90">
+                  ›
+                </span>
+                {from} → {to}
+              </span>
+              <span className="tabular-nums text-t2">{money(usd)}</span>
             </summary>
             {[from, to].map((symbol) => {
               const row = input.rows.find((r) => r.symbol === symbol);

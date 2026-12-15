@@ -6,7 +6,7 @@ import { useSession } from "@/components/wallet/session-context";
 import { useAssets } from "@/modules/assets/components/assets-provider";
 import { useFaucetInfo } from "@/modules/faucet/hooks/useClaimFaucet";
 import { describeTxError } from "@/lib/tx-error";
-import { useFetchActivity, useFetchChainTxs } from "@/modules/indexer/hooks/useIndexer";
+import { useFetchActivity, useFetchChainTxs, useFetchPoolSwaps } from "@/modules/indexer/hooks/useIndexer";
 import {
   PORTFOLIO_QUERY_KEY,
   useFetchWalletBalances,
@@ -48,6 +48,20 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
   const activityQuery = useFetchActivity(address);
   const chainTxs = useFetchChainTxs(address).data;
   const faucetHistory = useFaucetInfo(address).data?.history;
+  // Wallet transactions that are not SAMA fills may be swaps through a Meteora pool: read the newest ones to tell.
+  const indexedSigs = useMemo(
+    () => new Set([...(activityQuery.data ?? []).map((a) => a.sig), ...(faucetHistory ?? []).map((h) => h.sig)]),
+    [activityQuery.data, faucetHistory],
+  );
+  const candidateSigs = useMemo(
+    () =>
+      (chainTxs ?? [])
+        .filter((t) => !t.err && t.confirmed && !indexedSigs.has(t.sig))
+        .slice(0, 15)
+        .map((t) => t.sig),
+    [chainTxs, indexedSigs],
+  );
+  const poolSwaps = useFetchPoolSwaps(address, candidateSigs).data;
   const [target, setTargetState] = useState<Target>(DEFAULT_TARGET);
   // The target is the person's own choice of assets and shares; it is kept in this browser, per wallet.
   const targetKey = address ? `sama-target:${address}` : null;
@@ -102,16 +116,36 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
     const known = new Set([...swaps, ...received].map((a) => ("sig" in a ? a.sig : "")));
     const onChain: Activity[] = (chainTxs ?? [])
       .filter((t) => !known.has(t.sig))
-      .map((t) => ({
+      .map((t): Activity => {
+        const legs = Object.entries(poolSwaps?.[t.sig]?.deltas ?? {})
+          .flatMap(([mint, delta]) => (byMint[mint] ? [{ symbol: byMint[mint].symbol, delta }] : []))
+          .sort((x, y) => x.delta - y.delta);
+        const sold = legs[0],
+          bought = legs[legs.length - 1];
+        if (sold && bought && sold.delta < 0 && bought.delta > 0)
+          return {
+            id: `tx-${t.sig}`,
+            kind: "swap",
+            ts: t.ts,
+            from: [sold.symbol, -sold.delta],
+            to: [bought.symbol, bought.delta],
+            sig: t.sig,
+            circleId: null,
+            circleName: null,
+            savedUsd: null,
+            venue: "Meteora pool",
+          };
+        return {
         id: `tx-${t.sig}`,
         kind: "tx" as const,
         ts: t.ts,
         sig: t.sig,
         status: t.err ? ("failed" as const) : t.confirmed ? ("success" as const) : ("pending" as const),
         reason: t.err ? describeTxError({ txErr: t.err }) : undefined,
-      }));
+        };
+      });
     return [...swaps, ...received, ...onChain].sort((x, y) => y.ts - x.ts);
-  }, [activityQuery.data, faucetHistory, chainTxs]);
+  }, [activityQuery.data, faucetHistory, chainTxs, poolSwaps, byMint]);
 
   const refresh = useCallback(
     () => void queryClient.invalidateQueries({ queryKey: [PORTFOLIO_QUERY_KEY.BALANCES] }),

@@ -62,7 +62,9 @@ export function describeRow(a: Activity): {
       title: a.failed ? "Swap failed" : `Swapped ${tokenLabel(from)} for ${tokenLabel(to)}`,
       sub: a.failed
         ? "Nothing traded"
-        : a.orderAmount
+        : a.venue
+          ? `Separate swap via ${a.venue}`
+          : a.orderAmount
           ? `Filled ${tokenAmountPrecise(fromAmt, from)} of ${tokenAmountPrecise(a.orderAmount, from)} ${tokenLabel(from)}`
           : `Fill in Circle ${a.circleName ?? ""}`,
       primary: a.failed ? sell : `+${tokenAmountPrecise(toAmt, to)} ${tokenLabel(to)}`,

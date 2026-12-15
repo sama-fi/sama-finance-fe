@@ -46,6 +46,7 @@ function Body({ a }: { a: Activity }) {
             </span>
           </KeyValue>
         )}
+        {a.venue && <KeyValue label="Venue">{a.venue} · separate swap, not matched in SAMA</KeyValue>}
         {a.orderAmount && (
           <KeyValue label="Original order">
             {tokenAmountPrecise(a.orderAmount, a.from[0])} {tokenLabel(a.from[0])}
@@ -56,6 +57,7 @@ function Body({ a }: { a: Activity }) {
             <SavingAmount value={a.savedUsd} />
           </KeyValue>
         )}
+        {!a.venue && (
         <KeyValue label="Circle">
           {a.circleId ? (
             <Link href={`/circles/${a.circleId}`} className="text-act hover:underline">
@@ -65,16 +67,19 @@ function Body({ a }: { a: Activity }) {
             "None"
           )}
         </KeyValue>
+        )}
         <KeyValue label="Transaction">
           <a href={txUrl(a.sig)} target="_blank" rel="noreferrer" className="text-act hover:underline">
-            View fill on Solana
+            {a.venue ? "View swap on Solana" : "View fill on Solana"}
           </a>
         </KeyValue>
-        <KeyValue label="Price vs reference">
-          {a.failed
-            ? `Moved past ${PRICE_GUARD_PCT.toFixed(1)}% guard`
-            : `Within ${PRICE_GUARD_PCT.toFixed(1)}% of reference`}
-        </KeyValue>
+        {!a.venue && (
+          <KeyValue label="Price vs reference">
+            {a.failed
+              ? `Moved past ${PRICE_GUARD_PCT.toFixed(1)}% guard`
+              : `Within ${PRICE_GUARD_PCT.toFixed(1)}% of reference`}
+          </KeyValue>
+        )}
       </>
     );
   }

@@ -113,6 +113,52 @@ export const useFetchChainTxs = (address: string | null | undefined) =>
     enabled: !!address,
     refetchInterval: 30_000,
   });
+const METEORA_DAMM_V2 = "cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG";
+
+/** Net change of each token the wallet held in a transaction that went through a Meteora pool. */
+export type PoolSwap = { deltas: Record<string, number> };
+const poolSwaps = new Map<string, PoolSwap | null>();
+
+async function readPoolSwap(sig: string, owner: string): Promise<PoolSwap | null> {
+  const tx = await rpc
+    .getTransaction(sig as never, { encoding: "jsonParsed", maxSupportedTransactionVersion: 0, commitment: "confirmed" })
+    .send();
+  if (!tx?.meta || tx.meta.err) return null;
+  if (!(tx.meta.logMessages ?? []).some((l) => l.startsWith(`Program ${METEORA_DAMM_V2} invoke`))) return null;
+  const deltas: Record<string, number> = {};
+  const add = (list: typeof tx.meta.preTokenBalances, sign: 1 | -1) => {
+    for (const b of list ?? []) {
+      if (b.owner !== owner) continue;
+      const amount = Number(b.uiTokenAmount.uiAmountString ?? 0);
+      deltas[b.mint] = (deltas[b.mint] ?? 0) + sign * amount;
+    }
+  };
+  add(tx.meta.postTokenBalances, 1);
+  add(tx.meta.preTokenBalances, -1);
+  return { deltas };
+}
+
+/** Which of the wallet's recent transactions were swaps through a Meteora pool, read once from the chain and remembered. */
+export const useFetchPoolSwaps = (address: string | null | undefined, sigs: string[]) =>
+  useQuery({
+    queryKey: ["pool-swaps", address, sigs.join(",")],
+    queryFn: async () => {
+      await Promise.all(
+        sigs
+          .filter((s) => !poolSwaps.has(s))
+          .map(async (s) => {
+            try {
+              poolSwaps.set(s, await readPoolSwap(s, address!));
+            } catch {
+              /* try again on the next refresh */
+            }
+          }),
+      );
+      return Object.fromEntries(sigs.flatMap((s) => (poolSwaps.get(s) ? [[s, poolSwaps.get(s)!]] : [])));
+    },
+    enabled: !!address && sigs.length > 0,
+    staleTime: 60_000,
+  });
 export const useFetchVolume = (hours = 24) =>
   useQuery({
     queryKey: [IDX_QUERY_KEY.VOLUME, hours],
