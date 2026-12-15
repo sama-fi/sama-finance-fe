@@ -56,6 +56,20 @@ async function openRound(deps: PlaceDeps) {
   }
 }
 
+/** Whether the order account exists on chain, checked for a few seconds because the node may be a moment behind. */
+async function orderOnChain(order: string): Promise<boolean> {
+  for (let i = 0; i < 8; i++) {
+    try {
+      const r = await rpc.getAccountInfo(address(order), { encoding: "base64", commitment: "confirmed" }).send();
+      if (r.value) return true;
+    } catch {
+      /* try again */
+    }
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+  return false;
+}
+
 /** An order creates its own accounts (rent) and pays a fee, so check the wallet holds enough SOL before asking it to sign. */
 const MIN_FEE_LAMPORTS = 10_000_000n;
 async function requireFeeSol(owner: string): Promise<void> {
@@ -117,10 +131,20 @@ export async function placeOrder(
     batchNo: round.number,
     expiresAtSec: Math.floor(Date.now() / 1000) + 1800,
   });
-  const signature = await deps.signAndSend(built.tx);
+  let signature: string;
+  try {
+    signature = await deps.signAndSend(built.tx);
+  } catch (e) {
+    // The wallet service can report a failure for a transaction that did land (its own RPC timing out or lagging). The order
+    // account is known before sending, so if it exists on chain the order is placed and must not be sent a second time.
+    const text = String((e as Error)?.message ?? e);
+    if (/reject|cancel|denied|declined|closed/i.test(text) || !(await orderOnChain(built.order))) throw e;
+    console.warn("[order] the wallet reported an error but the order is on chain; continuing", e);
+    signature = "";
+  }
   deps.onStatus?.("Order sent. Confirming on Solana…");
   try {
-    await confirm(signature);
+    if (signature) await confirm(signature);
   } catch (e) {
     // The wallet already sent it, so "nothing was traded" would be a guess. Say what is known and where to look.
     if ((e as { txErr?: unknown } | null)?.txErr != null) throw e;

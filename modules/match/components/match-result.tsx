@@ -4,7 +4,7 @@ import { useSettings } from "@/modules/settings/utils/settings";
 import { motion } from "motion/react";
 import { SavingAmount } from "@/modules/circles/components/saved-fees";
 import { ExecutionBreakdown } from "./execution-breakdown";
-import { txUrl } from "@/lib/solana";
+import { addressUrl, txUrl } from "@/lib/solana";
 import Link from "next/link";
 import { Icon } from "@/components/icons/icon";
 import { TokenLogo } from "@/components/token/token-logo";
@@ -278,7 +278,7 @@ function RebalanceDetail({ result }: { run: MatchRun; result: RebalanceResult })
               </div>
             </div>
             <div className="grid shrink-0 gap-1 text-xs text-act">
-              <a href={txUrl(p.signature)} className="hover:underline" target="_blank" rel="noreferrer">
+              <a href={p.signature ? txUrl(p.signature) : addressUrl(p.order)} className="hover:underline" target="_blank" rel="noreferrer">
                 Round #{p.round}
               </a>
               {e.fills.map((f) => (
