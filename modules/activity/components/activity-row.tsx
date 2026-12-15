@@ -32,7 +32,9 @@ export function ActivityRow({
             name={
               a.kind === "rebalance"
                 ? "rebalance"
-                : a.kind === "faucet"
+                : a.kind === "tx"
+                  ? "activity"
+                  : a.kind === "faucet"
                   ? "water"
                   : a.kind === "deposit"
                     ? "deposit"

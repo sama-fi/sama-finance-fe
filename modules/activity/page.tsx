@@ -14,15 +14,17 @@ import { cx } from "@/utils/cx";
 import { ActivityDetail } from "@/modules/activity/components/activity-detail";
 import { ActivityRow } from "@/modules/activity/components/activity-row";
 
-type Tab = "all" | "swaps" | "rebalances" | "transfers";
+type Tab = "all" | "swaps" | "rebalances" | "transfers" | "failed";
 const TABS: Array<{ value: Tab; label: string }> = [
   { value: "all", label: "All" },
   { value: "swaps", label: "Swaps" },
   { value: "rebalances", label: "Rebalances" },
   { value: "transfers", label: "Transfers" },
+  { value: "failed", label: "Failed" },
 ];
 const KINDS: Record<Tab, Activity["kind"][]> = {
-  all: ["swap", "rebalance", "deposit", "withdraw", "faucet"],
+  all: ["swap", "rebalance", "deposit", "withdraw", "faucet", "tx"],
+  failed: ["swap", "rebalance", "tx"],
   swaps: ["swap"],
   rebalances: ["rebalance"],
   transfers: ["deposit", "withdraw", "faucet"],
@@ -37,7 +39,11 @@ export default function ActivityScreen() {
 
   const groups = useMemo(() => {
     const out: Array<{ label: string; items: Activity[] }> = [];
-    for (const a of activities.filter((x) => KINDS[tab].includes(x.kind))) {
+    for (const a of activities.filter(
+      (x) =>
+        KINDS[tab].includes(x.kind) &&
+        (tab !== "failed" || (x.kind === "tx" ? x.status === "failed" : "failed" in x && !!x.failed)),
+    )) {
       const label = dayLabel(a.ts, now);
       const group = out.find((g) => g.label === label);
       if (group) group.items.push(a);
@@ -52,7 +58,7 @@ export default function ActivityScreen() {
   return (
     <div className="mx-auto w-full max-w-250">
       <h1 className="text-[26px] font-semibold tracking-tight">Activity</h1>
-      <p className="mt-1 mb-5 text-sm text-t2">Every swap, rebalance and transfer from this wallet.</p>
+      <p className="mt-1 mb-5 text-sm text-t2">Every swap, rebalance and transaction from this wallet, with its real status.</p>
       <ResponsiveSegmented label="Filter" value={tab} onChange={setTab} options={TABS} className="mb-3" />
       <Card flush>
         {isLoading && !activities.length ? (

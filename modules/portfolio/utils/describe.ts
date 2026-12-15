@@ -21,6 +21,14 @@ export function brief(a: Activity): { icon: IconName; title: string; status: str
       bad: !!a.failed,
     };
   }
+  if (a.kind === "tx") {
+    return {
+      icon: "activity",
+      title: "Wallet transaction",
+      status: a.status === "failed" ? "Failed" : a.status === "pending" ? "Waiting for confirmation" : "Confirmed",
+      bad: a.status === "failed",
+    };
+  }
   if (a.kind === "faucet") {
     return {
       icon: "water",
@@ -71,6 +79,15 @@ export function describeRow(a: Activity): {
       primary: money(a.usd),
       primaryGood: false,
       secondary: a.failed ? "Not sent" : "traded",
+    };
+  }
+  if (a.kind === "tx") {
+    return {
+      title: a.status === "failed" ? "Transaction failed" : "Wallet transaction",
+      sub: a.status === "failed" ? (a.reason ?? "Nothing was traded") : a.status === "pending" ? "Waiting for confirmation" : "Confirmed on Solana",
+      primary: a.status === "failed" ? "Failed" : a.status === "pending" ? "Waiting" : "Confirmed",
+      primaryGood: a.status === "success",
+      secondary: `${a.sig.slice(0, 6)}…${a.sig.slice(-4)}`,
     };
   }
   if (a.kind === "faucet") {

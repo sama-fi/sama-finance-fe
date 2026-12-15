@@ -21,6 +21,7 @@ import type { OrderExecution } from "@/modules/match/utils/execution";
 import {
   buildRoute,
   quoteRoute,
+  simulateFailure,
   venueNow,
   type RouteAsset,
   type RouteQuote,
@@ -137,6 +138,7 @@ export function SwapRemainder({ entry }: { entry: OrderExecution }) {
     signingStore.set({ kind: "swap", status: "Checking the unmatched amount…" });
     setBusy(true);
     setError("");
+    let sent: Uint8Array | null = null;
     try {
       const built = await buildRoute(address, a, b, usdc, atoms, SLIPPAGE_BPS);
       if (built.inAtoms !== atoms) throw new Error("The route amount differs from the unmatched amount.");
@@ -145,7 +147,7 @@ export function SwapRemainder({ entry }: { entry: OrderExecution }) {
         built.path.join("/") !== quote.path.join("/")
       ) {
         setQuote(built);
-        setError("The route changed. Review the updated minimum before signing.");
+        setError("The price moved a little. The amounts above are updated. Check them, then press the button again.");
         return;
       }
       // Check the original order's cumulative fill again before signing a separate transaction.
@@ -173,20 +175,43 @@ export function SwapRemainder({ entry }: { entry: OrderExecution }) {
       ) {
         throw new Error("Order totals changed. Check Activity before swapping.");
       }
+      sent = built.tx;
       const signature = await signAndSend(built.tx);
       updateRoute(placed.order, { status: "pending", signature });
     } catch (e) {
-      setError(describeTxError(e));
+      let msg = describeTxError(e);
+      // A wallet's own "simulation failed" hides the cause: replay the swap through the RPC to name it.
+      if (sent && msg.startsWith("This could not be completed")) {
+        const why = await simulateFailure(sent);
+        if (why) msg = describeTxError(why);
+      }
+      setError(msg);
     } finally {
       signingStore.set(null);
       setBusy(false);
     }
   }
 
+  if (short)
+    return (
+      <Card className="mt-3 w-full text-left">
+        <p role="status" className="text-[13px] text-t2">
+          <b className="text-t1">
+            {tokenLabel(from)} → {tokenLabel(to)}
+          </b>
+          : {tokenAmount(units)} {tokenLabel(from)} was left unmatched, but your wallet now holds only{" "}
+          {tokenAmountPrecise(Number(held) / 10 ** dec(from), from)} {tokenLabel(from)} (other legs of this
+          rebalance sell the same token). Nothing to swap here.
+        </p>
+      </Card>
+    );
+
   return (
     <Card className="mt-3 w-full text-left">
       <div className="flex items-center justify-between gap-3">
-        <h3>Swap the rest</h3>
+        <h3>
+          Swap the rest · {tokenLabel(from)} → {tokenLabel(to)}
+        </h3>
         <VenueBadge venue={venue} />
       </div>
       <p className="mt-1 text-[13px] text-t2">

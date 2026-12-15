@@ -269,15 +269,17 @@ function RebalanceDetail({ result }: { run: MatchRun; result: RebalanceResult })
         return (
           <div key={p.order} className="flex items-center gap-2.5 border-t border-bd py-2 first:border-0">
             <TokenLogo symbol={p.from} size={28} />
-            <div className="min-w-0 flex-1 text-sm">
+            <div className="min-w-0 flex-1 text-sm leading-tight">
               <b>
                 {tokenLabel(p.from)} → {tokenLabel(p.to)}
               </b>
               <div className="text-xs text-t2">
-                Sold {tokenAmount(sold)} · Received {tokenAmount(received)}
+                {e.fills.length
+                  ? `Sold ${tokenAmount(sold)} · Received ${tokenAmount(received)}`
+                  : "Not matched in this round"}
               </div>
             </div>
-            <div className="grid shrink-0 gap-1 text-xs text-act">
+            <div className="grid shrink-0 justify-items-end gap-1 text-right text-xs text-act">
               <a href={p.signature ? txUrl(p.signature) : addressUrl(p.order)} className="hover:underline" target="_blank" rel="noreferrer">
                 Round #{p.round}
               </a>

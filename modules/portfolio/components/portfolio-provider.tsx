@@ -5,7 +5,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { useSession } from "@/components/wallet/session-context";
 import { useAssets } from "@/modules/assets/components/assets-provider";
 import { useFaucetInfo } from "@/modules/faucet/hooks/useClaimFaucet";
-import { useFetchActivity } from "@/modules/indexer/hooks/useIndexer";
+import { describeTxError } from "@/lib/tx-error";
+import { useFetchActivity, useFetchChainTxs } from "@/modules/indexer/hooks/useIndexer";
 import {
   PORTFOLIO_QUERY_KEY,
   useFetchWalletBalances,
@@ -44,6 +45,7 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const balancesQuery = useFetchWalletBalances(address);
   const activityQuery = useFetchActivity(address);
+  const chainTxs = useFetchChainTxs(address).data;
   const faucetHistory = useFaucetInfo(address).data?.history;
   const [target, setTargetState] = useState<Target>(DEFAULT_TARGET);
   // The target is the person's own choice of assets and shares; it is kept in this browser, per wallet.
@@ -96,8 +98,19 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
       circleName: `${a.sell_symbol} · ${a.buy_symbol}`,
       savedUsd: a.saved_usd ?? null,
     }));
-    return [...swaps, ...received].sort((x, y) => y.ts - x.ts);
-  }, [activityQuery.data, faucetHistory]);
+    const known = new Set([...swaps, ...received].map((a) => ("sig" in a ? a.sig : "")));
+    const onChain: Activity[] = (chainTxs ?? [])
+      .filter((t) => !known.has(t.sig))
+      .map((t) => ({
+        id: `tx-${t.sig}`,
+        kind: "tx" as const,
+        ts: t.ts,
+        sig: t.sig,
+        status: t.err ? ("failed" as const) : t.confirmed ? ("success" as const) : ("pending" as const),
+        reason: t.err ? describeTxError({ txErr: t.err }) : undefined,
+      }));
+    return [...swaps, ...received, ...onChain].sort((x, y) => y.ts - x.ts);
+  }, [activityQuery.data, faucetHistory, chainTxs]);
 
   const refresh = useCallback(
     () => void queryClient.invalidateQueries({ queryKey: [PORTFOLIO_QUERY_KEY.BALANCES] }),

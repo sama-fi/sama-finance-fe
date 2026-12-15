@@ -1,5 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import * as api from "../utils/api";
+import { address as solanaAddress } from "@solana/kit";
+import { rpc } from "@/modules/order/utils/build";
 
 export const IDX_QUERY_KEY = {
   STATS: "idx-stats",
@@ -92,6 +94,24 @@ export const useFetchActivity = (address: string | null | undefined) =>
     select: (r) => r.data.items,
     enabled: !!address,
     refetchInterval: LIVE,
+  });
+/** The wallet's latest transactions straight from the chain, failed ones included. */
+export const useFetchChainTxs = (address: string | null | undefined) =>
+  useQuery({
+    queryKey: ["chain-txs", address],
+    queryFn: async () => {
+      const rows = await rpc
+        .getSignaturesForAddress(solanaAddress(address!), { limit: 40, commitment: "confirmed" })
+        .send();
+      return rows.map((r) => ({
+        sig: String(r.signature),
+        ts: (r.blockTime != null ? Number(r.blockTime) : Math.floor(Date.now() / 1000)) * 1000,
+        err: r.err,
+        confirmed: r.confirmationStatus !== "processed",
+      }));
+    },
+    enabled: !!address,
+    refetchInterval: 30_000,
   });
 export const useFetchVolume = (hours = 24) =>
   useQuery({

@@ -103,6 +103,8 @@ function pick(e: unknown, text: string): string {
     )
   )
     return NO_BALANCE;
+  if (/exceeded slippage|ExceededSlippage|slippage tolerance|slippage/i.test(text))
+    return "The pool price moved past your minimum. Nothing was traded. Please try again.";
   if (/blockhash not found|blockhash expired|block height exceeded|expired/i.test(text))
     return "The transaction expired before it was confirmed. Nothing was traded. Please try again.";
   if (

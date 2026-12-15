@@ -1,4 +1,5 @@
 import { env } from "@/lib/env";
+import { rpc } from "@/modules/order/utils/build";
 import {
   buildPoolTx,
   planPoolRoute,
@@ -45,6 +46,7 @@ const loadPools = () =>
     return r.json() as Promise<PoolsFile>;
   }));
 
+const toBase64 = (u: Uint8Array) => btoa(Array.from(u, (b) => String.fromCharCode(b)).join(""));
 const fromBase64 = (b64: string) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
 const withPool = async (a: RouteAsset): Promise<PoolAsset> => {
   const f = await loadPools();
@@ -155,4 +157,20 @@ export async function buildRoute(
   const j = (await res.json().catch(() => ({}))) as { swapTransaction?: string; error?: string };
   if (!res.ok || !j.swapTransaction) throw new RouteError(j.error ?? "Jupiter could not build this swap.");
   return { ...quote, tx: fromBase64(j.swapTransaction) };
+}
+
+/**
+ * Asks the chain why a swap would fail. The wallet only reports "simulation failed"; running the same transaction through the
+ * RPC returns the program's own error and logs, which `describeTxError` turns into a real reason.
+ * Resolves to null when the transaction simulates fine (so the failure was in signing or sending).
+ */
+export async function simulateFailure(tx: Uint8Array): Promise<{ context: { logs: string[]; err: unknown } } | null> {
+  try {
+    const res = await rpc
+      .simulateTransaction(toBase64(tx) as never, { encoding: "base64", sigVerify: false, replaceRecentBlockhash: true })
+      .send();
+    return res.value.err ? { context: { logs: (res.value.logs as string[] | null) ?? [], err: res.value.err } } : null;
+  } catch {
+    return null;
+  }
 }

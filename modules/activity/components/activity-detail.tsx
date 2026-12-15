@@ -18,6 +18,7 @@ const TITLE = {
   deposit: "Deposit",
   withdraw: "Withdrawal",
   faucet: "Faucet claim",
+  tx: "Transaction",
 } as const;
 
 function Matched({ pct }: { pct: number }) {
@@ -86,6 +87,26 @@ function Body({ a }: { a: Activity }) {
       </>
     );
   }
+  if (a.kind === "tx") {
+    return (
+      <>
+        <KeyValue label="Status">
+          {a.status === "failed" ? "Failed" : a.status === "pending" ? "Waiting for confirmation" : "Confirmed"}
+        </KeyValue>
+        {a.reason && <KeyValue label="Why">{a.reason}</KeyValue>}
+        <KeyValue label="Transaction">
+          <a
+            href={txUrl(a.sig)}
+            target="_blank"
+            rel="noreferrer"
+            className="font-mono text-[13px] text-act hover:underline"
+          >
+            {a.sig.slice(0, 8)}…{a.sig.slice(-6)}
+          </a>
+        </KeyValue>
+      </>
+    );
+  }
   if (a.kind === "faucet") {
     return (
       <>
@@ -122,7 +143,8 @@ function Body({ a }: { a: Activity }) {
 
 /** Receipt for one history line. */
 export function ActivityDetail({ activity: a, onClose }: { activity: Activity; onClose: () => void }) {
-  const failed = (a.kind === "swap" || a.kind === "rebalance") && !!a.failed;
+  const failed = a.kind === "tx" ? a.status === "failed" : (a.kind === "swap" || a.kind === "rebalance") && !!a.failed;
+  const waiting = a.kind === "tx" && a.status === "pending";
   return (
     <Drawer title={TITLE[a.kind]} onClose={onClose}>
       <div className="mb-3 flex items-center justify-between">
@@ -131,10 +153,12 @@ export function ActivityDetail({ activity: a, onClose }: { activity: Activity; o
             "rounded-full px-2.5 py-0.5 text-xs font-medium",
             failed
               ? "bg-[color-mix(in_srgb,var(--neg)_14%,transparent)] text-neg"
-              : "bg-[color-mix(in_srgb,var(--pos)_13%,transparent)] text-pos",
+              : waiting
+                ? "bg-s2 text-t2"
+                : "bg-[color-mix(in_srgb,var(--pos)_13%,transparent)] text-pos",
           )}
         >
-          {failed ? "Failed" : a.kind === "swap" ? "Fill confirmed" : "Complete"}
+          {failed ? "Failed" : waiting ? "Waiting" : a.kind === "swap" ? "Fill confirmed" : "Complete"}
         </span>
         <span className="text-xs text-t3">
           {new Date(a.ts).toLocaleString("en-US", {

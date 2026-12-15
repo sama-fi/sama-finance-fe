@@ -26,6 +26,16 @@ export type Activity =
     }
   | { id: string; kind: "deposit"; ts: number; amount: number; address: string; symbol?: string }
   | { id: string; kind: "withdraw"; ts: number; amount: number; address: string; symbol?: string }
+  /** A transaction the wallet signed or received, read from the chain with its real status. */
+  | {
+      id: string;
+      kind: "tx";
+      ts: number;
+      sig: string;
+      status: "success" | "failed" | "pending";
+      /** Plain-language reason, only when it failed. */
+      reason?: string;
+    }
   /** Test tokens received from the devnet faucet. `sig` is the mint transaction. */
   | { id: string; kind: "faucet"; ts: number; amount: number; symbol: string; sig: string };
 
