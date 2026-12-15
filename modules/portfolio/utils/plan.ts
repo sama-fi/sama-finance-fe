@@ -22,7 +22,7 @@ export function driftRows(balances: Balances, target: Target, priceOf: (s: strin
   const total = values.reduce((a, b) => a + b, 0) || 1;
   return symbols.map((symbol, i) => {
     const current = (values[i]! / total) * 100;
-    const t = Number(target[symbol]) || 0;
+    const t = Number(target[symbol]);
     return { symbol, value: values[i]!, current, target: t, diff: t - current };
   });
 }
@@ -40,7 +40,7 @@ export type RebalancePlan = {
   band: Band;
   /** Buys were cut because the wallet's cash plus the sales could not pay for them in full. */
   scaledBuys: boolean;
-  /** Larger of the sell side and the buy side, in USD. */
+  /** Total executable order input, counted once per pair. */
   total: number;
   /** Lowest portfolio value after the orders, given the slippage guard on each one. */
   minAfter: number;
@@ -68,7 +68,7 @@ export function buildPlan(rows: DriftRow[], priceOf: (s: string) => number): Reb
     orders: sized.orders,
     band: bandStatus(rows, ABS_BAND_PTS, 0),
     scaledBuys: sized.scaledBuys,
-    total: Math.max(sized.sells, sized.buys),
+    total: sized.orders.reduce((sum, o) => sum + o.usd, 0),
     minAfter: minValueAfter(portfolioUsd, sized.orders),
     portfolioUsd,
   };

@@ -69,7 +69,9 @@ export function ResolverPresets({ config, wallets, busy, error, onApply }: Props
                   <span className="text-xs tabular-nums text-t2">{p.counterFillPct}% cap</span>
                 </span>
                 <span className="mt-1 block text-xs text-t2">
-                  {p.stages.map((stage) => stages[stage]).join(" → ")}
+                  {p.id === "volume"
+                    ? "Compare direct and 3-wallet priority, then fill remaining orders with bots"
+                    : p.stages.map((stage) => stages[stage]).join(" → ")}
                 </span>
               </span>
             </label>

@@ -1,6 +1,9 @@
 "use client";
 
 import { useSettings } from "@/modules/settings/utils/settings";
+import { useSession } from "@/components/wallet/session-context";
+import { usePortfolio } from "@/modules/portfolio/components/portfolio-provider";
+import { useRebalanceReview } from "@/modules/rebalance/hooks/useRebalanceReview";
 import { motion } from "motion/react";
 import { SavingAmount } from "@/modules/circles/components/saved-fees";
 import { ExecutionBreakdown } from "./execution-breakdown";
@@ -175,8 +178,8 @@ function SavingsSummary({ result }: { result: Props["result"] }) {
         )}
       </KeyValue>
       <p className="mt-1 text-xs text-t2">
-        Compares what you received with a Devnet Meteora quote for the same input, taken just before settlement.
-        Negative means the pool would have paid more. Network fees are excluded.
+        Compares what you received with a Devnet Meteora quote for the same input, taken just before
+        settlement. Negative means the pool would have paid more. Network fees are excluded.
       </p>
     </Card>
   );
@@ -250,10 +253,22 @@ function RebalanceSummary({
   result: RebalanceResult;
   totalAfter: number;
 }) {
+  const { address } = useSession();
+  const { refreshing } = usePortfolio();
+  const { blocked, plan } = useRebalanceReview();
+  const owner = result.executions[0]?.placed.owner;
+  if (!address || address !== owner)
+    return <p>Reconnect the original wallet to see the current allocation.</p>;
   return (
     <>
       <p className="mt-2 text-[13px] text-t2">Current portfolio value</p>
-      <div className="text-3xl font-bold tabular-nums">{money(totalAfter)}</div>
+      <div className="text-3xl font-bold tabular-nums">{blocked || refreshing ? "—" : money(totalAfter)}</div>
+      <p className="mt-2 text-sm" role="status">
+        {blocked ||
+          (refreshing
+            ? "Checking wallet balances…"
+            : `Largest gap against your current target · ${plan.band.worst?.driftPts.toFixed(2)} pp · ${plan.band.breached ? "Outside your band" : "Within your band"}`)}
+      </p>
       <p className="mt-2 text-sm text-t2">
         {result.executions.length} submitted ·{" "}
         {
@@ -284,13 +299,18 @@ function RebalanceDetail({ result }: { run: MatchRun; result: RebalanceResult })
                 {tokenLabel(p.from)} → {tokenLabel(p.to)}
               </b>
               <div className="text-xs text-t2">
-                {e.fills.length
+                {e.fills.length || route?.status === "confirmed"
                   ? `Sold ${tokenAmount(sold)} · Received ${tokenAmount(received)}`
                   : "Not matched in this round"}
               </div>
             </div>
             <div className="grid shrink-0 justify-items-end gap-1 text-right text-xs text-act">
-              <a href={p.signature ? txUrl(p.signature) : addressUrl(p.order)} className="hover:underline" target="_blank" rel="noreferrer">
+              <a
+                href={p.signature ? txUrl(p.signature) : addressUrl(p.order)}
+                className="hover:underline"
+                target="_blank"
+                rel="noreferrer"
+              >
                 Round #{p.round}
               </a>
               {e.fills.map((f) => (

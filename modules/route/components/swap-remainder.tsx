@@ -18,6 +18,7 @@ import { rpc } from "@/modules/order/utils/build";
 import { useMatch } from "@/modules/match/components/match-provider";
 import { signingStore } from "@/modules/match/utils/signing";
 import type { OrderExecution } from "@/modules/match/utils/execution";
+import { coversRemainder } from "../utils/atoms";
 import {
   buildRoute,
   quoteRoute,
@@ -27,7 +28,7 @@ import {
   type RouteQuote,
 } from "@/modules/route/utils/route";
 
-const SLIPPAGE_BPS = 100;
+const SLIPPAGE_BPS = 15;
 
 /**
  * Offers to swap the part of an order that nobody matched. It is an ordinary swap the person signs from their own wallet:
@@ -142,11 +143,16 @@ export function SwapRemainder({
   const dec = (s: string) => bySymbol[s]!.decimals;
   const outUi = quote ? Number(quote.outAtoms) / 10 ** dec(to) : 0;
   const minUi = quote ? Number(quote.minOutAtoms) / 10 ** dec(to) : 0;
+  const belowLimit = !!quote && !coversRemainder(placed.sellAtoms, placed.minAtoms, atoms, quote.minOutAtoms);
 
   async function run() {
     // Read the balance again right now: it may have changed since the card opened.
     const now = await readHeld();
-    if (now !== null && now - reservedAtoms < BigInt(atoms)) return;
+    if (now === null) {
+      setError("Could not verify your balance. Retry before signing.");
+      return;
+    }
+    if (belowLimit || now - reservedAtoms < BigInt(atoms)) return;
     if (!address || !a || !b || !usdc || !quote || busy || signingStore.get() || tracking || !canQuote)
       return;
     signingStore.set({ kind: "swap", status: "Checking the unmatched amount…" });
@@ -156,12 +162,19 @@ export function SwapRemainder({
     try {
       const built = await buildRoute(address, a, b, usdc, atoms, SLIPPAGE_BPS);
       if (built.inAtoms !== atoms) throw new Error("The route amount differs from the unmatched amount.");
+      if (!coversRemainder(placed.sellAtoms, placed.minAtoms, atoms, built.minOutAtoms)) {
+        setQuote(built);
+        setError("The updated route falls below your original minimum.");
+        return;
+      }
       if (
         BigInt(built.minOutAtoms) < BigInt(quote.minOutAtoms) ||
         built.path.join("/") !== quote.path.join("/")
       ) {
         setQuote(built);
-        setError("The price moved a little. The amounts above are updated. Check them, then press the button again.");
+        setError(
+          "The price moved a little. The amounts above are updated. Check them, then press the button again.",
+        );
         return;
       }
       // Check the original order's cumulative fill again before signing a separate transaction.
@@ -216,8 +229,8 @@ export function SwapRemainder({
           </b>
           : {tokenAmount(units)} {tokenLabel(from)} was left unmatched, but your wallet has{" "}
           {tokenAmountPrecise(Math.max(0, Number(held - reservedAtoms)) / 10 ** dec(from), from)}{" "}
-          {tokenLabel(from)} available for it now. It was probably already swapped or used by another order, so
-          there is nothing left to swap here.
+          {tokenLabel(from)} available for it now. It was probably already swapped or used by another order,
+          so there is nothing left to swap here.
         </p>
       </Card>
     );
@@ -265,7 +278,7 @@ export function SwapRemainder({
           <KeyValue label="You get about">
             {tokenAmountPrecise(outUi, to)} {tokenLabel(to)}
           </KeyValue>
-          <KeyValue label={`Least you get (${SLIPPAGE_BPS / 100}% slippage)`}>
+          <KeyValue label={`Least you get (${SLIPPAGE_BPS / 100}% per hop)`}>
             {tokenAmountPrecise(minUi, to)} {tokenLabel(to)}
           </KeyValue>
           <KeyValue label="Price impact">
@@ -283,11 +296,17 @@ export function SwapRemainder({
 
       {short && (
         <p role="alert" className="mt-2 text-sm text-neg">
-          Your wallet holds only {tokenAmountPrecise(Number(held) / 10 ** dec(from), from)} {tokenLabel(from)} now,
-          less than this remainder, so the swap cannot go through. The tokens were probably already used or moved.
+          Your wallet holds only {tokenAmountPrecise(Number(held) / 10 ** dec(from), from)} {tokenLabel(from)}{" "}
+          now, less than this remainder, so the swap cannot go through. The tokens were probably already used
+          or moved.
         </p>
       )}
-      {error && !short && (
+      {belowLimit && (
+        <p role="status" className="mt-2 text-sm text-warn">
+          This quote falls below the proportional minimum you signed. Check for a better price.
+        </p>
+      )}
+      {error && !short && !belowLimit && (
         <p role="alert" className="mt-2 text-sm text-neg">
           {error}
         </p>
@@ -301,13 +320,15 @@ export function SwapRemainder({
         className="mt-3 w-full"
         variant="primary"
         disabled={busy || short || (!quote && !error)}
-        onClick={quote ? run : () => setAttempt((n) => n + 1)}
+        onClick={quote && !belowLimit ? run : () => setAttempt((n) => n + 1)}
       >
         {busy
           ? "Confirm in your wallet…"
-          : error && !quote
-            ? "Try again"
-            : `Swap ${tokenAmount(units)} ${tokenLabel(from)} for ${tokenLabel(to)}`}
+          : belowLimit
+            ? "Refresh quote"
+            : error && !quote
+              ? "Try again"
+              : `Swap ${tokenAmount(units)} ${tokenLabel(from)} for ${tokenLabel(to)}`}
       </Button>
     </Card>
   );

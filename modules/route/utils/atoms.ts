@@ -5,3 +5,9 @@ export function toAtoms(units: number, decimals: number): string {
   const atoms = BigInt(whole + frac.slice(0, decimals).padEnd(decimals, "0"));
   return atoms.toString();
 }
+
+/** An external swap must protect at least the signed rate on the remaining input. */
+export function coversRemainder(sell: string, minimum: string, left: string, output: string) {
+  if (![sell, minimum, left, output].every((v) => /^\d{1,20}$/.test(v) && BigInt(v) > 0n)) return false;
+  return BigInt(left) <= BigInt(sell) && BigInt(output) * BigInt(sell) >= BigInt(left) * BigInt(minimum);
+}

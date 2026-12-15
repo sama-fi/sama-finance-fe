@@ -42,8 +42,12 @@ export function ExecutionBreakdown({ result }: { result: Result }) {
           );
         })}
       </div>
-      {env.cluster === "devnet" && (
-        <p className="mt-4 text-xs text-t3">Devnet matches may include automated test wallets.</p>
+      {(env.cluster === "devnet" || b.test > 0) && b.total > 0 && (
+        <p className="mt-4 text-xs text-t3">
+          Of submitted value, {((100 * b.peers) / b.total).toFixed(1)}% came from other SAMA wallets and{" "}
+          {((100 * b.test) / b.total).toFixed(1)}% from identified test bots. Both are included in Matched in
+          SAMA.
+        </p>
       )}
     </Card>
   );

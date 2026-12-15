@@ -32,6 +32,7 @@ type PortfolioApi = {
   refresh: () => void;
   isLoading: boolean;
   balanceError: boolean;
+  refreshing: boolean;
   /** Total value of everything held, in USD. */
   totalUsd: number;
 };
@@ -131,6 +132,7 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
       priceOf,
       refresh,
       balanceError: balancesQuery.isError,
+      refreshing: balancesQuery.isFetching,
       isLoading: !!address && balancesQuery.isPending,
       totalUsd,
     };
@@ -144,6 +146,7 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
     address,
     balancesQuery.isPending,
     balancesQuery.isError,
+    balancesQuery.isFetching,
   ]);
 
   return <PortfolioContext.Provider value={value}>{children}</PortfolioContext.Provider>;

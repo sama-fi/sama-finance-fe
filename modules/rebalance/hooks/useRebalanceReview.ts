@@ -5,7 +5,7 @@ import { useSession } from "@/components/wallet/session-context";
 import { useAssets } from "@/modules/assets/components/assets-provider";
 import { usePortfolio } from "@/modules/portfolio/components/portfolio-provider";
 import { buildPlan, driftRows } from "@/modules/portfolio/utils/plan";
-import { nextQuarter, reviewTrigger } from "@/modules/portfolio/utils/rebalance-engine";
+import { nextQuarter, reviewTrigger, validMix } from "@/modules/portfolio/utils/rebalance-engine";
 
 function subscribe(update: () => void) {
   window.addEventListener("storage", update);
@@ -71,7 +71,11 @@ export function useRebalanceReview() {
         ? "Unable to refresh balances or prices."
         : invalid
           ? "Check price and trading availability for " + invalid.symbol
-          : null;
+          : !validMix(rows)
+            ? "Set valid weights totaling 100%."
+            : plan.portfolioUsd <= 0
+              ? "No balance in the tracked assets."
+              : null;
   const trigger = reviewTrigger(plan.band.breached, since, last, now);
   const due =
     !!address &&

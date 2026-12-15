@@ -20,7 +20,7 @@ const subscribe = (fn: () => void) => {
   return () => void listeners.delete(fn);
 };
 
-/** Clear only the alerts visible in the caller's list. */
+/** Dismiss the supplied alerts for this visit. */
 export function clearAlerts(alerts: Alert[]): void {
   dismissed = new Set([...dismissed, ...alerts.map((alert) => alert.id)]);
   listeners.forEach((fn) => fn());
@@ -62,11 +62,12 @@ export function useAlerts(): Alert[] {
     return [
       {
         id: `rebalance:${key}`,
+        category: "rebalance",
         icon: "rebalance" as const,
         title: "Rebalance ready for review",
         detail,
         href: "/rebalance",
-        minutesAgo: 0,
+        at: null,
       },
     ];
   }, [key, trigger, worst, plan.orders.length]);
@@ -76,18 +77,22 @@ export function useAlerts(): Alert[] {
       ? [
           {
             id: match.id,
+            category: "circle",
             icon: "circles",
             title: "Potential Circle partner found",
             detail: `Review ${search.from} → ${search.to} · ${money(match.usd)}`,
             href: swapLink(search),
-            minutesAgo: Math.max(0, Math.floor((Date.now() - match.since) / 60_000)),
+            at: match.since,
           },
         ]
       : [];
   const now = Date.now();
   const history = receipts
     .filter((receipt) => receipt.owner === address && settings[receipt.preference])
-    .map((receipt) => ({ ...receipt, minutesAgo: Math.max(0, Math.floor((now - receipt.at) / 60_000)) }));
+    .map((receipt): Alert => ({
+      ...receipt,
+      category: receipt.preference === "nPartial" ? "partial" : "swap",
+    }));
   const moves: Alert[] = [];
   if (address && nPrice && !balanceError && !isLoading && !priceError) {
     for (const [symbol, balance] of Object.entries(balances)) {
@@ -103,17 +108,21 @@ export function useAlerts(): Alert[] {
         continue;
       moves.push({
         id: `price:${address}:${symbol}:${Math.sign(asset.change24h)}:${Math.floor(now / 86_400_000)}`,
+        category: "price",
         icon: "bell",
         title: `${tokenLabel(symbol)} ${pct(asset.change24h)} in 24h`,
         detail: "Price move in your portfolio",
         href: `/markets/${symbol}`,
-        minutesAgo: 0,
+        at: null,
       });
     }
   }
-  const shown = [...partner, ...reminder, ...moves, ...history].filter((a) => !gone.has(a.id));
-  return shown;
+  return [...partner, ...reminder, ...moves, ...history]
+    .filter((alert) => !gone.has(alert.id))
+    .sort((a, b) => (b.at ?? now) - (a.at ?? now));
 }
 
-export const alertAge = (minutes: number): string =>
-  minutes === 0 ? "Now" : minutes < 60 ? `${minutes} min` : `${Math.round(minutes / 60)} h`;
+export function alertAge(at: Alert["at"]): string {
+  const minutes = at === null ? 0 : Math.max(0, Math.floor((Date.now() - at) / 60_000));
+  return minutes === 0 ? "Now" : minutes < 60 ? `${minutes} min` : `${Math.round(minutes / 60)} h`;
+}

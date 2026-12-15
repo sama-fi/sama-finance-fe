@@ -21,13 +21,8 @@ export function AssetTable({ lines, total }: { lines: AssetLine[]; total: number
   const { bySymbol } = useAssets();
   return (
     <section>
-      <div className="flex items-end justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold">
-            Your assets <span className="font-medium text-t2">· {mask(money(total))}</span>
-          </h2>
-          <small className="mt-0.5 block text-[13px] text-t2">{lines.length} assets on Solana</small>
-        </div>
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-[13px] text-t2">{lines.length} assets on Solana</span>
         <span className="text-[13px] text-t2">Now → target</span>
       </div>
       <div role="table" aria-label="Your assets" className="mt-3">

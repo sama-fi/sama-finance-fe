@@ -1,8 +1,8 @@
 import { createPublicKey, verify } from "node:crypto";
 import { address, getAddressEncoder } from "@solana/kit";
-import { book } from "@/modules/circles/utils/interest-book";
-import { invitation } from "@/modules/circles/utils/interest";
-import { env } from "@/lib/env";
+import { book } from "../../../modules/circles/utils/interest-book.ts";
+import { invitation } from "../../../modules/circles/utils/interest.ts";
+import { env } from "../../../lib/env.ts";
 
 const fail = (status: number) => Response.json({ error: "Search unavailable" }, { status });
 
@@ -11,7 +11,12 @@ export async function POST(request: Request) {
   const raw = await request.text();
   if (raw.length > 1024) return fail(413);
   try {
-    const { ticket, owner, signature, token, action, matchId, closesAt } = JSON.parse(raw);
+    const { ticket, owner, signature, token, action, matchId, closesAt, from, to, usd } = JSON.parse(raw);
+    if (action === "request") {
+      if (!Number.isFinite(usd) || usd < 1 || usd > 1_000_000) return fail(400);
+      const issued = book.issue({ from, to, usd: Math.floor(usd * 100) / 100 }, Date.now());
+      return issued ? Response.json(issued) : fail(400);
+    }
     if (action === "join") {
       const entry = book.lookup(ticket);
       if (!entry || entry.expires <= Date.now()) return fail(410);

@@ -26,6 +26,7 @@ export const rpc = createSolanaRpc(env.rpcUrl);
 const enc = getAddressEncoder();
 const te = new TextEncoder();
 const u64 = (n: bigint) => {
+  if (n < 0n || n > 0xffffffffffffffffn) throw new Error("Amount is outside the supported token range.");
   const b = new Uint8Array(8);
   new DataView(b.buffer).setBigUint64(0, n, true);
   return b;

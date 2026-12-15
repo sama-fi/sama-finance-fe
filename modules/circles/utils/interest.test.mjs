@@ -5,6 +5,18 @@ import { gainPct, matchesPlan } from "./interest.ts";
 
 const sell = { from: "NVDAX", to: "USDC", usd: 120 };
 const buy = { from: "USDC", to: "NVDAX", usd: 100 };
+test("manual search rejects invalid pair and amounts", () => {
+  const book = new InterestBook();
+  for (const invalid of [
+    { usd: NaN },
+    { usd: Infinity },
+    { usd: 0 },
+    { from: "USDC" },
+    { to: "X\nY" },
+    { to: null },
+  ])
+    assert.equal(book.issue({ ...sell, ...invalid }, 0), undefined);
+});
 
 test("closest reverse interest wins once, caps size and expires after disconnect", () => {
   const book = new InterestBook();

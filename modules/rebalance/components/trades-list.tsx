@@ -25,7 +25,7 @@ export function TradesList({ editing, disabled, rows, plan, target, sum, onToggl
   const heading = editing
     ? "Set your target"
     : plan.trades.length
-      ? `${plan.trades.length} trade${plan.trades.length > 1 ? "s" : ""} to reach your target`
+      ? "Full plan · changes by asset"
       : "Your target";
   return (
     <div className="rounded-[20px] border border-cardbd bg-s1 px-4.5 py-1">
@@ -101,7 +101,7 @@ export function TradesList({ editing, disabled, rows, plan, target, sum, onToggl
           );
         })
       ) : (
-        <p className="py-4.5 text-center text-sm text-t2">You&apos;re on target. Nothing to trade.</p>
+        <p className="py-4.5 text-center text-sm text-t2">No executable orders for this mix.</p>
       )}
     </div>
   );

@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import type { Alert } from "../types/alert";
 import { getSettings } from "@/modules/settings/utils/settings";
 
-type Receipt = Omit<Alert, "minutesAgo"> & {
+type Receipt = Omit<Alert, "category" | "at"> & {
   owner: string;
   at: number;
   preference: "nSwap" | "nPartial";

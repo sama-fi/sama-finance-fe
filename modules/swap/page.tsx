@@ -3,6 +3,7 @@
 import { LatestNews } from "@/modules/market/components/latest-news";
 
 import { useCircleSearch } from "@/modules/circles/components/search-provider";
+import { FindCounterparty } from "@/modules/circles/components/find-counterparty";
 import { useRoundWindow } from "@/modules/order/hooks/useRoundWindow";
 import { useMemo, useState } from "react";
 import { InfoColumn, OrderPane, TradeGrid } from "@/modules/trade/components/trade-layout";
@@ -179,7 +180,11 @@ export default function SwapScreen({
         </InfoColumn>
       )}
       <OrderPane>
-        {circleReview && (
+        <FindCounterparty
+          manualSwap
+          order={!quote.error && quote.sell <= data.balance(draft.from) ? quote : undefined}
+        />
+        {(circleReview || (search?.match && draft.from === search.from && draft.to === search.to)) && (
           <div className="mb-3 rounded-2xl border border-cardbd p-3 text-sm">
             {search?.match && draft.from === search.from && draft.to === search.to && fromAsset.price > 0 ? (
               <>

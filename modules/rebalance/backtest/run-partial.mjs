@@ -1,5 +1,5 @@
 // node run-partial.mjs   (Node 22+)
-// Does moving only the assets that broke their band, and only part of the way, beat the shipped full rebalance?
+// Compare the historical 5/20 policy with partial rebalances.
 // Cost points: 0 bps (order matched inside SAMA) and 45 bps (the median Jupiter cost measured by scripts/gapmon.mjs).
 // Variants are fixed in advance and judged on both halves of the year, so nothing here is tuned to one half.
 import fs from "node:fs";
@@ -38,7 +38,7 @@ const run = (policy, costBps, from, days) =>
 
 const variants = [
   ["buy & hold", { kind: "hold" }],
-  ["band 5/20 full (shipped)", { kind: "band", absPts: 5, rel: 0.2 }],
+  ["band 5/20 full (historical)", { kind: "band", absPts: 5, rel: 0.2 }],
   ["band, breached only, full", { kind: "band-partial", absPts: 5, rel: 0.2, share: 1, onlyBreached: true }],
   [
     "band, breached only, half",

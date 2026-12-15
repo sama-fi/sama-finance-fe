@@ -27,13 +27,6 @@ const VOLUME_SHARE_PCT = 5;
 /** Only look at fundamentals for assets that are at least this share of the tracked mix. */
 const FUNDAMENTALS_MIN_PCT = 15;
 
-/** From modules/rebalance/backtest/RESULTS.md (365 days, 300 random 4-stock portfolios, 30 bps per order). */
-export const BACKTEST = {
-  deferExtraReturnPts: 0.45,
-  bandTrades: 5,
-  deferTrades: 65,
-} as const;
-
 export type Untracked = { symbol: string; usd: number };
 
 export type AssetRead = {
@@ -142,7 +135,7 @@ function marketInsights({ rows, plan, target }: AdvisorInput, market: MarketInpu
       id: `down-${t.symbol}`,
       level: "info",
       title: `This rebalance buys ${t.symbol} while it is falling`,
-      detail: `${t.symbol} is ${pts(Math.abs(a.vsSma50Pct))}% ${a.vsSma50Pct < 0 ? "below" : "above"} its 50-day average and ${pts(a.mom30Pct)}% over 30 days. Holding the buy back is a judgement call: in our one-year backtest it added about ${BACKTEST.deferExtraReturnPts} points of return but needed ${BACKTEST.deferTrades} trades instead of ${BACKTEST.bandTrades}.`,
+      detail: `${t.symbol} is ${pts(Math.abs(a.vsSma50Pct))}% ${a.vsSma50Pct < 0 ? "below" : "above"} its 50-day average and ${pts(a.mom30Pct)}% over 30 days. Delaying this purchase can leave the portfolio further from your target.`,
       action: deferred
         ? {
             kind: "setTarget",
@@ -234,7 +227,7 @@ function marketInsights({ rows, plan, target }: AdvisorInput, market: MarketInpu
           id: `liq-${s}`,
           level: "warn",
           title: `Your ${s} order is ${pts(share)}% of its daily volume`,
-          detail: `${usd(o.usd)} against ${usd(v)} traded in 24 hours. Less of it may match inside SAMA, and the rest goes to Jupiter, where a big order moves the price. Splitting it over a few rounds helps.`,
+          detail: `${usd(o.usd)} against ${usd(v)} traded in 24 hours. Part may stay unmatched. You can review a separate swap for the remainder.`,
         });
     }
   }
@@ -263,9 +256,9 @@ export function advise(input: AdvisorInput): Insight[] {
   if (!plan.trades.length) {
     out.push({
       id: "status",
-      level: "good",
-      title: "On target",
-      detail: "Every asset is where you set it. Nothing to trade.",
+      level: band.breached ? "warn" : "info",
+      title: band.breached ? "Outside your band" : "No orders needed",
+      detail: "No funded pair meets the minimum order size.",
     });
   } else if (input.review === "quarterly") {
     out.push({

@@ -1,5 +1,5 @@
 import { money, pct } from "@/lib/format";
-import { CASH, SLIPPAGE, type Order } from "@/modules/portfolio/utils/rebalance-engine";
+import { CASH, SLIPPAGE, projectedGap, type Order } from "@/modules/portfolio/utils/rebalance-engine";
 import type { AdvisorInput } from "../utils/advisor";
 
 type Props = {
@@ -13,7 +13,7 @@ export function OrderReview({ input, priceOf, disabled, onSign }: Props) {
   return (
     <section id="order-review" className="mt-3 divide-y divide-cardbd text-[13px]">
       <h3 className="pb-2 font-semibold">
-        {input.review === "hold" ? "Optional orders" : "Recommended orders"}
+        {input.review === "hold" ? "Optional orders" : "Review individual orders"}
       </h3>
       {input.plan.orders.map((order) => {
         const { from, to, usd } = order;
@@ -54,8 +54,8 @@ export function OrderReview({ input, priceOf, disabled, onSign }: Props) {
             })}
             <p className="my-2 text-xs text-t2">
               Send ≈ {Number(give.toPrecision(7))} {from}. Minimum if filled ≈{" "}
-              {Number(minimum.toPrecision(7))} {to}.
-              {input.plan.orders.length > 1 && " This order covers only part of your plan."}
+              {Number(minimum.toPrecision(7))} {to}. Largest gap at this minimum ·{" "}
+              {projectedGap(input.rows, [order], SLIPPAGE).toFixed(2)} pp.
             </p>
             <button
               type="button"

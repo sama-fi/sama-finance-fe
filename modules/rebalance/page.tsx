@@ -7,6 +7,8 @@ import Link from "next/link";
 import { env } from "@/lib/env";
 import { useMemo, useState } from "react";
 import { useOpeningSoon } from "@/modules/circles/hooks/useOpeningSoon";
+import { FindCounterparty } from "@/modules/circles/components/find-counterparty";
+import { useCircles } from "@/modules/circles/hooks/useCircles";
 import { OpeningSoon } from "@/modules/circles/components/opening-soon";
 import { JobCta, useJob } from "@/modules/match/components/job-cta";
 import { usePortfolio } from "@/modules/portfolio/components/portfolio-provider";
@@ -18,7 +20,7 @@ import { Collapse } from "@/components/ui/collapse";
 import { DetailRow, DetailsToggle } from "@/components/ui/detail-row";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useSession } from "@/components/wallet/session-context";
-import { clockTime, money } from "@/lib/format";
+import { money } from "@/lib/format";
 import { useLocalFlag } from "@/lib/hooks/use-local-flag";
 import { useRebalanceReview } from "./hooks/useRebalanceReview";
 import { relativeTime } from "@/lib/format-time";
@@ -29,7 +31,7 @@ import { MixPanel } from "@/modules/rebalance/components/mix-panel";
 import { TradesList } from "@/modules/rebalance/components/trades-list";
 import { AdvisorCard } from "@/modules/rebalance/components/advisor-card";
 import { useMarketRead } from "@/modules/rebalance/hooks/useMarketRead";
-import { ABS_BAND_PTS, type Order } from "@/modules/portfolio/utils/rebalance-engine";
+import { ABS_BAND_PTS, reviewOrders, type Order } from "@/modules/portfolio/utils/rebalance-engine";
 import { describeTxError } from "@/lib/tx-error";
 import { useToast } from "@/components/shell/toast-provider";
 import { Spinner } from "@/components/ui/spinner";
@@ -53,7 +55,25 @@ export default function RebalanceScreen() {
   const [liveHidden, setLiveHidden] = useLocalFlag("swapLiveHidden");
   const { now, rows, plan, last, due, blocked, trigger, quarterly, next, toggleQuarterly } =
     useRebalanceReview();
-  const info = useMemo(() => rebalanceInfo(plan, noPairStats), [plan]);
+  const { circles } = useCircles();
+  const info = useMemo(
+    () =>
+      rebalanceInfo(plan, (a, b) => {
+        const c = circles.find((c) => (c.a === a && c.b === b) || (c.a === b && c.b === a));
+        return c
+          ? {
+              ...noPairStats(a, b),
+              status: c.status,
+              people: c.people,
+              matched24h: c.matchedUsd,
+              swapsMatched: c.swaps,
+            }
+          : noPairStats(a, b);
+      }),
+    [plan, circles],
+  );
+  const review = useMemo(() => reviewOrders(rows, plan.orders), [rows, plan]);
+  const pick = review.recommended;
   const untracked = useMemo(
     () =>
       Object.entries(balances)
@@ -76,6 +96,7 @@ export default function RebalanceScreen() {
   async function sign(order?: Order) {
     if (signingStore.get() || matching || job || !connected || !address || blocked || !sumOk || editing)
       return;
+    if (!order && review.repeated) return;
     const selected = order ? singleOrderPlan(plan, order, priceOf) : plan;
     signingStore.set({ kind: "rebalance", status: "Confirm in your wallet…" });
     try {
@@ -93,7 +114,9 @@ export default function RebalanceScreen() {
         {
           kind: "rebalance",
           fullPlanOwner:
-            selected.orders.length === plan.orders.length && !plan.scaledBuys ? address : undefined,
+            selected.orders.length === plan.orders.length && !plan.scaledBuys && review.fullEnough
+              ? address
+              : undefined,
           trades: selected.trades,
           total: selected.total,
           minAfter: selected.minAfter,
@@ -141,10 +164,22 @@ export default function RebalanceScreen() {
   } else if (!plan.trades.length) {
     cta = (
       <Cta tone="off" disabled>
-        You&apos;re on target
+        No executable orders
       </Cta>
     );
-    note = "Change your target to rebalance again.";
+    note = plan.band.breached
+      ? "Outside your band. No funded pair meets the $1 minimum."
+      : "No trade is needed at the current minimum.";
+  } else if (review.repeated && !pick) {
+    cta = (
+      <Cta
+        disabled={signing || otherSigning}
+        onClick={() => document.getElementById("order-review")?.scrollIntoView({ block: "center" })}
+      >
+        Review individual orders
+      </Cta>
+    );
+    note = "Choose one order above, then review the updated balances after settlement.";
   } else {
     cta = (
       <Cta
@@ -152,12 +187,16 @@ export default function RebalanceScreen() {
         tone={signing ? "busy" : "primary"}
         disabled={signing || otherSigning}
         aria-busy={signing}
-        onClick={() => sign()}
+        onClick={() => sign(pick?.order)}
       >
         {signing ? (
           <>
             <Spinner />
             {status || "Working…"}
+          </>
+        ) : pick ? (
+          <>
+            Sign {pick.order.from} → {pick.order.to} · {money(pick.order.usd)}
           </>
         ) : plan.orders.length > 1 ? (
           "Sign all orders"
@@ -166,7 +205,9 @@ export default function RebalanceScreen() {
         )}
       </Cta>
     );
-    note = `${due ? "" : "You are inside your band, so rebalancing now is optional. "}${plan.orders.length} sealed order${plan.orders.length === 1 ? "" : "s"}, one signature each.`;
+    note = pick
+      ? "One signature. Check your allocation again if the order fills partially."
+      : `${review.within ? "Inside your band. Trading is optional. " : ""}${plan.orders.length} sealed order${plan.orders.length === 1 ? "" : "s"}, one signature each.`;
   }
 
   return (
@@ -188,7 +229,7 @@ export default function RebalanceScreen() {
             off={totalDrift(rows)}
             info={info}
             hasTrades={hasTrades}
-            breached={due}
+            breached={plan.band.breached}
             lastRebalanced={last ? relativeTime(last, now) : "No local record"}
             now={now}
             onEditTarget={() => setEditing(true)}
@@ -211,11 +252,13 @@ export default function RebalanceScreen() {
               {blocked ||
                 (!sumOk
                   ? "Check target weights"
-                  : due
-                    ? trigger === "quarterly"
-                      ? "Quarterly review due"
-                      : "Drift above 5 points"
-                    : "Monitoring your allocation")}
+                  : plan.band.breached && !hasTrades
+                    ? "Outside your band · no executable orders"
+                    : due
+                      ? trigger === "quarterly"
+                        ? "Quarterly review due"
+                        : "Drift above 5 points"
+                      : "Monitoring your allocation")}
             </strong>
             <p className="mt-1">
               Orders are prepared automatically when any weight moves more than {ABS_BAND_PTS} percentage
@@ -254,7 +297,7 @@ export default function RebalanceScreen() {
         <div className="flex items-center justify-between gap-2.5 px-1.5 pt-4 pb-1.5 text-sm font-medium">
           <span>
             {hasTrades
-              ? `${plan.trades.length} trades · ${money(info.traded)} to trade`
+              ? `Full plan · ${plan.orders.length} order${plan.orders.length === 1 ? "" : "s"} · ${money(info.traded)}`
               : sumOk
                 ? "Nothing to trade"
                 : "Targets need to add up to 100%"}
@@ -268,8 +311,60 @@ export default function RebalanceScreen() {
           <DetailRow label="SAMA fee">
             <FreeFee />
           </DetailRow>
-          <DetailRow label="Reference price">CoinGecko · {clockTime(now)}</DetailRow>
+          <DetailRow label="Reference price">CoinGecko</DetailRow>
         </Collapse>
+        {connected && !blocked && hasTrades && !editing && (
+          <div className="my-3 rounded-2xl border border-cardbd p-4 text-sm">
+            <b>
+              {review.within
+                ? "Inside your band"
+                : pick
+                  ? "One order can bring you back in range"
+                  : review.fullEnough
+                    ? "Several orders needed"
+                    : "The full plan may leave a gap"}
+            </b>
+            {!pick && !review.within && review.repeated && review.candidates[0] && (
+              <p className="mt-2">
+                First step · {review.candidates[0].order.from} → {review.candidates[0].order.to} ·{" "}
+                {money(review.candidates[0].order.usd)}. At the minimum full fill, the largest gap would be{" "}
+                {review.candidates[0].minimumGap.toFixed(2)} pp. Review the next step after settlement.
+              </p>
+            )}
+            <p className="mt-1 text-t2">
+              Largest gap now {review.current.toFixed(2)} pp. If all orders fill at their minimum,{" "}
+              {review.full.toFixed(2)} pp.
+            </p>
+            {pick && (
+              <p className="mt-2">
+                {pick.order.from} → {pick.order.to} · {money(pick.order.usd)}
+                <br />
+                Largest gap at reference prices {pick.gap.toFixed(2)} pp. At minimum receive,{" "}
+                {pick.minimumGap.toFixed(2)} pp for a full fill or {pick.halfGap.toFixed(2)} pp for a half
+                fill.
+              </p>
+            )}
+            {review.repeated && (
+              <p className="mt-2 text-warn">
+                Some orders sell the same token. Sign one at a time so the next approval cannot replace a
+                pending one.
+              </p>
+            )}
+            {pick && !review.repeated && plan.orders.length > 1 && (
+              <button
+                type="button"
+                className="mt-3 font-medium text-act disabled:opacity-50"
+                disabled={!!job || matching || signing || otherSigning}
+                onClick={() => sign()}
+              >
+                Sign all {plan.orders.length} orders · {money(plan.total)}
+              </button>
+            )}
+            <p className="mt-2 text-xs text-t2">
+              Estimates assume unchanged prices. pp means percentage points.
+            </p>
+          </div>
+        )}
         {connected && !blocked && hasTrades && !editing && (
           <OrderReview
             key={address}
@@ -279,6 +374,7 @@ export default function RebalanceScreen() {
             onSign={sign}
           />
         )}
+        {due && !editing && !job && <FindCounterparty order={pick?.order ?? review.candidates[0]?.order} />}
         {due && !editing && !job && env.cluster === "devnet" && (
           <Link
             href="/circles#circle-search"

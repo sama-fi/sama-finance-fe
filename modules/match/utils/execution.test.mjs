@@ -30,6 +30,12 @@ const execution = {
   ],
 };
 const entry = { placed, execution };
+test("test counters and providers are never included in peer totals", () => {
+  const mix = breakdown([entry]);
+  assert.equal(mix.peers, 0);
+  assert.ok(Math.abs(mix.test - 0.7) < 1e-10);
+  assert.equal(mix.provider, 0.2);
+});
 const unmatched = {
   ...execution,
   buy_mint: null,

@@ -6,7 +6,7 @@ import { useMatch } from "@/modules/match/components/match-provider";
 import { useRebalanceReview } from "@/modules/rebalance/hooks/useRebalanceReview";
 import { matchesPlan, type Candidate, type Interest } from "../utils/interest";
 
-type Search = Interest & { token: string; expires: number; match: Candidate | null };
+type Search = Interest & { token: string; expires: number; match: Candidate | null; manualSwap?: boolean };
 type SearchState = {
   search: Search | null;
   status: string;
@@ -123,7 +123,7 @@ function Monitor({
 }) {
   const { plan, due } = useRebalanceReview();
   const { token, expires } = search;
-  const valid = due && matchesPlan(search, plan.orders);
+  const valid = search.manualSwap || (due && matchesPlan(search, plan.orders));
 
   useEffect(() => {
     if (!valid) {

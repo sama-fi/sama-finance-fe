@@ -24,7 +24,14 @@ export class InterestBook {
 
   issue(order: Interest, now: number) {
     this.sweep(now);
-    if (this.tickets.size >= 1000 || order.usd < 1 || order.from === order.to) return;
+    if (
+      this.tickets.size >= 1000 ||
+      !Number.isFinite(order.usd) ||
+      order.usd < 1 ||
+      order.from === order.to ||
+      ![order.from, order.to].every((s) => typeof s === "string" && /^[A-Z0-9]{1,20}$/.test(s))
+    )
+      return;
     const ticket = { ...order, id: randomUUID(), expires: now + 120_000 };
     this.tickets.set(ticket.id, ticket);
     return ticket;

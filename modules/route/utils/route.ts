@@ -108,13 +108,21 @@ async function jupQuote(
     routePlan?: unknown[];
     error?: string;
   };
-  if (!res.ok || !j.outAmount)
+  if (
+    !res.ok ||
+    !j.outAmount ||
+    !j.otherAmountThreshold ||
+    j.inputMint !== from.mint ||
+    j.outputMint !== to.mint ||
+    j.inAmount !== atoms ||
+    j.swapMode !== "ExactIn"
+  )
     throw new RouteError(j.error ?? "Jupiter has no route for this swap right now.");
   const quote: RouteQuote = {
     venue: "jupiter",
     inAtoms: atoms,
     outAtoms: j.outAmount,
-    minOutAtoms: j.otherAmountThreshold ?? j.outAmount,
+    minOutAtoms: j.otherAmountThreshold,
     hops: j.routePlan?.length ?? 1,
     path: [from.symbol, to.symbol],
     impactPct: Number(j.priceImpactPct ?? 0) * 100,
@@ -164,12 +172,20 @@ export async function buildRoute(
  * RPC returns the program's own error and logs, which `describeTxError` turns into a real reason.
  * Resolves to null when the transaction simulates fine (so the failure was in signing or sending).
  */
-export async function simulateFailure(tx: Uint8Array): Promise<{ context: { logs: string[]; err: unknown } } | null> {
+export async function simulateFailure(
+  tx: Uint8Array,
+): Promise<{ context: { logs: string[]; err: unknown } } | null> {
   try {
     const res = await rpc
-      .simulateTransaction(toBase64(tx) as never, { encoding: "base64", sigVerify: false, replaceRecentBlockhash: true })
+      .simulateTransaction(toBase64(tx) as never, {
+        encoding: "base64",
+        sigVerify: false,
+        replaceRecentBlockhash: true,
+      })
       .send();
-    return res.value.err ? { context: { logs: (res.value.logs as string[] | null) ?? [], err: res.value.err } } : null;
+    return res.value.err
+      ? { context: { logs: (res.value.logs as string[] | null) ?? [], err: res.value.err } }
+      : null;
   } catch {
     return null;
   }

@@ -94,6 +94,7 @@ export function outcomeOf(orders: OrderExecution[], expected: number) {
 
 // Weight each submitted order by its original input value. Unsubmitted orders have no execution.
 export function breakdown(orders: OrderExecution[]) {
+  let test = 0;
   let sama = 0,
     provider = 0,
     external = 0,
@@ -105,6 +106,7 @@ export function breakdown(orders: OrderExecution[]) {
     const scale = weight / Number(e.sell_atoms);
     total += weight;
     sama += Number(e.sama_atoms) * scale;
+    for (const f of e.fills) if (f.bot) test += Number(f.give) * scale;
     provider += Number(e.provider_atoms) * scale;
     const left = Number(e.remaining_atoms) * scale;
     if (route?.status === "confirmed") external += left;
@@ -118,7 +120,17 @@ export function breakdown(orders: OrderExecution[]) {
     .sort((a, b) => b.fraction - a.fraction);
   const missing = total ? 1000 - tenths.reduce((s, x) => s + x, 0) : 0;
   for (const { i } of byFraction.slice(0, missing)) tenths[i]!++;
-  return { total, sama, provider, external, remaining, pending, percentages: tenths.map((n) => n / 10) };
+  return {
+    total,
+    sama,
+    test,
+    peers: Math.max(0, sama - test),
+    provider,
+    external,
+    remaining,
+    pending,
+    percentages: tenths.map((n) => n / 10),
+  };
 }
 
 type Balance = { owner?: string; mint: string; uiTokenAmount: { amount: string } };

@@ -330,7 +330,7 @@ export class MatchStore {
         legs: run.legs.map((l) => ({ ...l, share: l.units ? this.legMatched(l) / l.units : 0 })),
         deltas: {},
         headline: all
-          ? `Rebalanced with ${fills.length} trade${fills.length > 1 ? "s" : ""}`
+          ? `${executions.length} order${executions.length > 1 ? "s" : ""} filled`
           : fills.length
             ? "Part of the rebalance settled"
             : "No orders matched this round",
