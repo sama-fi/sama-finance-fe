@@ -13,7 +13,7 @@ export function OrderReview({ input, priceOf, disabled, onSign }: Props) {
   return (
     <section id="order-review" className="mt-3 divide-y divide-cardbd text-[13px]">
       <h3 className="pb-2 font-semibold">
-        {input.review === "hold" ? "Optional orders" : "Review individual orders"}
+        {input.review === "hold" ? "Optional orders" : "Orders, one at a time"}
       </h3>
       {input.plan.orders.map((order) => {
         const { from, to, usd } = order;
@@ -22,7 +22,7 @@ export function OrderReview({ input, priceOf, disabled, onSign }: Props) {
         return (
           <details key={JSON.stringify([from, to, give, minimum])} className="py-2">
             <summary className="cursor-pointer font-medium hover:text-act">
-              Review {from} → {to} · {money(usd)}
+              {from} → {to} · {money(usd)}
             </summary>
             {[from, to].map((symbol) => {
               const row = input.rows.find((r) => r.symbol === symbol);

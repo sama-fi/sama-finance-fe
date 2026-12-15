@@ -3,11 +3,8 @@
 import { LatestNews } from "@/modules/market/components/latest-news";
 
 import { FreeFee } from "@/components/brand/free-fee";
-import Link from "next/link";
-import { env } from "@/lib/env";
 import { useMemo, useState } from "react";
 import { useOpeningSoon } from "@/modules/circles/hooks/useOpeningSoon";
-import { FindCounterparty } from "@/modules/circles/components/find-counterparty";
 import { useCircles } from "@/modules/circles/hooks/useCircles";
 import { OpeningSoon } from "@/modules/circles/components/opening-soon";
 import { JobCta, useJob } from "@/modules/match/components/job-cta";
@@ -179,7 +176,7 @@ export default function RebalanceScreen() {
         Review individual orders
       </Cta>
     );
-    note = "Choose one order above, then review the updated balances after settlement.";
+    note = "Sign one, then re-check after it settles.";
   } else {
     cta = (
       <Cta
@@ -248,7 +245,8 @@ export default function RebalanceScreen() {
         />
         {connected && (
           <div className="mb-3 rounded-2xl border border-cardbd p-3 text-xs text-t2">
-            <strong className="text-sm text-t1" role="status">
+            <div className="flex items-center justify-between gap-3">
+              <strong className="text-sm text-t1" role="status">
               {blocked ||
                 (!sumOk
                   ? "Check target weights"
@@ -260,28 +258,31 @@ export default function RebalanceScreen() {
                         : "Drift above 5 points"
                       : "Monitoring your allocation")}
             </strong>
+              <label className="flex shrink-0 items-center gap-1.5 font-medium text-t1">
+                <input
+                  type="checkbox"
+                  checked={quarterly}
+                  onChange={() => {
+                    if (!toggleQuarterly()) toast.show("Could not save this schedule.", { error: true });
+                  }}
+                />
+                Quarterly review
+              </label>
+            </div>
             <p className="mt-1">
-              Orders are prepared automatically when any weight moves more than {ABS_BAND_PTS} percentage
-              points from target. You sign each order.
+              Orders are prepared when a weight drifts more than {ABS_BAND_PTS} points from target, and you sign each
+              one.
+              {quarterly && (
+                <>
+                  {" "}
+                  Next review {new Date(next).toLocaleDateString("en-US", { dateStyle: "medium", timeZone: "UTC" })}{" "}
+                  UTC, saved in this browser.
+                </>
+              )}
             </p>
-            <label className="mt-2 flex items-center gap-2 font-medium text-t1">
-              <input
-                type="checkbox"
-                checked={quarterly}
-                onChange={() => {
-                  if (!toggleQuarterly()) toast.show("Could not save this schedule.", { error: true });
-                }}
-              />
-              Also review every quarter
-            </label>
-            {quarterly && (
-              <p className="mt-1">
-                Review date ·{" "}
-                {new Date(next).toLocaleDateString("en-US", { dateStyle: "medium", timeZone: "UTC" })} UTC ·
-                Saved in this browser
-              </p>
-            )}
-            <p className="mt-2">Rebalancing manages exposure. It cannot guarantee higher returns.</p>
+            <p className="mt-1 text-[11px] opacity-80">
+              Rebalancing manages exposure. It cannot guarantee higher returns.
+            </p>
           </div>
         )}
         <TradesList
@@ -312,6 +313,7 @@ export default function RebalanceScreen() {
             <FreeFee />
           </DetailRow>
           <DetailRow label="Reference price">CoinGecko</DetailRow>
+          <DetailRow label="Estimates">Assume unchanged prices · pp = percentage points</DetailRow>
         </Collapse>
         {connected && !blocked && hasTrades && !editing && (
           <div className="my-3 rounded-2xl border border-cardbd p-4 text-sm">
@@ -324,16 +326,16 @@ export default function RebalanceScreen() {
                     ? "Several orders needed"
                     : "The full plan may leave a gap"}
             </b>
-            {!pick && !review.within && review.repeated && review.candidates[0] && (
-              <p className="mt-2">
-                First step · {review.candidates[0].order.from} → {review.candidates[0].order.to} ·{" "}
-                {money(review.candidates[0].order.usd)}. At the minimum full fill, the largest gap would be{" "}
-                {review.candidates[0].minimumGap.toFixed(2)} pp. Review the next step after settlement.
-              </p>
-            )}
             <p className="mt-1 text-t2">
-              Largest gap now {review.current.toFixed(2)} pp. If all orders fill at their minimum,{" "}
-              {review.full.toFixed(2)} pp.
+              Largest gap {review.current.toFixed(2)} pp now, {review.full.toFixed(2)} pp if every order fills at
+              its minimum.
+              {!pick && !review.within && review.repeated && review.candidates[0] && (
+                <>
+                  {" "}
+                  Start with {review.candidates[0].order.from} → {review.candidates[0].order.to} ·{" "}
+                  {money(review.candidates[0].order.usd)}.
+                </>
+              )}
             </p>
             {pick && (
               <p className="mt-2">
@@ -345,10 +347,7 @@ export default function RebalanceScreen() {
               </p>
             )}
             {review.repeated && (
-              <p className="mt-2 text-warn">
-                Some orders sell the same token. Sign one at a time so the next approval cannot replace a
-                pending one.
-              </p>
+              <p className="mt-2 text-warn">Some orders sell the same token, so sign them one at a time.</p>
             )}
             {pick && !review.repeated && plan.orders.length > 1 && (
               <button
@@ -360,9 +359,6 @@ export default function RebalanceScreen() {
                 Sign all {plan.orders.length} orders · {money(plan.total)}
               </button>
             )}
-            <p className="mt-2 text-xs text-t2">
-              Estimates assume unchanged prices. pp means percentage points.
-            </p>
           </div>
         )}
         {connected && !blocked && hasTrades && !editing && (
@@ -373,15 +369,6 @@ export default function RebalanceScreen() {
             disabled={!!job || matching || signing || otherSigning}
             onSign={sign}
           />
-        )}
-        {due && !editing && !job && <FindCounterparty order={pick?.order ?? review.candidates[0]?.order} />}
-        {due && !editing && !job && env.cluster === "devnet" && (
-          <Link
-            href="/circles#circle-search"
-            className="mb-3 block text-center text-sm font-semibold underline"
-          >
-            Find a Circle partner with AI
-          </Link>
         )}
         {job ? (
           <JobCta job={job} />

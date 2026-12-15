@@ -144,6 +144,12 @@ export function SwapRemainder({
   const outUi = quote ? Number(quote.outAtoms) / 10 ** dec(to) : 0;
   const minUi = quote ? Number(quote.minOutAtoms) / 10 ** dec(to) : 0;
   const belowLimit = !!quote && !coversRemainder(placed.sellAtoms, placed.minAtoms, atoms, quote.minOutAtoms);
+  // How far the pool floor sits under the share of the signed minimum that this remainder represents.
+  const requiredOut = (BigInt(placed.minAtoms) * BigInt(atoms)) / BigInt(placed.sellAtoms);
+  const shortfallPct =
+    quote && belowLimit && requiredOut > 0n
+      ? Math.max(0, (1 - Number(quote.minOutAtoms) / Number(requiredOut)) * 100)
+      : 0;
 
   async function run() {
     // Read the balance again right now: it may have changed since the card opened.
@@ -152,7 +158,8 @@ export function SwapRemainder({
       setError("Could not verify your balance. Retry before signing.");
       return;
     }
-    if (belowLimit || now - reservedAtoms < BigInt(atoms)) return;
+    // A quote under the signed minimum is allowed only through the explicit "Swap anyway" button.
+    if (now - reservedAtoms < BigInt(atoms)) return;
     if (!address || !a || !b || !usdc || !quote || busy || signingStore.get() || tracking || !canQuote)
       return;
     signingStore.set({ kind: "swap", status: "Checking the unmatched amount…" });
@@ -303,7 +310,9 @@ export function SwapRemainder({
       )}
       {belowLimit && (
         <p role="status" className="mt-2 text-sm text-warn">
-          This quote falls below the proportional minimum you signed. Check for a better price.
+          This pool quote is {shortfallPct.toFixed(2)}% below the share of your signed minimum that this remainder
+          represents. This swap is separate from your order, so you can still swap at this price or keep the{" "}
+          {tokenLabel(from)}.
         </p>
       )}
       {error && !short && !belowLimit && (
@@ -320,16 +329,21 @@ export function SwapRemainder({
         className="mt-3 w-full"
         variant="primary"
         disabled={busy || short || (!quote && !error)}
-        onClick={quote && !belowLimit ? run : () => setAttempt((n) => n + 1)}
+        onClick={quote ? run : () => setAttempt((n) => n + 1)}
       >
         {busy
           ? "Confirm in your wallet…"
-          : belowLimit
-            ? "Refresh quote"
-            : error && !quote
-              ? "Try again"
+          : error && !quote
+            ? "Try again"
+            : belowLimit
+              ? `Swap anyway · ${tokenAmount(units)} ${tokenLabel(from)}`
               : `Swap ${tokenAmount(units)} ${tokenLabel(from)} for ${tokenLabel(to)}`}
       </Button>
+      {belowLimit && !busy && (
+        <Button className="mt-2 w-full" variant="default" onClick={() => setAttempt((n) => n + 1)}>
+          Refresh quote
+        </Button>
+      )}
     </Card>
   );
 }
