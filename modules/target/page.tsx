@@ -216,7 +216,7 @@ export default function TargetScreen() {
           </aside>
           {ok && walletUsd > 0 && (
             <AdvisorCard
-              compact
+              floating
               input={advisorInput}
               marketLoading={marketLoading}
               onApplyTarget={setDraft}

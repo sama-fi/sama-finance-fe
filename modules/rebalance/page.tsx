@@ -26,7 +26,6 @@ import { singleOrderPlan, rebalanceInfo, totalDrift } from "@/modules/portfolio/
 import { CirclesJoined } from "@/modules/rebalance/components/circles-joined";
 import { MixPanel } from "@/modules/rebalance/components/mix-panel";
 import { TradesList } from "@/modules/rebalance/components/trades-list";
-import { AdvisorCard } from "@/modules/rebalance/components/advisor-card";
 import { useMarketRead } from "@/modules/rebalance/hooks/useMarketRead";
 import { ABS_BAND_PTS, reviewOrders, type Order } from "@/modules/portfolio/utils/rebalance-engine";
 import { describeTxError } from "@/lib/tx-error";
@@ -79,7 +78,7 @@ export default function RebalanceScreen() {
         .filter((u) => u.usd >= 1),
     [balances, target, priceOf],
   );
-  const { market, loading: marketLoading } = useMarketRead(rows, priceOf);
+  const { market } = useMarketRead(rows, priceOf);
   const advisorInput = useMemo(
     () => ({ rows, plan, target, untracked, market, review: trigger }) as const,
     [rows, plan, target, untracked, market, trigger],
@@ -426,21 +425,6 @@ export default function RebalanceScreen() {
             {cta}
             <Note>{note}</Note>
           </>
-        )}
-        {sumOk && connected && !blocked && !editing && (
-          <div className="mt-4">
-            <AdvisorCard
-              compact
-              input={advisorInput}
-              marketLoading={marketLoading}
-              onApplyTarget={setTarget}
-              onReview={() =>
-                document
-                  .getElementById("order-review")
-                  ?.scrollIntoView({ behavior: "smooth", block: "center" })
-              }
-            />
-          </div>
         )}
       </OrderPane>
     </TradeGrid>

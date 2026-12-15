@@ -1,7 +1,8 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { motion } from "motion/react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/icons/icon";
 import { Badge, type Tone } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -15,6 +16,10 @@ import {
   advise,
 } from "@/modules/rebalance/utils/advisor";
 import { cx } from "@/utils/cx";
+import { useAssets } from "@/modules/assets/components/assets-provider";
+import { tokenLabel } from "@/modules/swap/utils/quote";
+import { parseIntent } from "@/modules/rebalance/utils/assistant-intents";
+import { AssistantCardView, type AssistantCard } from "@/modules/rebalance/components/assistant-cards";
 
 type AiReply = {
   ticket?: import("@/modules/circles/utils/interest").Ticket;
@@ -52,11 +57,46 @@ export async function askAi(facts: AdviceFacts): Promise<AiReply> {
   return body as AiReply;
 }
 
+/** How long a closed recommendation card stays away before it is shown again. */
+const REMIND_MS = 3 * 60_000;
+
+type ChatMessage = { role: "user" | "assistant"; content: string; card?: AssistantCard };
+
+export type ChatAnswer = {
+  reply: string;
+  action?: { kind: "price" | "circles" | "gauge" | "news"; symbol: string | null };
+};
+
+/** The card an assistant action shows; price and indicator cards need a token. */
+function cardOf(kind: "price" | "circles" | "gauge" | "news", symbol: string | null): AssistantCard | undefined {
+  if (kind === "price" || kind === "gauge") return symbol ? { kind, symbol } : undefined;
+  return { kind, symbol };
+}
+
+export async function askChat(
+  facts: AdviceFacts,
+  messages: ChatMessage[],
+  assets: Array<{ symbol: string; name: string }>,
+): Promise<ChatAnswer> {
+  const res = await fetch("/api/rebalance/chat", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ facts, messages, assets }),
+  });
+  const body = (await res.json().catch(() => ({}))) as Partial<ChatAnswer> & { error?: string };
+  if (!res.ok || !body.reply) throw new Error(body.error ?? "ai_error");
+  return { reply: body.reply, action: body.action };
+}
+
 type Props = {
   input: AdvisorInput;
   marketLoading?: boolean;
   /** Narrow column: the market data is listed per stock instead of as a wide table. */
   compact?: boolean;
+  /** A bar docked at the bottom of the screen that opens upwards, like a chat box, instead of a card in the page. */
+  floating?: boolean;
+  /** The same chat as a full screen of its own (used on phones): always open, fills its parent, no minimize. */
+  page?: boolean;
   onApplyTarget: (t: Target) => void;
   onReview: () => void;
 };
@@ -70,7 +110,8 @@ const quiet =
  * One recommendation first, in full: the one that matters most, with the button that acts on it and the AI beside it.
  * The other notes wait behind one line. There is a single box (the card); everything inside is text and dividers.
  */
-export function AdvisorCard({ input, marketLoading, compact, onApplyTarget, onReview }: Props) {
+export function AdvisorCard({ input, marketLoading, compact, floating, page, onApplyTarget, onReview }: Props) {
+  const [open, setOpen] = useState(false);
   const [more, setMore] = useState(false);
   const [data, setData] = useState(false);
   const insights = useMemo(() => advise(input), [input]);
@@ -79,9 +120,79 @@ export function AdvisorCard({ input, marketLoading, compact, onApplyTarget, onRe
   const [answer, setAnswer] = useState<{ key: string; reply: AiReply } | null>(null);
   const ask = useMutation({
     mutationFn: () => askAi(facts),
-    onSuccess: (reply) => setAnswer({ key, reply }),
+    onSuccess: (reply) => {
+      setAnswer({ key, reply });
+      setOpen(true);
+    },
   });
+  useEffect(() => {
+    if (!floating || !open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [floating, open]);
   const fresh = answer?.key === key ? answer.reply : null;
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [draft, setDraft] = useState("");
+  const chat = useMutation({
+    mutationFn: (history: ChatMessage[]) =>
+      askChat(
+        facts,
+        history.map(({ role, content }) => ({ role, content })),
+        known.map(({ symbol, name }) => ({ symbol, name })),
+      ),
+    onSuccess: ({ reply, action }) =>
+      setMessages((m) => [
+        ...m,
+        { role: "assistant", content: reply, card: action ? cardOf(action.kind, action.symbol) : undefined },
+      ]),
+  });
+  const chatEnd = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    chatEnd.current?.scrollIntoView({ block: "end" });
+  }, [messages, chat.isPending, open]);
+  const { bySymbol } = useAssets();
+  const known = useMemo(
+    () => Object.values(bySymbol).map((a) => ({ symbol: a.symbol, label: a.label, name: a.name })),
+    [bySymbol],
+  );
+  const send = (text: string) => {
+    const content = text.trim().slice(0, 600);
+    if (!content || chat.isPending) return;
+    const next: ChatMessage[] = [...messages, { role: "user", content }];
+    setDraft("");
+    setOpen(true);
+    // Lookups the app can answer from its own data (Circles, prices) are shown directly, without the AI.
+    const intent = parseIntent(content, known);
+    if (intent) {
+      // A follow-up without a token ("and the chart?", "the news") means the one just shown; if there is none, the AI
+      // reads the conversation and asks or decides.
+      const recent = [...messages].reverse().find((m) => m.card?.symbol)?.card?.symbol ?? null;
+      const symbol = intent.symbol ?? (intent.kind === "price" || intent.kind === "gauge" ? recent : null);
+      const card = cardOf(intent.kind, symbol);
+      if (card) {
+        const what = {
+          circles: symbol ? `Here are the busiest Circles with ${tokenLabel(symbol)}.` : "Here are the busiest Circles.",
+          news: symbol ? `Here is the latest ${tokenLabel(symbol)} news.` : "Here is the latest crypto market news.",
+          price: `Here is ${symbol ? tokenLabel(symbol) : "the price"}.`,
+          gauge: `Here is how the indicators read ${symbol ? tokenLabel(symbol) : ""}.`,
+        }[intent.kind];
+        setMessages([...next, { role: "assistant", content: what, card }]);
+        return;
+      }
+    }
+    setMessages(next);
+    chat.mutate(next);
+  };
+  const lead = input.rows.find((r) => r.symbol !== "USDC")?.symbol;
+  const suggestions = [
+    "Why rebalance now?",
+    "Top Circles",
+    lead ? `Price of ${tokenLabel(lead)}` : "Price of NVDAx",
+    lead ? `Indicators for ${tokenLabel(lead)}` : "Indicators for NVDAx",
+    lead ? `News on ${tokenLabel(lead)}` : "Market news",
+    "What is my biggest risk?",
+  ];
   const error = ask.isError
     ? (NOTE[ask.error.message] ?? "The AI could not answer. The advice here still applies.")
     : null;
@@ -94,44 +205,66 @@ export function AdvisorCard({ input, marketLoading, compact, onApplyTarget, onRe
   const rest = insights.filter((i) => i !== hero);
   const act = (i: Insight) => (i.action!.kind === "setTarget" ? onApplyTarget(i.action!.target) : onReview());
 
-  return (
-    <Card className={cx("p-4!", !compact && "mt-4")}>
-      <div className="flex items-baseline justify-between gap-3">
-        <b className="text-sm font-semibold">Smart advice</b>
-        <span className="text-xs text-t3">From your wallet</span>
-      </div>
+  // Docked to the right edge or open at the bottom, remembered in this browser. Closing the recommendation card only
+  // snoozes it: while the advice still asks for something it comes back every REMIND_MS. The key ignores the figures so
+  // a price tick does not count as a new recommendation.
+  const [side, setSide] = useState({ ready: false, collapsed: false, seen: "", seenAt: 0 });
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 15_000);
+    return () => window.clearInterval(id);
+  }, []);
+  useEffect(() => {
+    try {
+      setSide({
+        ready: true,
+        collapsed: localStorage.getItem("sama-advisor-collapsed") === "1",
+        seen: sessionStorage.getItem("sama-advisor-seen") ?? "",
+        seenAt: Number(sessionStorage.getItem("sama-advisor-seen-at")) || 0,
+      });
+    } catch {
+      setSide((x) => ({ ...x, ready: true }));
+    }
+  }, []);
+  const heroKey = hero ? `${hero.id}|${hero.title}` : "";
+  const markSeen = () => {
+    const at = Date.now();
+    setSide((x) => ({ ...x, seen: heroKey, seenAt: at }));
+    setNow(at);
+    try {
+      sessionStorage.setItem("sama-advisor-seen", heroKey);
+      sessionStorage.setItem("sama-advisor-seen-at", String(at));
+    } catch {
+      /* private mode: the card may show again, which is harmless */
+    }
+  };
+  const setCollapsed = (collapsed: boolean) => {
+    setSide((x) => ({ ...x, collapsed }));
+    if (collapsed) setOpen(false);
+    try {
+      localStorage.setItem("sama-advisor-collapsed", collapsed ? "1" : "0");
+    } catch {
+      /* not remembered */
+    }
+  };
+  // Only a recommendation that asks for something (a warning, or one with an action) is worth a card.
+  const isNew = !!hero && (hero.level === "warn" || !!hero.action) && (heroKey !== side.seen || now - side.seenAt >= REMIND_MS);
 
-      <div className={cx("mt-2.5 flex gap-2.5", compact ? "flex-col" : "flex-wrap items-center gap-x-4")}>
-        {hero && (
-          <div className={cx("flex items-start gap-2", !compact && "min-w-[220px] flex-1")}>
-            <i className={cx("mt-[7px] size-2 shrink-0 rounded-full", DOT[hero.level])} aria-hidden="true" />
-            <div className="min-w-0">
-              <h3 className="text-[15px] leading-snug font-semibold">{hero.title}</h3>
-              <p className="text-[13px] leading-snug text-t2">{hero.detail}</p>
-            </div>
-          </div>
-        )}
-        <div className={cx("flex gap-2", !compact && "shrink-0")}>
-          {hero?.action && (
-            <button type="button" className={solid} onClick={() => act(hero)}>
-              {hero.action.label}
-            </button>
-          )}
-          {!empty && !fresh && (
-            <button
-              type="button"
-              className={hero?.action ? quiet : solid}
-              disabled={ask.isPending}
-              onClick={() => ask.mutate()}
-              title="Reads your holdings, prices and company figures, then explains the plan. It never sees your address."
-            >
-              {ask.isPending ? "Thinking…" : error ? "Try again" : "Ask AI"}
-            </button>
-          )}
-        </div>
-      </div>
-      {error && <p className="mt-2 text-xs text-t3">{error}</p>}
-
+  const errorEl = error && <p className="mt-2 text-xs text-t3">{error}</p>;
+  const askButton =
+    !empty && !fresh ? (
+      <button
+        type="button"
+        className={hero?.action ? quiet : solid}
+        disabled={ask.isPending}
+        onClick={() => ask.mutate()}
+        title="Reads your holdings, prices and company figures, then explains the plan. It never sees your address."
+      >
+        {ask.isPending ? "Thinking…" : error ? "Try again" : "Ask AI"}
+      </button>
+    ) : null;
+  const details = (
+    <>
       {fresh && (
         <div className="mt-3 flex flex-col gap-2.5 border-t border-cardbd pt-3">
           <div className="flex flex-wrap items-center gap-2">
@@ -215,6 +348,293 @@ export function AdvisorCard({ input, marketLoading, compact, onApplyTarget, onRe
           {compact ? <MarketList input={input} /> : <MarketTable input={input} loading={!!marketLoading} />}
         </section>
       )}
+    </>
+  );
+
+  if (floating || page) {
+    const isOpen = !!page || open;
+    const chatError = chat.isError
+      ? (NOTE[chat.error.message] ?? "The AI could not answer. The advice above still applies.")
+      : null;
+    if (!side.ready) return <div className="h-28" aria-hidden="true" />;
+    if (side.collapsed && !page)
+      return (
+        <>
+          <div className="h-20" aria-hidden="true" />
+          <div className="pointer-events-none fixed right-5 bottom-5 z-40 flex flex-col items-end gap-3 phone:right-4 phone:bottom-24">
+            {isNew && hero && (
+              <motion.div
+                key={heroKey}
+                initial={{ opacity: 0, y: 12, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ type: "spring", stiffness: 260, damping: 24 }}
+                role="status"
+                className="pointer-events-auto w-[min(300px,calc(100vw-2rem))] rounded-2xl border border-cardbd bg-[color-mix(in_srgb,var(--s1)_95%,transparent)] p-3.5 shadow-[0_10px_40px_rgba(0,0,0,.45)] backdrop-blur-xl"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-1.5 text-[11px] font-medium text-t3">
+                    <i className={cx("size-1.5 rounded-full", DOT[hero.level])} aria-hidden="true" />
+                    Smart advice · New
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Dismiss"
+                    onClick={markSeen}
+                    className="grid size-6 place-items-center rounded-full text-t3 transition hover:bg-hov hover:text-t1"
+                  >
+                    <Icon name="close" size={14} />
+                  </button>
+                </div>
+                <b className="mt-1.5 block text-[14px] leading-snug">{hero.title}</b>
+                <p className="mt-0.5 line-clamp-3 text-[13px] leading-snug text-t2">{hero.detail}</p>
+                <div className="mt-3 flex gap-2">
+                  {hero.action && (
+                    <button
+                      type="button"
+                      className={solid}
+                      onClick={() => {
+                        markSeen();
+                        act(hero);
+                      }}
+                    >
+                      {hero.action.label}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className={quiet}
+                    onClick={() => {
+                      markSeen();
+                      setCollapsed(false);
+                      setOpen(true);
+                    }}
+                  >
+                    Open
+                  </button>
+                </div>
+              </motion.div>
+            )}
+            <button
+              type="button"
+              aria-label={isNew ? "Open Smart advice, new recommendation" : "Open Smart advice"}
+              onClick={() => {
+                markSeen();
+                setCollapsed(false);
+              }}
+              className="pointer-events-auto relative grid size-12 place-items-center rounded-full border border-cardbd bg-[color-mix(in_srgb,var(--s1)_92%,transparent)] text-t1 shadow-[0_10px_30px_rgba(0,0,0,.45)] backdrop-blur-xl transition hover:bg-hov active:scale-95"
+            >
+              <Icon name="robot" size={20} />
+              {isNew && (
+                <span className="absolute top-1 right-1 size-2.5 rounded-full bg-warn ring-2 ring-[var(--s1)]" aria-hidden="true" />
+              )}
+            </button>
+          </div>
+        </>
+      );
+    return (
+      <>
+        {!page && <div className="h-28" aria-hidden="true" />}
+        <div
+          className={
+            page
+              ? "flex h-full min-h-0 flex-col"
+              : "pointer-events-none fixed inset-x-0 bottom-5 z-40 flex justify-center px-4 phone:bottom-24"
+          }
+        >
+          <section
+            aria-label="Smart advice"
+            className={cx(
+              page
+                ? "flex min-h-0 w-full flex-1 flex-col"
+                : "pointer-events-auto w-full max-w-[640px] overflow-hidden rounded-3xl border border-cardbd bg-[color-mix(in_srgb,var(--s1)_92%,transparent)] shadow-[0_10px_40px_rgba(0,0,0,.45)] backdrop-blur-xl",
+            )}
+          >
+            {isOpen && (
+              <div
+                className={cx(
+                  "overflow-y-auto",
+                  page ? "min-h-0 flex-1 px-1 pt-1 pb-3" : "max-h-[60dvh] border-b border-cardbd px-4 pt-3 pb-4",
+                )}
+              >
+                <div className="flex items-center justify-between gap-3">
+                  {page ? <span /> : <b className="text-sm font-semibold">Smart advice</b>}
+                  {!page && (
+                    <span className="flex items-center gap-0.5">
+                      <button
+                        type="button"
+                        aria-label="Minimize to the side"
+                        title="Minimize to the side"
+                        onClick={() => setCollapsed(true)}
+                        className="grid size-8 place-items-center rounded-full text-t2 transition hover:bg-hov hover:text-t1"
+                      >
+                        <Icon name="chev-right" size={16} />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Close advice"
+                        onClick={() => setOpen(false)}
+                        className="grid size-8 place-items-center rounded-full text-t2 transition hover:bg-hov hover:text-t1"
+                      >
+                        <Icon name="close" size={16} />
+                      </button>
+                    </span>
+                  )}
+                </div>
+                {hero && (
+                  <div className="mt-2 flex items-start gap-2">
+                    <i className={cx("mt-[7px] size-2 shrink-0 rounded-full", DOT[hero.level])} aria-hidden="true" />
+                    <div className="min-w-0">
+                      <h3 className="text-[15px] leading-snug font-semibold">{hero.title}</h3>
+                      <p className="text-[13px] leading-snug text-t2">{hero.detail}</p>
+                      {hero.action && (
+                        <button type="button" className={cx(solid, "mt-2")} onClick={() => act(hero)}>
+                          {hero.action.label}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+                {errorEl}
+                {details}
+                {!empty && (
+                  <div className="mt-3 flex flex-col gap-2.5 border-t border-cardbd pt-3">
+                    {messages.length === 0 && (
+                      <div className="flex flex-wrap gap-2">
+                        {suggestions.map((q) => (
+                          <button key={q} type="button" className={quiet} onClick={() => send(q)}>
+                            {q}
+                          </button>
+                        ))}
+                        {!fresh && (
+                          <button type="button" className={quiet} disabled={ask.isPending} onClick={() => ask.mutate()}>
+                            {ask.isPending ? "Thinking…" : "Full analysis"}
+                          </button>
+                        )}
+                      </div>
+                    )}
+                    {messages.map((m, i) =>
+                      m.role === "user" ? (
+                        <p key={i} className="ml-auto max-w-[85%] rounded-2xl bg-field px-3 py-2 text-[13px] leading-snug">
+                          {m.content}
+                        </p>
+                      ) : (
+                        m.card ? (
+                          <div key={i} className="rounded-2xl border border-cardbd bg-field/40 p-3.5">
+                            <p className="mb-3 text-[12.5px] leading-snug text-t2">{m.content}</p>
+                            <AssistantCardView card={m.card} />
+                          </div>
+                        ) : (
+                          <p key={i} className="max-w-[92%] text-[13px] leading-snug text-t1">
+                            {m.content}
+                          </p>
+                        )
+                      ),
+                    )}
+                    {chat.isPending && <p className="text-[13px] text-t3">Thinking…</p>}
+                    {chatError && <p className="text-xs text-t3">{chatError}</p>}
+                    {messages.length > 0 && (
+                      <p className="text-[11.5px] text-t3">
+                        AI can be wrong. It only uses the numbers from your wallet and cannot place orders.
+                      </p>
+                    )}
+                    <div ref={chatEnd} />
+                  </div>
+                )}
+              </div>
+            )}
+            <div className={cx("flex flex-col gap-2", page ? "pt-1 pb-1" : "px-3 pt-2.5 pb-3")}>
+              {!isOpen && hero && (
+                <div className="flex items-center gap-2 px-1">
+                  <i className={cx("size-2 shrink-0 rounded-full", DOT[hero.level])} aria-hidden="true" />
+                  <button
+                    type="button"
+                    onClick={() => setOpen(true)}
+                    className="min-w-0 flex-1 truncate text-left text-[13px] font-semibold focus-visible:outline-2 focus-visible:outline-ac"
+                  >
+                    {hero.title}
+                    <span className="ml-2 font-normal text-t2 phone:hidden">{hero.detail}</span>
+                  </button>
+                  {hero.action && (
+                    <button type="button" className={solid} onClick={() => act(hero)}>
+                      {hero.action.label}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    aria-label="Minimize to the side"
+                    title="Minimize to the side"
+                    onClick={() => setCollapsed(true)}
+                    className="grid size-8 shrink-0 place-items-center rounded-full text-t2 transition hover:bg-hov hover:text-t1"
+                  >
+                    <Icon name="chev-right" size={16} />
+                  </button>
+                </div>
+              )}
+              <form
+                className="flex h-12 items-center gap-2 rounded-full bg-field pr-1.5 pl-4"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  send(draft);
+                }}
+              >
+                <Icon name="robot" size={18} className="shrink-0 text-t2" />
+                <input
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  onFocus={() => !empty && setOpen(true)}
+                  disabled={empty}
+                  maxLength={600}
+                  aria-label="Ask about your portfolio"
+                  placeholder={empty ? "Add funds to ask about your portfolio" : "Ask about your portfolio…"}
+                  className="min-w-0 flex-1 bg-transparent text-[14px] text-t1 outline-none placeholder:text-t3"
+                />
+                <button
+                  type="submit"
+                  aria-label="Send"
+                  disabled={empty || !draft.trim() || chat.isPending}
+                  className="grid size-9 shrink-0 place-items-center rounded-full bg-ac text-acink transition hover:opacity-90 active:scale-95 disabled:opacity-40"
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M12 19V5" />
+                    <path d="M5 12l7-7 7 7" />
+                  </svg>
+                </button>
+              </form>
+            </div>
+          </section>
+        </div>
+      </>
+    );
+  }
+
+  return (
+    <Card className={cx("p-4!", !compact && "mt-4")}>
+      <div className="flex items-baseline justify-between gap-3">
+        <b className="text-sm font-semibold">Smart advice</b>
+        <span className="text-xs text-t3">From your wallet</span>
+      </div>
+
+      <div className={cx("mt-2.5 flex gap-2.5", compact ? "flex-col" : "flex-wrap items-center gap-x-4")}>
+        {hero && (
+          <div className={cx("flex items-start gap-2", !compact && "min-w-[220px] flex-1")}>
+            <i className={cx("mt-[7px] size-2 shrink-0 rounded-full", DOT[hero.level])} aria-hidden="true" />
+            <div className="min-w-0">
+              <h3 className="text-[15px] leading-snug font-semibold">{hero.title}</h3>
+              <p className="text-[13px] leading-snug text-t2">{hero.detail}</p>
+            </div>
+          </div>
+        )}
+        <div className={cx("flex gap-2", !compact && "shrink-0")}>
+          {hero?.action && (
+            <button type="button" className={solid} onClick={() => act(hero)}>
+              {hero.action.label}
+            </button>
+          )}
+          {askButton}
+        </div>
+      </div>
+      {errorEl}
+      {details}
     </Card>
   );
 }
