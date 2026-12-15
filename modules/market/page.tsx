@@ -25,7 +25,7 @@ export default function MarketsPage() {
   const [view, setView] = useState<MarketView>("list");
 
   const [shown, setShown] = useState(60);
-  const volume = all.reduce((s, x) => s + x.volume24h, 0);
+  const fills = all.reduce((s, x) => s + (x.fills24h ?? 0), 0);
   const matched = all.reduce((s, x) => s + x.matched24h, 0);
   const stocks = useMemo(() => filterStocks(all, { query, tab, held: (sym) => balanceOf(sym) * priceOf(sym) }), [all, query, tab, balanceOf, priceOf]);
 
@@ -42,7 +42,9 @@ export default function MarketsPage() {
     <div className="mx-auto w-full max-w-300">
       <h1 className="text-[26px] font-semibold tracking-tight">Markets</h1>
       <p className="mt-1 mb-6 text-sm text-t2">
-        <b className="font-semibold text-t1">{compactMoney(volume)}</b> traded today · <b className="font-semibold text-match">{compactMoney(matched)}</b> matched in SAMA
+        {all[0]?.fills24h == null ? "Checking 24h matches…" : <>
+          <b className="font-semibold text-t1">{fills.toLocaleString("en-US")}</b> stock fills · <b className="font-semibold text-match">{compactMoney(matched)}</b> matched in SAMA over 24h
+        </>}
       </p>
       {isLoading && (
         <section className="mb-7" aria-hidden><Skeleton className="mb-3 h-6 w-44" /><div className="flex gap-3 overflow-hidden">{Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="h-28 w-52 shrink-0 rounded-[20px]" />)}</div></section>

@@ -4,7 +4,7 @@ export type Execution = {
   owner: string; sell_mint: string; buy_mint: string | null;
   sell_atoms: string; sama_atoms: string; provider_atoms: string; received_atoms: string; remaining_atoms: string;
   status: "filled" | "partial" | "unmatched" | "open"; final: boolean;
-  fills: { sig: string; ring: number; give: string; receive: string; source: "sama" | "provider"; supplier: string; bot: boolean }[];
+  fills: { saved_usd?: number | null; sig: string; ring: number; give: string; receive: string; source: "sama" | "provider"; supplier: string; bot: boolean }[];
 };
 export type RouteReceipt = { signature: string; status: "pending" | "confirmed" | "failed"; received?: string };
 export type OrderExecution = {

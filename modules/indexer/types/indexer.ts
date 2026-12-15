@@ -12,8 +12,9 @@ export type IdxRoundDetail = IdxRound & {
 /** Who made a Circle by paying the creation fee. Circles that opened by themselves from a first match have none. */
 export type IdxCreator = { address: string; at: number; fee_sig: string; fee_usd: number };
 export type IdxCircleFee = { enabled: boolean; fee_usd: number; treasury: string | null; symbol: string; mint: string | null; decimals: number };
-export type IdxCircle = { id: string; creator?: IdxCreator | null; a: string; b: string; people: number; fills: number; rings: number; volume_usd: number; volume_24h_usd: number; fills_24h: number; last_at: number; first_at: number };
-export type IdxCircleDetail = IdxCircle & { matches: { owner: string; bot: boolean; sig: string; ts: number; round: number; sell: string; buy: string; usd: number; give: string; receive: string }[] };
+export type FillSavings = { usd: number; quote_atoms: string; delta_atoms: string; buy_decimals: number; price_e8: string; at: number; slot: number; pools: string[] };
+export type IdxCircle = { saved_24h_usd?: number | null; compared_fills_24h?: number; id: string; creator?: IdxCreator | null; a: string; b: string; people: number; fills: number; rings: number; volume_usd: number; volume_24h_usd: number; fills_24h: number; last_at: number; first_at: number };
+export type IdxCircleDetail = IdxCircle & { matches: { savings?: FillSavings | null; owner: string; bot: boolean; sig: string; ts: number; round: number; sell: string; buy: string; usd: number; give: string; receive: string }[] };
 export type IdxAddress = {
   address: string;
   bot: boolean;
@@ -21,8 +22,8 @@ export type IdxAddress = {
   orders: { order: string; round: number; sell: string; sell_amount: string; status: string; sig: string; ts: number }[];
   fills: { round: number; sell: string; buy: string; give: string; receive: string; usd: number; circle: string; sig: string; ts: number }[];
 };
-export type IdxActivity = { order?: string; order_amount_ui?: number; id: string; sig: string; ts: number; kind: "match"; sell: string; buy: string; sell_symbol: string; buy_symbol: string; give_ui: number; receive_ui: number; usd: number; round: number; circle: string };
-export type IdxVolume = { hours: number; items: { symbol: string; mint: string; volume_usd: number; fills: number }[] };
+export type IdxActivity = { saved_usd?: number | null; order?: string; order_amount_ui?: number; id: string; sig: string; ts: number; kind: "match"; sell: string; buy: string; sell_symbol: string; buy_symbol: string; give_ui: number; receive_ui: number; usd: number; round: number; circle: string };
+export type IdxVolume = { hours: number; orders?: { mint: string; submitted_usd: number; matched_usd: number; fills: number }[]; items: { symbol: string; mint: string; volume_usd: number; fills: number }[] };
 export type IdxChart = { days: number; series: Record<string, Array<[number, number]>>; thin?: string[] };
 export type IdxOhlc = { days: number; series: Record<string, Array<[number, number, number, number, number]>> };
 export type IdxPricebook = { hours: number; items: { round: number; ts: number; p: Record<string, number> }[] };

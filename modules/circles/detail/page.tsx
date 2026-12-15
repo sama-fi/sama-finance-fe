@@ -21,6 +21,8 @@ import { HistoryChart, RangeSelect } from "@/modules/charts/components/history-c
 import { useRange } from "@/modules/charts/hooks/useRange";
 import { ratioSeries } from "@/modules/charts/utils/series";
 import { compactAmount } from "@/lib/format";
+import { SavedFees, SavingsNote } from "../components/saved-fees";
+import { useFeeSavings } from "../hooks/useFeeSavings";
 import { toCircle } from "../hooks/useCircles";
 import type { ClosedMatch } from "../types/circles";
 import { shortAddress } from "@/lib/format";
@@ -35,7 +37,8 @@ export default function CirclePage({ id }: { id: string }) {
   const chartQ = useFetchChart(id ? id.toUpperCase().split("-") : [], range);
   const chartSeries = chartQ.data?.series ?? {};
 
-  const circle = detail ? toCircle(detail, now) : null;
+  const estimate = useFeeSavings();
+  const circle = detail ? toCircle(detail, now, estimate) : null;
 
   if (q.isPending) return <SkeletonPage rows={4} />;
   if (!circle || !detail) {
@@ -49,7 +52,10 @@ export default function CirclePage({ id }: { id: string }) {
   }
 
   const name = `${tokenLabel(circle.a)} ↔ ${tokenLabel(circle.b)}`;
-  const matches: ClosedMatch[] = detail.matches.map((m, i) => ({ id: m.sig + i, title: `${tokenLabel(m.sell.replace(/x$/i, "").toUpperCase())} sold, ${money(m.usd, 2)}`, detail: `round ${m.round} · ${shortAddress(m.owner, 4, 4)}`, at: m.ts }));
+  const matches: ClosedMatch[] = detail.matches.map((m, i) => ({
+    sig: m.sig, savedUsd: m.savings?.usd,
+    comparison: m.savings ? `Received ${Number(m.receive) / 10 ** m.savings.buy_decimals} ${m.buy} · Meteora quoted ${Number(m.savings.quote_atoms) / 10 ** m.savings.buy_decimals} ${m.buy} at slot ${m.savings.slot}` : undefined,
+    id: m.sig + i, title: `${m.sell} sold, ${money(m.usd, 2)}`, detail: `round ${m.round} · ${shortAddress(m.owner, 4, 4)}`, at: m.ts }));
   // An indexer older than this build sends no 24h figure for one Circle: add up the matches of the last day instead.
   const matched24h = Number.isFinite(circle.matchedUsd) ? circle.matchedUsd : detail.matches.filter((m) => m.ts >= now - 86_400_000).reduce((sum, m) => sum + m.usd, 0);
   const stats: Array<[string, string]> = [
@@ -76,6 +82,8 @@ export default function CirclePage({ id }: { id: string }) {
             <CircleBadge status={circle.status} />
           </h1>
           <p className="mt-1 text-sm text-t2">{detail.people} wallets have settled here, {detail.rings} rings so far. Orders are matched together when each round closes.</p>
+          <p className="mt-2 text-sm">Saved in 24h · <SavedFees circle={circle} /></p>
+          <SavingsNote />
           <CircleCreator creator={detail.creator} />
         </div>
         <div className="flex gap-2 phone:w-full">

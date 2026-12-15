@@ -5,7 +5,8 @@ export function sortCircles(list: Circle[], sort: CircleSort): Circle[] {
   const by: Record<CircleSort, (a: Circle, b: Circle) => number> = {
     matched: (a, b) => b.matchedUsd - a.matchedUsd,
     people: (a, b) => b.people - a.people,
-    saved: (a, b) => b.savedPct - a.savedPct,
+    saved: (a, b) => Number(b.savedUsd != null) - Number(a.savedUsd != null)
+      || (b.savedUsd ?? b.estimatedFees ?? -Infinity) - (a.savedUsd ?? a.estimatedFees ?? -Infinity) || b.matchedUsd - a.matchedUsd,
     latest: (a, b) => a.lastMinutes - b.lastMinutes,
   };
   return [...list].sort(by[sort]);

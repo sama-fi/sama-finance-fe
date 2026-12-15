@@ -19,7 +19,7 @@ function Tile({ s }: { s: Stock }) {
         <b className="font-semibold">{tokenLabel(symbol)}</b>
         <span className={cx("font-medium tabular-nums", s.change24h >= 0 ? "text-pos" : "text-neg")}>{pct(s.change24h)}</span>
       </span>
-      <small className="-mt-1.5 text-xs text-t3">{compactMoney(s.matched24h)} matched</small>
+      <small className="-mt-1.5 text-xs text-t3">{s.fills24h == null ? "–" : compactMoney(s.matched24h)} matched</small>
     </Link>
   );
 }

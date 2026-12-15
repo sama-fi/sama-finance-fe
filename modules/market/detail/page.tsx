@@ -33,13 +33,13 @@ export default function StockPage({ symbol }: { symbol: string }) {
   const { bySymbol, isLoading } = useAssets();
   const { circles: allCircles } = useCircles();
   const found = bySymbol[symbol.toUpperCase()];
-  const stock = found && found.kind === "stock" ? { ...found, spark: [] as number[] } : undefined;
+  const stock = found && found.kind === "stock" ? found : undefined;
 
   if (isLoading) return <SkeletonPage rows={4} />;
 
   // SOL is not a SAMA market (it pays network fees and has no Circle), but it has a real price, chart and balance.
   if (found?.symbol === "SOL") {
-    const sol = { ...found, spark: [] as number[] };
+    const sol = found;
     const heldSol = balanceOf("SOL");
     return (
       <div className="mx-auto w-full max-w-300">

@@ -10,6 +10,7 @@ import { buttonClass } from "@/components/ui/button";
 import { CreateCircleModal } from "./components/create-circle-modal";
 import { useOpeningSoon } from "./hooks/useOpeningSoon";
 import { OpeningSoon } from "./components/opening-soon";
+import { SavingsNote } from "./components/saved-fees";
 import { CircleList } from "./components/circle-list";
 import { SkeletonList } from "@/components/ui/skeleton";
 import { CirclesStats } from "./components/circles-stats";
@@ -59,6 +60,7 @@ export default function CirclesPage() {
         <OpeningSoon circles={opening} loading={opening.loading} />
       </div>
       <CirclesToolbar tab={tab} onTab={setTab} counts={{ all: CIRCLES.length, yours: CIRCLES.filter((c) => c.mine).length }} sort={sort} onSort={setSort} view={view} onView={setView} />
+      <SavingsNote />
       {isPending ? <SkeletonList rows={8} /> : list.length ? <><CircleList circles={list.slice(0, shown)} view={view} /><ShowMore shown={Math.min(shown, list.length)} total={list.length} onMore={() => setShown((n) => n + 60)} /></> : <p className="py-6 text-t3">{tab === "yours" ? "You have not created a Circle yet. Press Create a Circle to open one." : "No pairs yet."}</p>}
       {creating && <CreateCircleModal existing={new Set(all.map((c) => c.id))} onClose={() => setCreating(false)} />}
     </div>

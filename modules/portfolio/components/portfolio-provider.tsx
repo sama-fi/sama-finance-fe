@@ -79,7 +79,7 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
         sig: a.sig,
         circleId: a.circle,
         circleName: `${a.sell_symbol} · ${a.buy_symbol}`,
-        savedUsd: 0,
+        savedUsd: a.saved_usd ?? null,
       }));
     return [...swaps, ...received].sort((x, y) => y.ts - x.ts);
   }, [activityQuery.data, faucetHistory]);

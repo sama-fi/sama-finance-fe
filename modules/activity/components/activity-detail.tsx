@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { MatchBar } from "@/components/ui/match-bar";
+import { SavingAmount } from "@/modules/circles/components/saved-fees";
 import { KeyValue } from "@/components/ui/key-value";
 import { Drawer } from "@/components/ui/drawer";
 import { money, tokenAmountPrecise } from "@/lib/format";
@@ -39,6 +40,7 @@ function Body({ a }: { a: Activity }) {
           </KeyValue>
         )}
         {a.orderAmount && <KeyValue label="Original order">{tokenAmountPrecise(a.orderAmount, a.from[0])} {tokenLabel(a.from[0])}</KeyValue>}
+        {a.savedUsd != null && <KeyValue label="Saved vs Meteora quote"><SavingAmount value={a.savedUsd} /></KeyValue>}
         <KeyValue label="Circle">
           {a.circleId ? (
             <Link href={`/circles/${a.circleId}`} className="text-act hover:underline">

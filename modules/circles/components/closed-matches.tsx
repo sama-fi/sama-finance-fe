@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { Icon } from "@/components/icons/icon";
 import { Card } from "@/components/ui/card";
+import { txUrl } from "@/lib/solana";
+import { SavingAmount } from "./saved-fees";
 import { clockTime } from "@/lib/format";
 import type { ClosedMatch } from "../types/circles";
 
@@ -25,8 +27,11 @@ export function ClosedMatches({ matches }: { matches: ClosedMatch[] }) {
           <span className="flex flex-1 flex-col leading-tight">
             <b className="text-sm font-semibold tabular-nums">{m.title}</b>
             <small className="mt-0.5 text-xs text-t2">{m.detail}</small>
+            {m.savedUsd != null && <small className="mt-1 text-xs text-t2">
+              <SavingAmount value={m.savedUsd} /> vs quote · {m.comparison}
+            </small>}
           </span>
-          <span className="text-xs text-t3">{clockTime(m.at)}</span>
+          <a href={txUrl(m.sig)} target="_blank" rel="noreferrer" className="text-xs text-act hover:underline">{clockTime(m.at)} ↗</a>
         </div>
       ))}
       {(left > 0 || shown > FIRST) && matches.length > FIRST && (

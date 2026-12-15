@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
+import { SavingAmount } from "@/modules/circles/components/saved-fees";
 import { ExecutionBreakdown } from "./execution-breakdown";
 import { txUrl } from "@/lib/solana";
 import Link from "next/link";
@@ -111,7 +112,7 @@ function SwapDetail({ run, result }: { run: MatchRun; result: SwapResult }) {
       <KeyValue label="Minimum for full order">{tokenAmountPrecise(result.minReceive, result.to)} {tokenLabel(result.to)}</KeyValue>
       {result.executions[0]?.execution.fills.map(f =>
         <a key={f.ring} className="block py-1.5 text-sm text-act hover:underline" target="_blank" rel="noreferrer" href={txUrl(f.sig)}>
-          View ring #{f.ring + 1} on Solana
+          View ring #{f.ring + 1} on Solana{f.saved_usd != null && <> · <SavingAmount value={f.saved_usd} /> vs Meteora quote</>}
         </a>)}
       {run.outcome === "full" && <JupiterGapRow from={result.from} to={result.to} units={result.amount} />}
       {result.circleId && result.matchedUnits > 0 && (
@@ -147,7 +148,7 @@ function RebalanceDetail({ result }: { run: MatchRun; result: RebalanceResult })
           </div>
           <div className="grid shrink-0 gap-1 text-xs text-act">
             <a href={txUrl(p.signature)} className="hover:underline" target="_blank" rel="noreferrer">Round #{p.round}</a>
-            {e.fills.map(f => <a key={f.ring} className="hover:underline" href={txUrl(f.sig)} target="_blank" rel="noreferrer">Ring #{f.ring + 1}</a>)}
+            {e.fills.map(f => <a key={f.ring} className="hover:underline" href={txUrl(f.sig)} target="_blank" rel="noreferrer">Ring #{f.ring + 1}{f.saved_usd != null && <> · <SavingAmount value={f.saved_usd} /> vs quote</>}</a>)}
           </div>
         </div>;
       })}

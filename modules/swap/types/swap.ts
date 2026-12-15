@@ -6,6 +6,8 @@ export type Asset = {
   price: number;
   change24h: number;
   volume24h: number;
+  submitted24h?: number;
+  fills24h?: number;
   matched24h: number;
 };
 

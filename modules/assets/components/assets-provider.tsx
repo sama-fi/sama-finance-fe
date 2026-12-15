@@ -5,6 +5,7 @@ import { setTokenLabels } from "@/modules/swap/utils/quote";
 import { useFetchSol, useFetchVolume } from "@/modules/indexer/hooks/useIndexer";
 import { useFetchListAsset } from "../hooks/useFetchListAsset";
 import type { LiveAsset } from "../types/asset";
+import { tradingMetrics } from "../utils/trading-metrics";
 import { NATIVE_SOL_MINT } from "@/lib/solana";
 
 type AssetsApi = {
@@ -23,12 +24,13 @@ const AssetsContext = createContext<AssetsApi | null>(null);
 /** The asset list and prices from `GET /v1/assets`, shared by every screen so it is fetched once and kept fresh. */
 export function AssetsProvider({ children }: { children: ReactNode }) {
   const q = useFetchListAsset();
-  const volume = useFetchVolume(24).data;
+  const stats = useFetchVolume(24);
+  const volume = stats.isError ? undefined : stats.data;
   const sol = useFetchSol().data;
   // Volume is what settled through SAMA rings on devnet in the last 24 hours (from the indexer); all of it is matched.
   const assets = useMemo(() => {
-    const vol = new Map((volume?.items ?? []).map((v) => [v.symbol, v.volume_usd]));
-    const list = (q.data?.assets ?? []).map((a) => ({ ...a, volume24h: vol.get(a.symbol) ?? 0, matched24h: vol.get(a.symbol) ?? 0 }));
+    const metrics = tradingMetrics(volume);
+    const list: LiveAsset[] = (q.data?.assets ?? []).map((a) => ({ ...a, ...metrics(a.mint) }));
     // SOL pays fees and can be sent, but it is not a SAMA market: it has a real CoinGecko price and no Circle.
     if (sol?.price && list.length) list.push({ symbol: "SOL", label: "SOL", name: "Solana", mint: NATIVE_SOL_MINT, decimals: 9, tokenProgram: "token", issuer: "solana", kind: "cash", price: Number(sol.price), change24h: sol.change_24h_pct, volume24h: 0, matched24h: 0, tradable: false, exclusion: "SOL pays network fees and is not traded in SAMA." } as LiveAsset);
     return list;

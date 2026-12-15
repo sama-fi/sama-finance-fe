@@ -8,9 +8,10 @@ import { tokenLabel } from "@/modules/swap/utils/quote";
 import { cx } from "@/utils/cx";
 import type { Circle, CircleView } from "../types/circles";
 import { activityBars, agoLong, agoShort } from "../utils/circles";
+import { SavedFees } from "./saved-fees";
 import { CircleBadge } from "./circle-badge";
 
-const COLS = "grid grid-cols-[minmax(0,2fr)_110px_70px_1fr_80px_80px_1fr_84px] items-center gap-3 max-[1100px]:grid-cols-[minmax(0,2fr)_110px_70px_80px_84px] max-[600px]:grid-cols-[minmax(0,1fr)_84px]";
+const COLS = "grid grid-cols-[minmax(0,2fr)_110px_70px_1fr_80px_96px_1fr_84px] items-center gap-3 max-[1100px]:grid-cols-[minmax(0,2fr)_110px_70px_96px_84px] max-[600px]:grid-cols-[minmax(0,1fr)_84px]";
 const title = (c: Circle) => `${tokenLabel(c.a)} ↔ ${tokenLabel(c.b)}`;
 const swapHref = (c: Circle) => `/swap?from=${c.a}&to=${c.b}`;
 const swapBtn = "rounded-full bg-acsoft px-3 py-1.5 text-center text-[13px] font-semibold text-act transition hover:bg-ac hover:text-acink";
@@ -23,8 +24,8 @@ function Table({ circles }: { circles: Circle[] }) {
         <span className="max-[600px]:hidden">Activity</span>
         <span className="max-[600px]:hidden">People</span>
         <span className="max-[1100px]:hidden">Matched 24h</span>
-        <span className="max-[1100px]:hidden">Swaps 24h</span>
-        <span className="max-[600px]:hidden">Saved</span>
+        <span className="max-[1100px]:hidden">Fills 24h</span>
+        <span className="max-[600px]:hidden">Saved 24h</span>
         <span className="max-[1100px]:hidden">Last match</span>
         <span />
       </div>
@@ -35,14 +36,15 @@ function Table({ circles }: { circles: Circle[] }) {
             <TokenStack symbols={[c.a, c.b]} size={32} overlap="-ml-2.5" ring="ring-s1" />
             <span className="flex flex-col leading-tight">
               <b className="font-semibold">{title(c)}</b>
-              <small className={cx("text-xs", c.mine ? "text-act" : "text-t3")}>{c.mine ? "Created by you" : `${c.waiting} waiting`}</small>
+              <small className={cx("text-xs", c.mine ? "text-act" : "text-t3 min-[1100px]:hidden")}>{c.mine ? "Created by you" : `${c.swaps} ${c.swaps === 1 ? "fill" : "fills"} in 24h`}</small>
+              <small className="hidden text-xs text-t2 max-[600px]:block">{money(c.matchedUsd, 0)} matched · Saved 24h <SavedFees circle={c} /></small>
             </span>
           </span>
           <span className="max-[600px]:hidden"><CircleBadge status={c.status} /></span>
           <span className="max-[600px]:hidden">{c.people}</span>
           <span className="max-[1100px]:hidden">{money(c.matchedUsd, 0)}</span>
           <span className="text-t2 max-[1100px]:hidden">{c.swaps}</span>
-          <span className="text-pos max-[600px]:hidden">–</span>
+          <span className="max-[600px]:hidden"><SavedFees circle={c} /></span>
           <span className="text-t2 max-[1100px]:hidden">{agoLong(c.lastMinutes)}</span>
           <Link href={swapHref(c)} className={cx(swapBtn, "relative")}>
             Swap
@@ -79,8 +81,8 @@ function Cards({ circles }: { circles: Circle[] }) {
             </span>
           </div>
           <div className="grid grid-cols-3 gap-2 text-sm tabular-nums">
-            <span className="flex flex-col"><small className="text-xs text-t3">Swaps</small><b>{c.swaps}</b></span>
-            <span className="flex flex-col"><small className="text-xs text-t3">Saved</small><b className="text-pos">–</b></span>
+            <span className="flex flex-col"><small className="text-xs text-t3">Fills 24h</small><b>{c.swaps}</b></span>
+            <span className="flex flex-col"><small className="text-xs text-t3">Saved 24h</small><b><SavedFees circle={c} /></b></span>
             <span className="flex flex-col"><small className="text-xs text-t3">Last</small><b>{agoShort(c.lastMinutes)}</b></span>
           </div>
           <Link href={swapHref(c)} className={cx(swapBtn, "relative")}>
