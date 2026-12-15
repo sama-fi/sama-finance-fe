@@ -131,7 +131,7 @@ export function SwapForm({
   const note = !connected ? (
     "Connect a Solana wallet to swap."
   ) : !quote.error ? (
-    `One signature submits the order for matching. A full match pays at least ${compactAmount(quote.minReceive)} ${tokenLabel(to)}. Partial fills use the same minimum rate. You can keep the rest or sign a separate swap.`
+    `Step 1: one signature sends your order to SAMA matching. A full match pays at least ${compactAmount(quote.minReceive)} ${tokenLabel(to)}. Step 2: whatever is not matched stays in your wallet, and you can swap it in the Meteora pool with a separate signature.`
   ) : overBalance ? (
     <>
       You have {tokenAmountPrecise(balance(from), from)} {tokenLabel(from)}.{" "}

@@ -18,6 +18,7 @@ import { money, tokenAmount, tokenAmountPrecise } from "@/lib/format";
 import { tokenLabel } from "@/modules/swap/utils/quote";
 
 import { cx } from "@/utils/cx";
+import { RouteSteps } from "@/modules/match/components/route-steps";
 import { SwapRemainder } from "@/modules/route/components/swap-remainder";
 import { JupiterGapRow } from "@/modules/swap/components/jupiter-gap-row";
 
@@ -100,6 +101,7 @@ export function MatchResult({ run, result, onRetry, onLeave, totalAfter }: Props
       ) : (
         <RebalanceSummary run={run} result={result} totalAfter={totalAfter} />
       )}
+      <RouteSteps result={result} />
       <ExecutionBreakdown result={result} />
       <SavingsSummary result={result} />
       {rows}
