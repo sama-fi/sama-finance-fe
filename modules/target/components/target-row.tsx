@@ -55,14 +55,14 @@ export function TargetRow({
   return (
     <div
       onClick={(e) => !(e.target as HTMLElement).closest("button, input") && input.current?.focus()}
-      className="group/card rounded-2xl border border-cardbd bg-s1 px-4 py-3 transition focus-within:ring-2 focus-within:ring-[color-mix(in_srgb,var(--t1)_16%,transparent)]"
+      className="group/card rounded-2xl border border-cardbd bg-s1 px-4 py-3 transition"
     >
       <div className="flex items-center justify-between gap-3">
         <span className="flex h-10 shrink-0 items-center gap-2 rounded-full bg-field pr-3.5 pl-1">
           <TokenLogo symbol={symbol} size={30} />
           <b className="text-[15px] font-semibold">{label}</b>
         </span>
-        <label className="flex min-w-0 flex-1 items-baseline justify-end gap-1 text-[30px] leading-none font-semibold tracking-tight tabular-nums">
+        <label className="flex min-w-0 flex-1 cursor-text items-baseline justify-end gap-1 rounded-xl bg-field px-3.5 py-2 text-[30px] leading-none font-semibold tracking-tight tabular-nums transition hover:bg-hov focus-within:bg-hov">
           <input
             ref={input}
             inputMode="numeric"
