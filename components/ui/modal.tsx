@@ -15,7 +15,19 @@ export const useDismiss = () => useContext(DismissContext);
  * Centered dialog on the native `<dialog>` element: focus trap, Escape and the backdrop come from the browser.
  * `locked` blocks closing while a wallet prompt is pending. `onClose` runs once the exit animation has finished.
  */
-export function Modal({ onClose, locked, labelledBy, children }: { onClose: () => void; locked?: boolean; labelledBy?: string; children: ReactNode }) {
+export function Modal({
+  onClose,
+  locked,
+  labelledBy,
+  wide,
+  children,
+}: {
+  onClose: () => void;
+  locked?: boolean;
+  labelledBy?: string;
+  wide?: boolean;
+  children: ReactNode;
+}) {
   const phone = usePhone();
   const [open, setOpen] = useState(true);
   const dismiss = () => {
@@ -42,11 +54,15 @@ export function Modal({ onClose, locked, labelledBy, children }: { onClose: () =
           transition={{ duration: 0.18 }}
         >
           <motion.div
-            className="max-h-[min(86vh,760px)] w-full max-w-110 overflow-auto rounded-3xl border border-bd bg-s1 p-5 phone:max-h-[90dvh] phone:max-w-none phone:rounded-b-none phone:border-x-0 phone:border-b-0 phone:pb-[max(32px,env(safe-area-inset-bottom))]"
+            className={`max-h-[min(86vh,760px)] w-full ${wide ? "max-w-125" : "max-w-110"} overflow-auto rounded-3xl border border-bd bg-s1 p-5 phone:max-h-[90dvh] phone:max-w-none phone:rounded-b-none phone:border-x-0 phone:border-b-0 phone:pb-[max(32px,env(safe-area-inset-bottom))]`}
             initial={phone ? { y: "100%" } : { y: 16, scale: 0.96 }}
             animate={phone ? { y: 0 } : { y: 0, scale: 1 }}
             exit={phone ? { y: "100%" } : { y: 10, scale: 0.98 }}
-            transition={phone ? { duration: 0.34, ease: [0.16, 1, 0.3, 1] } : { type: "spring", stiffness: 420, damping: 30 }}
+            transition={
+              phone
+                ? { duration: 0.34, ease: [0.16, 1, 0.3, 1] }
+                : { type: "spring", stiffness: 420, damping: 30 }
+            }
           >
             <DismissContext.Provider value={() => setOpen(false)}>{children}</DismissContext.Provider>
           </motion.div>
@@ -57,7 +73,17 @@ export function Modal({ onClose, locked, labelledBy, children }: { onClose: () =
 }
 
 /** A modal with a titled header and a close button (hidden while locked). */
-export function TitledModal({ title, onClose, locked, children }: { title: string; onClose: () => void; locked?: boolean; children: ReactNode }) {
+export function TitledModal({
+  title,
+  onClose,
+  locked,
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  locked?: boolean;
+  children: ReactNode;
+}) {
   const id = useId();
   return (
     <Modal onClose={onClose} locked={locked} labelledBy={id}>

@@ -1,11 +1,13 @@
 import type { Quote } from "@/modules/swap/types/swap";
+import { placeOrder, type PlaceDeps, type PlacedOrder } from "@/modules/order/utils/place";
 
-export type SubmittedOrder = { id: string; signature: string | null };
-
-/**
- * Places the order. Live mode builds `place_order` with @sama/sdk, has the wallet sign once, then posts the sealed
- * details to the API (PRD section 7.1). The program is not deployed yet, so this fails loudly instead of pretending.
- */
-export async function submitOrder(_quote: Quote): Promise<SubmittedOrder> {
-  throw new Error("Placing orders needs the SAMA program, which is not deployed on this cluster yet.");
-}
+/** Places the swap as one real order on the SAMA program (approve + place_order, one signature). */
+export const submitOrder = (quote: Quote, deps: PlaceDeps): Promise<PlacedOrder> =>
+  placeOrder(deps, {
+    from: quote.from,
+    to: quote.to,
+    amount: quote.sell,
+    minReceive: quote.minReceive,
+    usd: quote.usd,
+    reference: { sell: quote.usd / quote.sell, buy: quote.usd / quote.receive },
+  });

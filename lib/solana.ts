@@ -4,8 +4,10 @@ import { env } from "@/lib/env";
 export const SOLANA_CHAIN = env.cluster === "devnet" ? "solana:devnet" : "solana:mainnet";
 
 const explorerCluster = env.cluster === "devnet" ? "?cluster=devnet" : "";
-export const txUrl = (signature: string): string => `https://explorer.solana.com/tx/${signature}${explorerCluster}`;
-export const addressUrl = (address: string): string => `https://explorer.solana.com/address/${address}${explorerCluster}`;
+export const txUrl = (signature: string): string =>
+  `https://explorer.solana.com/tx/${signature}${explorerCluster}`;
+export const addressUrl = (address: string): string =>
+  `https://explorer.solana.com/address/${address}${explorerCluster}`;
 
 const BASE58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 /** Encodes bytes (a transaction signature) as base58, the form explorers expect. */
@@ -23,3 +25,6 @@ export function toBase58(bytes: Uint8Array): string {
   }
   return out;
 }
+
+/** Marker mint for native SOL in balances and the asset list (the wrapped-SOL mint address). */
+export const NATIVE_SOL_MINT = "So11111111111111111111111111111111111111112";

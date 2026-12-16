@@ -1,13 +1,41 @@
+import type { OrderExecution } from "../utils/execution";
 export type Outcome = "full" | "partial" | "none" | "failed";
 export type Phase = "find" | "match" | "settle" | "failed" | "done";
 
-export type Trade = { side: "sell" | "buy"; symbol: string; units: number; usd: number; circleName: string; circleId: string | null };
+export type Trade = {
+  side: "sell" | "buy";
+  symbol: string;
+  units: number;
+  usd: number;
+  circleName: string;
+  circleId: string | null;
+};
 
-export type MatchSpec =
-  | { kind: "swap"; from: string; to: string; amount: number; minReceive: number; rate: number; priceTo: number; circleName: string; circleId: string | null }
-  | { kind: "rebalance"; trades: Trade[]; total: number; minAfter: number; prices: Record<string, number> };
+export type MatchSpec = (
+  | {
+      kind: "swap";
+      from: string;
+      to: string;
+      amount: number;
+      minReceive: number;
+      rate: number;
+      priceTo: number;
+      circleName: string;
+      circleId: string | null;
+    }
+  | {
+      kind: "rebalance";
+      trades: Trade[];
+      total: number;
+      minAfter: number;
+      prices: Record<string, number>;
+      expectedOrders: number;
+      fullPlanOwner?: string;
+    }
+) & { submissionNotice?: string };
 
-export type Landing = { units: number; at: number; wallet: string; agent: boolean; angle: number };
+/** `pending`: an order that sits in the same round but is not yet known to be your ring partner. */
+export type Landing = { units: number; at: number; wallet: string; angle: number; pending?: boolean };
 export type Leg = Trade & { share: number; landings: Landing[]; orders: number; foundAt: number };
 
 export type MatchRun = {
@@ -17,7 +45,6 @@ export type MatchRun = {
   legs: Leg[];
   round: number;
   waitMinutes: number;
-  jupiter: boolean;
   startedAt: number;
   matchEnd: number;
   settleFor: number;
@@ -28,29 +55,28 @@ export type MatchRun = {
 };
 
 export type RunState = {
+  delayed?: boolean;
   t: number;
   phase: Phase;
-  /** Matched / on Jupiter / total, in units of the token for a swap and in USD for a rebalance. */
+  /** Matched and total, in units of the token for a swap and in USD for a rebalance. */
   matched: number;
-  jupiter: number;
   total: number;
   /** Seconds left in the window, for the countdown. */
   secondsLeft: number;
-  legs: Array<{ matched: number; jupiter: number }>;
+  legs: Array<{ matched: number }>;
 };
 
 export type SwapResult = {
   kind: "swap";
   outcome: Outcome;
+  executions: OrderExecution[];
   from: string;
   to: string;
   amount: number;
   matchedUnits: number;
-  jupiterUnits: number;
   returnedUnits: number;
   /** Amount of `to` received. */
   received: number;
-  savedUsd: number;
   matchedPct: number;
   minReceive: number;
   /** Units of `from` actually spent. */
@@ -64,10 +90,9 @@ export type SwapResult = {
 export type RebalanceResult = {
   kind: "rebalance";
   outcome: Outcome;
+  executions: OrderExecution[];
   matchedUsd: number;
-  jupiterUsd: number;
   total: number;
-  savedUsd: number;
   matchedPct: number;
   minAfter: number;
   legs: Leg[];

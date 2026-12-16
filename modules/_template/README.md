@@ -17,6 +17,7 @@ modules/<name>/
 ```
 
 Rules
+
 - Components never call `fetch`. They call a hook; the hook calls `utils/api.ts`; that calls `services/api.ts`.
 - `services/api.ts` returns `{ data, meta }` and throws `ApiError` (branch on `error.code`, never on `message`).
 - Query keys are `[<NAME>_QUERY_KEY.X, ...params]`. Writes invalidate the list key.

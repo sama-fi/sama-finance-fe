@@ -1,7 +1,14 @@
-import type { Asset, PairStats, Quote, SwapInput } from "@/modules/swap/types/swap";
+import type { Asset, Quote, SwapInput } from "@/modules/swap/types/swap";
 
-export const FEE_RATE = 0.001;
-const MATCH_BAND: Record<PairStats["status"], [number, number]> = { busy: [0.6, 0.8], steady: [0.4, 0.6], quiet: [0.15, 0.35], none: [0, 0.2] };
+/** SAMA takes no fee: the program charges none and the API's `protocol_bps` is 0. Kept as one constant so the quote math and every screen agree. */
+export const FEE_RATE = 0;
+
+/** Fee of SAMA's own Meteora DAMM v2 benchmark pools (`fee_bps` in public/data/pool-bench.json: 25 bps on each pool listed there). */
+export const POOL_FEE_BPS = 25;
+
+/** What the same swap would pay in pool fees on those pools: one hop against USDC, two hops (through USDC) stock to stock. */
+export const poolFeePct = (from: string, to: string): number =>
+  (POOL_FEE_BPS / 100) * (from === "USDC" || to === "USDC" ? 1 : 2);
 
 /** Token label as shown to the user: stocks carry the "x" suffix, USDC does not. */
 /** Labels the API supplied (`NVDAx`, `NVDAon`), keyed by symbol. Empty in mock mode, where the `x` suffix rule applies. */
@@ -9,68 +16,56 @@ const apiLabels = new Map<string, string>();
 export const setTokenLabels = (entries: Array<[string, string]>): void => {
   for (const [symbol, label] of entries) apiLabels.set(symbol, label);
 };
-export const tokenLabel = (symbol: string): string => apiLabels.get(symbol) ?? (symbol === "USDC" ? "USDC" : `${symbol}x`);
+export const tokenLabel = (symbol: string): string =>
+  apiLabels.get(symbol) ?? (symbol === "USDC" ? "USDC" : `${symbol}x`);
 
 export type QuoteContext = {
   price: (symbol: string) => number;
   balance: (symbol: string) => number;
-  pair: PairStats;
 };
 
-/**
- * Pure quote math for the swap form. The same function serves fixtures now; with the API it is replaced by the
- * response of `POST /v1/quote`, which carries the CoinGecko reference price and the Jupiter comparison.
- */
+/** Estimates the receive amount and order minimum from the latest asset reference prices. */
 export function buildQuote(input: SwapInput, ctx: QuoteContext): Quote {
   const { from, to, mode, slippagePct } = input;
-  const typed = parseFloat(input.amount) || 0;
+  const amount = Number(input.amount);
+  const typed = Number.isFinite(amount) && amount > 0 ? amount : 0;
   const pa = ctx.price(from);
   const pb = ctx.price(to);
+  const rate = pa > 0 && pb > 0 ? pa / pb : 0;
+  let sell = 0;
+  let receive = 0;
 
-  let sell: number;
-  let receive: number;
-  if (from === to) {
-    sell = mode === "out" ? 0 : typed;
-    receive = 0;
-  } else if (mode === "out") {
-    receive = typed;
-    sell = (typed * pb) / (1 - FEE_RATE) / pa;
-  } else {
-    sell = typed;
-    receive = (typed * pa * (1 - FEE_RATE)) / pb;
+  if (from !== to && rate > 0) {
+    if (mode === "out") {
+      receive = typed;
+      sell = typed / rate / (1 - FEE_RATE);
+    } else {
+      sell = typed;
+      receive = typed * rate * (1 - FEE_RATE);
+    }
   }
 
   const usd = sell * pa;
-  const pair = ctx.pair;
-  // Big orders fill less inside the pair: cap the likely matched share by the pair's 24h volume.
-  const cap = usd > 0 ? Math.min(1, (pair.matched24h * 0.06) / usd) : 1;
-  const [baseLo, baseHi] = MATCH_BAND[pair.status];
-  const matchLowPct = Math.round(baseLo * cap * 20) * 5;
-  const matchHighPct = Math.max(matchLowPct + 5, Math.round(baseHi * cap * 20) * 5);
-  const matchMid = (matchLowPct + matchHighPct) / 200;
-  const savedUsd = usd * matchMid * (pair.avgSavedPct / 100 + 0.0012);
-
   let error = "";
   if (from === to) error = "Choose two different tokens";
-  else if (!(sell > 0)) error = "Enter an amount";
+  else if (rate <= 0) error = "Reference price unavailable";
+  else if (!typed) error = "Enter an amount";
+  else if (![sell, receive, usd].every(Number.isFinite)) error = "Amount is too large";
   else if (sell > ctx.balance(from) + 1e-9) error = `Not enough ${tokenLabel(from)}`;
-
+  const hasEstimate = Number.isFinite(usd) && Number.isFinite(receive);
   return {
     from,
     to,
-    sell,
-    receive,
-    minReceive: receive * (1 - slippagePct / 100),
-    usd,
-    rate: pa / pb,
-    feeUsd: usd * FEE_RATE,
-    matchLowPct,
-    matchHighPct,
-    matchMid,
-    savedUsd,
+    sell: hasEstimate ? sell : 0,
+    receive: hasEstimate ? receive : 0,
+    minReceive: hasEstimate ? receive * (1 - slippagePct / 100) : 0,
+    usd: hasEstimate ? usd : 0,
+    rate,
     error,
-    pair,
   };
 }
 
-export const priceOf = (assets: Record<string, Asset>) => (symbol: string): number => assets[symbol]?.price ?? 0;
+export const priceOf =
+  (assets: Record<string, Asset>) =>
+  (symbol: string): number =>
+    assets[symbol]?.price ?? 0;

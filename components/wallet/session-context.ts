@@ -13,6 +13,7 @@ export type SessionState = {
   signIn: () => void;
   signOut: () => void;
   /** Asks the wallet to sign and send a serialized transaction. Resolves to the base58 signature. */
+  signInterest?: (message: Uint8Array) => Promise<Uint8Array>;
   signAndSend: (transaction: Uint8Array) => Promise<string>;
   /** The SAMA API session: `signed-in` once the wallet signed the challenge, `signing` while it is being asked. */
   apiStatus: "off" | "signing" | "signed-in" | "failed";

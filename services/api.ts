@@ -6,12 +6,22 @@ import { tokenStore } from "./token-store";
 const TIMEOUT_MS = 10_000;
 
 type Query = Record<string, string | number | boolean | undefined | null>;
-type Opts = { params?: Query; payload?: unknown; auth?: boolean; signal?: AbortSignal; idempotencyKey?: string };
+type Opts = {
+  params?: Query;
+  payload?: unknown;
+  auth?: boolean;
+  signal?: AbortSignal;
+  idempotencyKey?: string;
+};
 
 function url(path: string, params?: Query): string {
   const base = env.apiUrl.replace(/\/$/, "");
-  const u = new URL(`${base}/v1${path}`, typeof window === "undefined" ? "http://localhost" : window.location.origin);
-  for (const [k, v] of Object.entries(params ?? {})) if (v !== undefined && v !== null && v !== "") u.searchParams.set(k, String(v));
+  const u = new URL(
+    `${base}/v1${path}`,
+    typeof window === "undefined" ? "http://localhost" : window.location.origin,
+  );
+  for (const [k, v] of Object.entries(params ?? {}))
+    if (v !== undefined && v !== null && v !== "") u.searchParams.set(k, String(v));
   return base ? u.toString() : `${u.pathname}${u.search}`;
 }
 
@@ -19,10 +29,24 @@ async function refreshTokens(): Promise<boolean> {
   const t = tokenStore.get();
   if (!t) return false;
   try {
-    const res = await fetch(url("/auth/refresh"), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ refresh_token: t.refresh }) });
+    const res = await fetch(url("/auth/refresh"), {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ refresh_token: t.refresh }),
+    });
     if (!res.ok) throw new Error("refresh refused");
-    const { data } = (await res.json()) as Envelope<{ access_token: string; access_expires_at: number; refresh_token: string; address: string }>;
-    tokenStore.set({ access: data.access_token, accessExpiresAt: data.access_expires_at, refresh: data.refresh_token, address: data.address });
+    const { data } = (await res.json()) as Envelope<{
+      access_token: string;
+      access_expires_at: number;
+      refresh_token: string;
+      address: string;
+    }>;
+    tokenStore.set({
+      access: data.access_token,
+      accessExpiresAt: data.access_expires_at,
+      refresh: data.refresh_token,
+      address: data.address,
+    });
     return true;
   } catch {
     tokenStore.set(null);
@@ -42,20 +66,41 @@ async function send<T>(method: string, path: string, opts: Opts, retried = false
   opts.signal?.addEventListener("abort", () => ctl.abort(), { once: true });
   let res: Response;
   try {
-    res = await fetch(url(path, opts.params), { method, headers, signal: ctl.signal, redirect: "error", ...(opts.payload !== undefined ? { body: JSON.stringify(opts.payload) } : {}) });
+    res = await fetch(url(path, opts.params), {
+      method,
+      headers,
+      signal: ctl.signal,
+      redirect: "error",
+      ...(opts.payload !== undefined ? { body: JSON.stringify(opts.payload) } : {}),
+    });
   } catch {
-    throw new ApiError(0, ctl.signal.aborted && !opts.signal?.aborted ? "TIMEOUT" : "NETWORK", ctl.signal.aborted && !opts.signal?.aborted ? "The request timed out." : "Could not reach the SAMA API.");
+    throw new ApiError(
+      0,
+      ctl.signal.aborted && !opts.signal?.aborted ? "TIMEOUT" : "NETWORK",
+      ctl.signal.aborted && !opts.signal?.aborted
+        ? "The request timed out."
+        : "Could not reach the SAMA API.",
+    );
   } finally {
     clearTimeout(timer);
   }
 
   const body: unknown = await res.json().catch(() => undefined);
-  if (res.status === 401 && opts.auth && !retried && (await refreshTokens())) return send<T>(method, path, opts, true);
+  if (res.status === 401 && opts.auth && !retried && (await refreshTokens()))
+    return send<T>(method, path, opts, true);
   if (!res.ok) {
     const e = (body as ErrorBody | undefined)?.error;
-    throw new ApiError(res.status, e?.code ?? "BAD_RESPONSE", e?.message ?? `Unexpected ${res.status} from the API.`, e?.details, e?.request_id, e?.retry_after_ms);
+    throw new ApiError(
+      res.status,
+      e?.code ?? "BAD_RESPONSE",
+      e?.message ?? `Unexpected ${res.status} from the API.`,
+      e?.details,
+      e?.request_id,
+      e?.retry_after_ms,
+    );
   }
-  if (!body || typeof body !== "object" || !("data" in body)) throw new ApiError(res.status, "BAD_RESPONSE", "The API answered with an unexpected shape.");
+  if (!body || typeof body !== "object" || !("data" in body))
+    throw new ApiError(res.status, "BAD_RESPONSE", "The API answered with an unexpected shape.");
   return body as Envelope<T>;
 }
 

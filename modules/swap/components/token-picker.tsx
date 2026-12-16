@@ -28,13 +28,24 @@ export function TokenPicker({ title, assets, current, balance, onPick, onClose }
   );
 }
 
-function PickerBody({ assets, current, balance, onPick }: Pick<Props, "assets" | "current" | "balance" | "onPick">) {
+function PickerBody({
+  assets,
+  current,
+  balance,
+  onPick,
+}: Pick<Props, "assets" | "current" | "balance" | "onPick">) {
   const [query, setQuery] = useState("");
   const dismiss = useDismiss();
   const list = useMemo(() => {
     const q = query.trim().toLowerCase();
     return assets
-      .filter((a) => !q || a.symbol.toLowerCase().includes(q) || tokenLabel(a.symbol).toLowerCase().includes(q) || a.name.toLowerCase().includes(q))
+      .filter(
+        (a) =>
+          !q ||
+          a.symbol.toLowerCase().includes(q) ||
+          tokenLabel(a.symbol).toLowerCase().includes(q) ||
+          a.name.toLowerCase().includes(q),
+      )
       .sort((a, b) => balance(b.symbol) * b.price - balance(a.symbol) * a.price);
   }, [assets, balance, query]);
 
@@ -42,7 +53,15 @@ function PickerBody({ assets, current, balance, onPick }: Pick<Props, "assets" |
     <>
       <label className="flex h-10 w-full items-center gap-2 rounded-xl border border-transparent bg-field px-3 text-t3 transition-colors focus-within:border-bd">
         <Icon name="search" size={18} />
-        <input autoFocus placeholder="Search name or ticker" autoComplete="off" aria-label="Search tokens" value={query} onChange={(e) => setQuery(e.target.value)} className="h-full flex-1 bg-transparent text-sm text-t1 outline-none placeholder:text-t3" />
+        <input
+          autoFocus
+          placeholder="Search name or ticker"
+          autoComplete="off"
+          aria-label="Search tokens"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          className="h-full flex-1 bg-transparent text-sm text-t1 outline-none placeholder:text-t3"
+        />
       </label>
       <div className="-mx-2 mt-2.5 flex max-h-[52vh] flex-col overflow-auto">
         {list.length === 0 ? (

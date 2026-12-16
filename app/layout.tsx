@@ -4,17 +4,25 @@ import { SessionProvider } from "@/components/wallet/session-provider";
 import { QueryProvider } from "@/provider/query-provider";
 import { ThemeProvider } from "@/components/shell/theme-provider";
 import { ToastProvider } from "@/components/shell/toast-provider";
+import { RAIL_BOOT_SCRIPT } from "@/lib/shell/rail";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme/theme";
 import "./globals.css";
 
 /** Registers the service worker once the page has loaded (browsers only allow it on https or localhost). */
-const SW_REGISTER = "if(\"serviceWorker\" in navigator)addEventListener(\"load\",function(){navigator.serviceWorker.register(\"/sw.js\").catch(function(){})})";
+const SW_REGISTER =
+  'if("serviceWorker" in navigator)addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})})';
 
-const inter = Inter({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-inter", display: "swap" });
+const inter = Inter({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-inter",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: { default: "SAMA", template: "%s · SAMA" },
-  description: "Rotate and rebalance tokenized stocks on Solana with one signature, matched wallet to wallet at a fair reference price.",
+  description:
+    "Rotate and rebalance tokenized stocks on Solana with one signature, matched wallet to wallet at a fair reference price.",
   appleWebApp: { capable: true, title: "SAMA", statusBarStyle: "black-translucent" },
   icons: {
     icon: [
@@ -41,9 +49,10 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={inter.variable} suppressHydrationWarning>
+    <html lang="en" className={`${inter.variable} group/app`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: RAIL_BOOT_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: SW_REGISTER }} />
       </head>
       <body>

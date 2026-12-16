@@ -13,14 +13,9 @@ type SwapSpec = Extract<MatchRun["spec"], { kind: "swap" }>;
 
 const LEAD = 1.15; // seconds a chip is on its way before it lands
 
-/** Small colored disc used where a counterparty has no logo. */
-function Avatar({ agent, children }: { agent?: boolean; children: React.ReactNode }) {
-  return <span className={cx("flex size-8 items-center justify-center rounded-full text-xs font-bold", agent ? "bg-agentsoft text-agent" : "bg-s2")}>{children}</span>;
-}
-
 /**
  * The picture of a swap being matched: your order in the middle, other people's orders arriving on curved paths
- * and locking in, and Jupiter appearing for whatever is left. Everything is a function of the round's clock, so
+ * and locking in. Everything is a function of the round's clock, so
  * `motion` only has to animate between the few discrete states (arriving, landed, failed).
  */
 export function SwapStage({ run, state }: { run: MatchRun; state: RunState }) {
@@ -35,9 +30,7 @@ export function SwapStage({ run, state }: { run: MatchRun; state: RunState }) {
   const coreR = narrow ? 40 : 52;
   const rings = narrow ? [coreR + 18, coreR + 48] : [coreR + 14, coreR + 42, coreR + 100, coreR + 165];
 
-  const showJupiter = run.jupiter && run.outcome !== "full" && run.outcome !== "failed" && leg.share < 1;
-  const jupiterOn = showJupiter && t >= run.matchEnd - 0.2;
-  const count = leg.landings.length + (showJupiter ? 1 : 0);
+  const count = leg.landings.length;
   const gap = Math.min(74, (H - 40) / Math.max(1, count));
   const startX = cx0 + coreR + 12;
   // Chips have a fixed width on phones so they never run past the edge; on desktop they size to their text.
@@ -46,13 +39,25 @@ export function SwapStage({ run, state }: { run: MatchRun; state: RunState }) {
   const chipStyle = narrow ? { width: chipW } : undefined;
   const chipY = (k: number) => cy + (k - (count - 1) / 2) * gap;
 
-  const landedCount = leg.landings.filter((l) => t >= l.at && !(phase === "failed" && l.at > run.failAt)).length;
-  const coreColor = phase === "failed" ? "var(--neg)" : phase === "settle" || phase === "done" ? "var(--pos)" : "var(--match)";
+  const landedCount = leg.landings.filter(
+    (l) => !l.pending && t >= l.at && !(phase === "failed" && l.at > run.failAt),
+  ).length;
+  const coreColor =
+    phase === "failed"
+      ? "var(--neg)"
+      : phase === "settle" || phase === "done"
+        ? "var(--pos)"
+        : "var(--match)";
 
-  const path = (k: number) => `M${startX} ${cy}C${startX + (chipX - startX) * 0.45} ${cy} ${chipX - (chipX - startX) * 0.4} ${chipY(k)} ${chipX} ${chipY(k)}`;
+  const path = (k: number) =>
+    `M${startX} ${cy}C${startX + (chipX - startX) * 0.45} ${cy} ${chipX - (chipX - startX) * 0.4} ${chipY(k)} ${chipX} ${chipY(k)}`;
 
   return (
-    <div ref={ref} className="relative h-100 overflow-hidden rounded-3xl border border-cardbd bg-s1 phone:h-72 max-[700px]:h-72" aria-hidden="true">
+    <div
+      ref={ref}
+      className="relative h-100 overflow-hidden rounded-3xl border border-cardbd bg-s1 phone:h-72 max-[700px]:h-72"
+      aria-hidden="true"
+    >
       {W > 0 && (
         <>
           <svg className="absolute inset-0 size-full">
@@ -75,13 +80,33 @@ export function SwapStage({ run, state }: { run: MatchRun; state: RunState }) {
               ))}
             {leg.landings.map((l, k) => {
               const visible = phase === "failed" && t < l.at - LEAD ? false : t >= l.at - LEAD;
-              return <motion.path key={k} d={path(k)} fill="none" stroke="var(--match)" strokeWidth={1.6} strokeLinecap="round" initial={false} animate={{ pathLength: visible ? 1 : 0, opacity: visible ? 1 : 0 }} transition={{ duration: 0.7, ease: "easeOut" }} />;
+              return (
+                <motion.path
+                  key={k}
+                  d={path(k)}
+                  fill="none"
+                  stroke="var(--match)"
+                  strokeWidth={1.6}
+                  strokeLinecap="round"
+                  initial={false}
+                  animate={{ pathLength: visible ? 1 : 0, opacity: visible ? 1 : 0 }}
+                  transition={{ duration: 0.7, ease: "easeOut" }}
+                />
+              );
             })}
-            {showJupiter && <motion.path d={path(leg.landings.length)} fill="none" stroke="var(--jup)" strokeWidth={1.6} strokeLinecap="round" strokeDasharray="3 4" initial={false} animate={{ opacity: jupiterOn ? 1 : 0 }} transition={{ duration: 0.5 }} />}
           </svg>
 
-          <div className="absolute z-3 flex -translate-x-1/2 -translate-y-13 flex-col items-center gap-0.5 text-center" style={{ left: cx0, top: cy }}>
-            <motion.div key={landedCount} className="mb-2.5 flex items-center justify-center rounded-full border-2 bg-field" style={{ width: coreR * 2, height: coreR * 2 }} animate={{ scale: landedCount ? [1, 1.06, 1] : 1, borderColor: coreColor }} transition={{ duration: 0.4 }}>
+          <div
+            className="absolute z-3 flex -translate-x-1/2 -translate-y-13 flex-col items-center gap-0.5 text-center"
+            style={{ left: cx0, top: cy }}
+          >
+            <motion.div
+              key={landedCount}
+              className="mb-2.5 flex items-center justify-center rounded-full border-2 bg-field"
+              style={{ width: coreR * 2, height: coreR * 2 }}
+              animate={{ scale: landedCount ? [1, 1.06, 1] : 1, borderColor: coreColor }}
+              transition={{ duration: 0.4 }}
+            >
               <TokenLogo symbol={spec.from} size={narrow ? 44 : 64} />
             </motion.div>
             <small className="text-sm text-t2">You</small>
@@ -92,12 +117,15 @@ export function SwapStage({ run, state }: { run: MatchRun; state: RunState }) {
 
           {leg.landings.map((l, k) => {
             const visible = phase === "failed" && t < l.at - LEAD ? false : t >= l.at - LEAD;
-            const landed = t >= l.at && !(phase === "failed" && l.at > run.failAt);
+            const landed = !l.pending && t >= l.at && !(phase === "failed" && l.at > run.failAt);
             const stopped = phase === "failed" && !landed;
             return (
               <motion.div
                 key={k}
-                className={cx("absolute top-0 left-0 z-4 flex items-center gap-3 rounded-[20px] border bg-field py-2.5 pr-3.5 pl-2.5 whitespace-nowrap", l.agent && landed ? "border-agent" : landed ? "border-[color-mix(in_srgb,var(--match)_45%,transparent)]" : "border-bd")}
+                className={cx(
+                  "absolute top-0 left-0 z-4 flex items-center gap-3 rounded-[20px] border bg-field py-2.5 pr-3.5 pl-2.5 whitespace-nowrap",
+                  landed ? "border-[color-mix(in_srgb,var(--match)_45%,transparent)]" : "border-bd",
+                )}
                 initial={false}
                 style={chipStyle}
                 animate={{ opacity: visible ? 1 : 0, x: chipX + (visible ? 0 : 18), y: chipY(k) - 28 }}
@@ -105,28 +133,29 @@ export function SwapStage({ run, state }: { run: MatchRun; state: RunState }) {
               >
                 <TokenLogo symbol={spec.to} size={32} />
                 <span>
-                  <b className="block text-[15px] font-medium phone:text-sm">
-                    {l.wallet}
-                    {l.agent ? " · AI agent" : ""}
-                  </b>
-                  <small className={cx("block text-[13px] phone:text-xs", stopped ? "text-neg" : "text-match")}>{landed ? `${tokenAmount(l.units)} ${tokenLabel(spec.from)} matched` : stopped ? "Stopped by price guard" : `Matching ${tokenAmount(l.units)} ${tokenLabel(spec.from)}`}</small>
+                  <b className="block text-[15px] font-medium phone:text-sm">{l.wallet}</b>
+                  <small
+                    className={cx("block text-[13px] phone:text-xs", stopped ? "text-neg" : "text-match")}
+                  >
+                    {landed
+                      ? `${tokenAmount(l.units)} ${tokenLabel(spec.from)} matched`
+                      : stopped
+                        ? "No fill confirmed"
+                        : l.pending
+                          ? "Order in this round"
+                          : `Matching ${tokenAmount(l.units)} ${tokenLabel(spec.from)}`}
+                  </small>
                 </span>
                 <span className={cx("ml-1.5 flex", stopped ? "text-neg" : "text-match")}>
-                  <Icon name={landed ? "check" : stopped ? "alert" : "loading"} size={18} spin={!landed && !stopped} />
+                  <Icon
+                    name={landed ? "check" : stopped ? "alert" : "loading"}
+                    size={18}
+                    spin={!landed && !stopped}
+                  />
                 </span>
               </motion.div>
             );
           })}
-
-          {showJupiter && (
-            <motion.div style={chipStyle} className="absolute top-0 left-0 z-4 flex items-center gap-3 rounded-[20px] border border-dashed border-bd bg-field py-2.5 pr-3.5 pl-2.5 whitespace-nowrap" initial={false} animate={{ opacity: jupiterOn ? 1 : 0, x: chipX + (jupiterOn ? 0 : 18), y: chipY(leg.landings.length) - 28 }} transition={{ duration: 0.6, ease: [0.2, 0.8, 0.2, 1] }}>
-              <Avatar>J</Avatar>
-              <span>
-                <b className="block text-[15px] font-medium phone:text-sm">Jupiter</b>
-                <small className="block text-[13px] text-t3">Fills the rest</small>
-              </span>
-            </motion.div>
-          )}
         </>
       )}
     </div>

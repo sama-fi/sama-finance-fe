@@ -1,67 +1,117 @@
 "use client";
 
+import { useRef } from "react";
 import { TokenLogo } from "@/components/token/token-logo";
-import { money, tokenAmountPrecise } from "@/lib/format";
+import { money } from "@/lib/format";
 import type { RebalancePlan } from "@/modules/portfolio/utils/plan";
-import { FEE_RATE, tokenLabel } from "@/modules/swap/utils/quote";
+import { tokenLabel } from "@/modules/swap/utils/quote";
 import { cx } from "@/utils/cx";
 
-/** What this asset would do under the draft target: sell, buy, or nothing. */
+/** What this asset would do under the draft target, in a few words. */
 function Change({ symbol, plan }: { symbol: string; plan: RebalancePlan | null }) {
-  if (!plan) return <small className="text-t3">–</small>;
+  if (!plan) return null;
   const trade = plan.trades.find((t) => t.symbol === symbol);
-  if (trade) {
-    const units = trade.side === "sell" ? trade.units : trade.units * (1 - FEE_RATE);
+  if (trade)
     return (
-      <>
-        <b className={cx("font-semibold", trade.side === "sell" ? "text-neg" : "text-pos")}>
-          {trade.side === "sell" ? "Sell" : "Buy"} {money(trade.usd)}
-        </b>
-        <small className="text-xs text-t3 tabular-nums">
-          {tokenAmountPrecise(units, symbol)} {tokenLabel(symbol)}
-        </small>
-      </>
+      <b className={cx("font-medium", trade.side === "sell" ? "text-neg" : "text-pos")}>
+        {trade.side === "sell" ? "Sell" : "Buy"} {money(trade.usd)}
+      </b>
     );
-  }
   if (symbol === "USDC") {
-    const sells = plan.trades.filter((t) => t.side === "sell").reduce((s, t) => s + t.usd, 0);
-    const buys = plan.trades.filter((t) => t.side === "buy").reduce((s, t) => s + t.usd, 0);
-    const net = buys - sells;
-    if (Math.abs(net) >= 1) {
-      return net > 0 ? (
-        <>
-          <b className="font-semibold text-neg">Use {money(net)}</b>
-          <small className="text-xs text-t3">Cash for buys</small>
-        </>
-      ) : (
-        <>
-          <b className="font-semibold text-pos">Add {money(-net)}</b>
-          <small className="text-xs text-t3">Cash from sells</small>
-        </>
-      );
-    }
+    const net = plan.trades.reduce((s, t) => s + (t.side === "buy" ? t.usd : -t.usd), 0);
+    if (net >= 1) return <span className="text-t2">Pays {money(net)} for buys</span>;
+    if (net <= -1) return <span className="text-t2">Gets {money(-net)} from sales</span>;
   }
-  return <small className="text-t3">No change</small>;
+  return <span className="text-t3">No change</span>;
 }
 
-/** One asset on the Target screen: how it is held now, what the draft would do, a slider and a number field. */
-export function TargetRow({ symbol, value, now, plan, onChange }: { symbol: string; value: number; now: number; plan: RebalancePlan | null; onChange: (v: number) => void }) {
+const QUICK = [10, 25, 50];
+
+/**
+ * One asset as a card, like the amount boxes on Swap: the token on the left, one big percent on the right, and below
+ * it where you are now and what the trade would be. Tap the card to type; quick values and Remove open under it.
+ */
+export function TargetRow({
+  symbol,
+  value,
+  now,
+  rest,
+  plan,
+  onChange,
+  onRemove,
+}: {
+  symbol: string;
+  value: number;
+  now: number;
+  rest: number;
+  plan: RebalancePlan | null;
+  onChange: (v: number) => void;
+  onRemove?: () => void;
+}) {
+  const label = tokenLabel(symbol);
+  const input = useRef<HTMLInputElement>(null);
+  const chip =
+    "h-7 rounded-lg bg-field px-2.5 text-[13px] font-medium text-t1 tabular-nums transition hover:bg-hov focus-visible:outline-2 focus-visible:outline-ac";
   return (
-    <div className="grid grid-cols-[minmax(0,150px)_minmax(0,110px)_minmax(0,1fr)_64px] items-center gap-3 border-t border-bd py-3 first:border-0 max-[600px]:grid-cols-[minmax(0,1fr)_64px] max-[600px]:gap-y-2">
-      <span className="flex items-center gap-2.5">
-        <TokenLogo symbol={symbol} size={28} />
-        <span className="flex flex-col leading-tight">
-          <b className="text-sm font-semibold">{tokenLabel(symbol)}</b>
-          <small className="text-xs text-t3">Now {now.toFixed(1)}%</small>
+    <div
+      onClick={(e) => !(e.target as HTMLElement).closest("button, input") && input.current?.focus()}
+      className="group/card rounded-2xl border border-cardbd bg-s1 px-4 py-3 transition"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <span className="flex h-10 shrink-0 items-center gap-2 rounded-full bg-field pr-3.5 pl-1">
+          <TokenLogo symbol={symbol} size={30} />
+          <b className="text-[15px] font-semibold">{label}</b>
         </span>
-      </span>
-      <span className="flex flex-col items-end text-[13px] leading-tight max-[600px]:order-3 max-[600px]:col-span-2 max-[600px]:flex-row max-[600px]:items-baseline max-[600px]:justify-between">
+        <label className="flex min-w-0 flex-1 cursor-text items-baseline justify-end gap-1 rounded-xl bg-field px-3.5 py-2 text-[30px] leading-none font-semibold tracking-tight tabular-nums transition hover:bg-hov focus-within:bg-hov">
+          <input
+            ref={input}
+            inputMode="numeric"
+            value={value}
+            onFocus={(e) => e.currentTarget.select()}
+            onChange={(e) => onChange(Number(e.target.value.replace(/\D/g, "")))}
+            onKeyDown={(e) => {
+              if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+              e.preventDefault();
+              onChange(value + (e.key === "ArrowUp" ? 1 : -1) * (e.shiftKey ? 5 : 1));
+            }}
+            aria-label={`${label} target percent`}
+            className="w-full min-w-0 bg-transparent text-right outline-none"
+          />
+          <span className="text-xl text-t3">%</span>
+        </label>
+      </div>
+      <div className="mt-2 flex items-center justify-between gap-3 text-[13px]">
+        <span className="text-t3 tabular-nums">Now {now.toFixed(1)}%</span>
         <Change symbol={symbol} plan={plan} />
-      </span>
-      <input type="range" min={0} max={100} step={1} value={value} onChange={(e) => onChange(Number(e.target.value))} aria-label={`${tokenLabel(symbol)} target percent`} className="h-1.5 w-full accent-ac max-[600px]:order-2 max-[600px]:col-span-2" />
-      <label className="flex h-10 items-center justify-center rounded-[10px] bg-field text-sm font-medium tabular-nums focus-within:ring-2 focus-within:ring-ac max-[600px]:order-1">
-        <input inputMode="numeric" value={value} onChange={(e) => onChange(Number(e.target.value.replace(/\D/g, "")))} aria-label={`${tokenLabel(symbol)} target percent`} className="w-8 bg-transparent text-right outline-none" />%
-      </label>
+      </div>
+      <div className="grid grid-rows-[0fr] transition-[grid-template-rows] duration-200 group-hover/card:grid-rows-[1fr] group-focus-within/card:grid-rows-[1fr] motion-reduce:transition-none">
+        <div className="overflow-hidden">
+          <div className="flex flex-wrap items-center gap-2 pt-2.5">
+            {QUICK.map((q) => (
+              <button key={q} type="button" className={chip} onClick={() => onChange(q)}>
+                {q}%
+              </button>
+            ))}
+            <button
+              type="button"
+              className={chip}
+              onClick={() => onChange(rest)}
+              title="Use whatever is left to reach 100%"
+            >
+              Rest
+            </button>
+            {onRemove && (
+              <button
+                type="button"
+                onClick={onRemove}
+                className="ml-auto h-8 rounded-lg px-2 text-[13px] font-medium text-t2 transition hover:text-neg focus-visible:outline-2 focus-visible:outline-ac"
+              >
+                Remove
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

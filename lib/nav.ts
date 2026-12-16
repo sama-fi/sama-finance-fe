@@ -1,4 +1,5 @@
 import type { IconName } from "@/components/icons/icon";
+import { env } from "@/lib/env";
 
 export type NavItem = {
   /** Sidebar label and tooltip. */
@@ -7,7 +8,7 @@ export type NavItem = {
   icon: IconName;
   /** Tooltip when the sidebar is collapsed, when different from the label. */
   tip?: string;
-  /** Extra path prefixes that keep this item highlighted (a swap lives under Rebalance, as in the demo). */
+  /** Extra path prefixes that keep this item highlighted. */
   also?: string[];
 };
 export type NavSection = { title: string; items: NavItem[] };
@@ -17,7 +18,7 @@ export const NAV: NavSection[] = [
     title: "Portfolio",
     items: [
       { label: "Home", href: "/", icon: "home" },
-      { label: "Rebalance", href: "/rebalance", icon: "rebalance", also: ["/swap", "/orders"] },
+      { label: "Trade", href: "/swap", icon: "rebalance", also: ["/rebalance"] },
       { label: "Target", href: "/target", icon: "target" },
       { label: "Activity", href: "/activity", icon: "activity" },
     ],
@@ -29,6 +30,9 @@ export const NAV: NavSection[] = [
       { label: "Circles", href: "/circles", icon: "circles" },
       { label: "Matching", href: "/matching", icon: "merge", tip: "How matching works" },
       { label: "Explorer", href: "/explorer", icon: "explorer" },
+      ...(env.cluster === "devnet"
+        ? [{ label: "Faucet", href: "/faucet", icon: "water" as const, tip: "Free test tokens" }]
+        : []),
     ],
   },
 ];
@@ -43,6 +47,7 @@ export const BOTTOM_NAV: Array<{ label: string; href: string; icon: IconName; sw
 ];
 
 export function isActive(pathname: string, item: Pick<NavItem, "href" | "also">): boolean {
-  const matches = (base: string) => (base === "/" ? pathname === "/" : pathname === base || pathname.startsWith(`${base}/`));
+  const matches = (base: string) =>
+    base === "/" ? pathname === "/" : pathname === base || pathname.startsWith(`${base}/`);
   return matches(item.href) || (item.also ?? []).some(matches);
 }

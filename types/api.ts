@@ -11,7 +11,9 @@ export type Meta = {
 
 export type Envelope<T> = { data: T; meta: Meta };
 
-export type ErrorBody = { error: { code: string; message: string; details?: unknown; request_id?: string; retry_after_ms?: number } };
+export type ErrorBody = {
+  error: { code: string; message: string; details?: unknown; request_id?: string; retry_after_ms?: number };
+};
 
 export type AssetKind = "stock" | "cash";
 
@@ -34,4 +36,10 @@ export type ApiAsset = {
 };
 
 export type AuthChallenge = { nonce: string; message: string; issued_at: number; expires_at: number };
-export type AuthSession = { access_token: string; access_expires_at: number; refresh_token: string; refresh_expires_at: number; address: string };
+export type AuthSession = {
+  access_token: string;
+  access_expires_at: number;
+  refresh_token: string;
+  refresh_expires_at: number;
+  address: string;
+};

@@ -6,6 +6,8 @@ export type Asset = {
   price: number;
   change24h: number;
   volume24h: number;
+  submitted24h?: number;
+  fills24h?: number;
   matched24h: number;
 };
 
@@ -45,13 +47,6 @@ export type Quote = {
   usd: number;
   /** Price of one `from` in `to`. */
   rate: number;
-  feeUsd: number;
-  /** Likely share matched inside SAMA, as whole percents. */
-  matchLowPct: number;
-  matchHighPct: number;
-  matchMid: number;
-  savedUsd: number;
   /** User-facing reason the swap cannot be signed, or empty. */
   error: string;
-  pair: PairStats;
 };

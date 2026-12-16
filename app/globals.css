@@ -93,3 +93,47 @@
     -webkit-appearance: none;
   }
 }
+
+/* Loading placeholders: a soft light sweep across grey blocks, and a pulsing chart line. */
+@keyframes sk-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+@keyframes sk-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+.sk {
+  position: relative;
+  overflow: hidden;
+  background: var(--s2);
+  border-radius: 8px;
+}
+.sk::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--t1) 7%, transparent), transparent);
+  animation: sk-sweep 1.4s ease-in-out infinite;
+}
+.sk-line {
+  animation: sk-pulse 1.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sk::after {
+    animation: none;
+  }
+  .sk-line {
+    animation: none;
+  }
+}

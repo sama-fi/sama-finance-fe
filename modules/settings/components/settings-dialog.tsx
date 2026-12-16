@@ -8,14 +8,16 @@ import { Drawer, useDrawerDismiss } from "@/components/ui/drawer";
 import { Segmented } from "@/components/ui/segmented";
 import { useSession } from "@/components/wallet/session-context";
 import { shortAddress } from "@/lib/format";
-import { NOTIFICATION_ROWS, SLIPPAGE_OPTIONS, THEME_OPTIONS, TRACK_OPTIONS, WAIT_OPTIONS } from "../constants/settings";
+import { NOTIFICATION_ROWS, SLIPPAGE_OPTIONS, THEME_OPTIONS, TRACK_OPTIONS } from "../constants/settings";
 import type { ToggleKey } from "../types/settings";
 import { setSetting, useSettings } from "../utils/settings";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="border-t border-bd py-4 first:border-0 first:pt-2 phone:border-0 phone:py-2.5">
-      <h3 className="mb-3 text-base font-semibold phone:mb-2 phone:px-1 phone:text-xs phone:font-medium phone:tracking-wide phone:text-t2 phone:uppercase">{title}</h3>
+      <h3 className="mb-3 text-base font-semibold phone:mb-2 phone:px-1 phone:text-xs phone:font-medium phone:tracking-wide phone:text-t2 phone:uppercase">
+        {title}
+      </h3>
       <div className="phone:rounded-2xl phone:bg-bg phone:px-3.5 phone:py-1">{children}</div>
     </section>
   );
@@ -31,7 +33,7 @@ function Block({ label, help, children }: { label: string; help?: ReactNode; chi
   );
 }
 
-function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+function Row({ label, hint, children }: { label: string; hint?: string; children?: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-3.5 py-2.5">
       <div className="min-w-0 flex-1">
@@ -72,13 +74,27 @@ function WalletSection() {
     <Section title="Wallet">
       {address ? (
         <Row label={walletName ?? "Wallet"} hint={shortAddress(address)}>
-          <Button size="sm" danger onClick={() => { signOut(); dismiss(); }}>
+          <Button
+            size="sm"
+            danger
+            onClick={() => {
+              signOut();
+              dismiss();
+            }}
+          >
             Disconnect
           </Button>
         </Row>
       ) : (
         <Row label="No wallet connected.">
-          <Button size="sm" variant="primary" onClick={() => { dismiss(); signIn(); }}>
+          <Button
+            size="sm"
+            variant="primary"
+            onClick={() => {
+              dismiss();
+              signIn();
+            }}
+          >
             Connect
           </Button>
         </Row>
@@ -94,17 +110,47 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
   return (
     <Drawer title="Settings" onClose={onClose}>
       <Section title="Trading">
-        <Block label="Max slippage" help={s.slip === "auto" ? "Auto uses 0.5% now. Your minimum is shown on Swap before you sign." : "Your minimum is shown on Swap before you sign."}>
-          <Segmented full label="Max slippage" value={s.slip} onChange={(v) => setSetting("slip", v)} options={SLIPPAGE_OPTIONS} />
+        <Block
+          label="Swap slippage"
+          help={
+            s.slip === "auto"
+              ? "Auto uses 0.5% now. Your minimum is shown on Swap before you sign."
+              : "Your minimum is shown on Swap before you sign."
+          }
+        >
+          <Segmented
+            full
+            label="Max slippage"
+            value={s.slip}
+            onChange={(v) => setSetting("slip", v)}
+            options={SLIPPAGE_OPTIONS}
+          />
         </Block>
-        <Block label="Max wait for matching" help="How long your order waits in rounds for a match before the rest goes to Jupiter.">
-          <Segmented full label="Max wait" value={String(s.wait) as "1" | "3" | "5"} onChange={(v) => setSetting("wait", Number(v) as 1 | 3 | 5)} options={WAIT_OPTIONS} />
+        <Row
+          label="Matching window"
+          hint="The resolver sets the round length. Review any remainder once settlement is confirmed."
+        />
+        <Block
+          label="While matching"
+          help="Show in the button keeps you on the page while the button fills as orders match. Open details shows each match as it lands. You can always open details from the button."
+        >
+          <Segmented
+            full
+            label="While matching"
+            value={s.track}
+            onChange={(v) => setSetting("track", v)}
+            options={TRACK_OPTIONS}
+          />
         </Block>
-        <Block label="While matching" help="Show in the button keeps you on the page while the button fills as orders match. Open details shows each match as it lands. You can always open details from the button.">
-          <Segmented full label="While matching" value={s.track} onChange={(v) => setSetting("track", v)} options={TRACK_OPTIONS} />
-        </Block>
-        <ToggleRow k="jup" label="Fill the rest on Jupiter" hint="If part of your order is not matched in time, it fills on Jupiter at the market price." />
-        <Row label="Price guard" hint="Every fill stays within 1.0% of the CoinGecko price.">
+        <ToggleRow
+          k="jup"
+          label="Offer to swap the rest"
+          hint="Review a separate swap for any confirmed remainder. You sign it yourself."
+        />
+        <Row
+          label="Price guard"
+          hint="The Solana program applies the configured reference price guard to every fill."
+        >
           <span className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--pos)_14%,transparent)] pr-3 pl-2 text-[13px] font-semibold whitespace-nowrap text-pos">
             <Icon name="shield" size={16} />
             Always on
@@ -113,6 +159,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
       </Section>
 
       <Section title="Notifications">
+        <p className="text-xs text-t2">Alerts appear in the app while SAMA is open.</p>
         {NOTIFICATION_ROWS.map((r) => (
           <ToggleRow key={r.key} k={r.key} label={r.label} hint={r.hint} />
         ))}
@@ -122,11 +169,14 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
         <Block label="Theme">
           <Segmented full label="Theme" value={theme} onChange={setTheme} options={THEME_OPTIONS} />
         </Block>
-        <ToggleRow k="hide" label="Hide balances" hint="Masks your portfolio value and amounts." />
+        <ToggleRow
+          k="hide"
+          label="Hide balances"
+          hint="Masks amounts on Home and the balance labels on Swap."
+        />
       </Section>
 
       <WalletSection />
-
     </Drawer>
   );
 }

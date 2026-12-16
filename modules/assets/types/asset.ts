@@ -2,7 +2,16 @@ import type { Asset } from "@/modules/swap/types/swap";
 import type { ApiAsset } from "@/types/api";
 
 /** An API asset as the screens use it, plus what the API says about it and what it does not know. */
-export type LiveAsset = Asset & { label: string; mint: string; issuer: string; kind: ApiAsset["kind"]; tradable: boolean; exclusion: string | null };
+export type LiveAsset = Asset & {
+  decimals: number;
+  tokenProgram: ApiAsset["token_program"];
+  label: string;
+  mint: string;
+  issuer: string;
+  kind: ApiAsset["kind"];
+  tradable: boolean;
+  exclusion: string | null;
+};
 
 const num = (s: string): number => {
   const n = Number(s);
@@ -15,6 +24,8 @@ export const toLiveAsset = (a: ApiAsset): LiveAsset => ({
   label: a.label,
   name: a.name,
   mint: a.mint,
+  decimals: a.decimals,
+  tokenProgram: a.token_program,
   issuer: a.issuer,
   kind: a.kind,
   price: num(a.price),

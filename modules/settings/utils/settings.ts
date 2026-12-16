@@ -7,7 +7,17 @@ import type { Settings } from "../types/settings";
 const listeners = new Set<() => void>();
 const subscribe = (fn: () => void) => {
   listeners.add(fn);
-  return () => listeners.delete(fn);
+  const sync = (event: StorageEvent) => {
+    if (event.key === SETTINGS_KEY || event.key === null) {
+      cache = null;
+      fn();
+    }
+  };
+  window.addEventListener("storage", sync);
+  return () => {
+    listeners.delete(fn);
+    window.removeEventListener("storage", sync);
+  };
 };
 
 let cache: Settings | null = null;
@@ -28,7 +38,11 @@ export const getSettings = read;
 
 export function setSetting<K extends keyof Settings>(key: K, value: Settings[K]): void {
   cache = { ...read(), [key]: value };
-  window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(cache));
+  try {
+    window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(cache));
+  } catch {
+    /* Apply settings for this session. */
+  }
   listeners.forEach((fn) => fn());
 }
 

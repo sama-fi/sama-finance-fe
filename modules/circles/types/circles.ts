@@ -6,7 +6,15 @@ export type CircleView = "list" | "cards";
 /** An order waiting, sealed, in the current round. */
 export type SealedOrder = { wallet: string; seconds: number };
 /** One closed round of a Circle. */
-export type ClosedMatch = { id: string; title: string; detail: string; at: number };
+export type ClosedMatch = {
+  sig: string;
+  comparison?: string;
+  savedUsd?: number;
+  id: string;
+  title: string;
+  detail: string;
+  at: number;
+};
 
 /** A pair of tokens that people swap between, matched in rounds. Live mode reads these from `GET /v1/circles`. */
 export type Circle = {
@@ -20,14 +28,18 @@ export type Circle = {
   /** Matched in the last 24 hours, USD. */
   matchedUsd: number;
   swaps: number;
-  /** Average saved against Jupiter, percent. */
-  savedPct: number;
+  /** Signed output advantage for fills with verified quotes only. */
+  savedUsd: number | null;
+  compared: number;
+  estimatedFees: number | null;
   /** Minutes since the last match. */
   lastMinutes: number;
   /** People waiting for the next round. */
   waiting: number;
-  /** The signed-in wallet has swapped in this Circle. */
+  /** The signed-in wallet created this Circle (paid the creation fee). */
   mine: boolean;
+  /** Wallet that created it; null for Circles that opened by themselves from a first match. */
+  creator: string | null;
   /** The wallet has an open order in it right now. */
   open: boolean;
   /** Three-token ring this Circle also joins, when there is one. */

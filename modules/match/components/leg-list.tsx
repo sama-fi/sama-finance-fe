@@ -22,13 +22,16 @@ export function LegList({ run, state }: { run: MatchRun; state: RunState }) {
                   ? run.outcome === "none"
                     ? `Waiting in ${leg.circleName} · no orders yet`
                     : `Matching in ${leg.circleName}`
-                  : s.jupiter > 0
-                    ? "Rest on Jupiter"
-                    : run.outcome === "none" && !run.jupiter
-                      ? "Returned"
-                      : "Matched";
+                  : s.matched >= leg.units
+                    ? "Matched"
+                    : s.matched > 0
+                      ? "Partially matched"
+                      : "Checking settlement…";
         return (
-          <div key={leg.symbol + i} className="grid grid-cols-[minmax(220px,1.1fr)_minmax(0,1fr)_140px] items-center gap-5 border-t border-bd py-4 first:border-0 max-[700px]:grid-cols-[minmax(0,1fr)_auto] max-[700px]:gap-y-2.5">
+          <div
+            key={leg.symbol + i}
+            className="grid grid-cols-[minmax(220px,1.1fr)_minmax(0,1fr)_140px] items-center gap-5 border-t border-bd py-4 first:border-0 max-[700px]:grid-cols-[minmax(0,1fr)_auto] max-[700px]:gap-y-2.5"
+          >
             <span className="flex items-center gap-3">
               <TokenLogo symbol={leg.symbol} size={32} />
               <span className="min-w-0">
@@ -38,7 +41,10 @@ export function LegList({ run, state }: { run: MatchRun; state: RunState }) {
                 <small className="block truncate text-[13px] text-t3">{note}</small>
               </span>
             </span>
-            <MatchBar className="h-2 max-[700px]:order-3 max-[700px]:col-span-full" matched={(s.matched / leg.units) * 100} jupiter={(s.jupiter / leg.units) * 100} />
+            <MatchBar
+              className="h-2 max-[700px]:order-3 max-[700px]:col-span-full"
+              matched={(s.matched / leg.units) * 100}
+            />
             <span className="text-right text-[13px] tabular-nums">
               <b>{tokenAmount(s.matched)}</b> <span className="text-t3">of {tokenAmount(leg.units)}</span>
               <small className="block text-t3">{money(leg.usd)}</small>

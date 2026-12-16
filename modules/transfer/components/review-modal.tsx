@@ -1,19 +1,29 @@
 "use client";
 
+import { describeTxError } from "@/lib/tx-error";
 import { useState } from "react";
-import { useToast } from "@/components/shell/toast-provider";
+import { useSession } from "@/components/wallet/session-context";
+import { useAssets } from "@/modules/assets/components/assets-provider";
+import { confirm as confirmTx } from "@/modules/order/utils/build";
+import { buildTransferTx } from "../utils/build";
 import { TokenLogo } from "@/components/token/token-logo";
 import { Button } from "@/components/ui/button";
 import { KeyValue } from "@/components/ui/key-value";
 import { DoneState, TitledModal, WaitState, useDismiss } from "@/components/ui/modal";
-import { env } from "@/lib/env";
 import { money, shortAddress, tokenAmountPrecise } from "@/lib/format";
 import { usePortfolio } from "@/modules/portfolio/components/portfolio-provider";
 import { tokenLabel } from "@/modules/swap/utils/quote";
 import { NETWORK_FEE_USD } from "@/modules/transfer/constants/transfer";
 import type { TransferMode } from "@/modules/transfer/types/transfer";
 
-type Props = { mode: TransferMode; to: string; symbol: string; amount: number; usd: number; onClose: (sent: boolean) => void };
+type Props = {
+  mode: TransferMode;
+  to: string;
+  symbol: string;
+  amount: number;
+  usd: number;
+  onClose: (sent: boolean) => void;
+};
 type Phase = "review" | "signing" | "done";
 
 /** Review sheet, wallet prompt and receipt for one transfer. */
@@ -26,16 +36,54 @@ export function ReviewModal({ onClose, ...props }: Props) {
   );
 }
 
-function Body({ to, symbol, amount, usd, phase, setPhase }: Omit<Props, "onClose"> & { phase: Phase; setPhase: (p: Phase) => void }) {
-  const toast = useToast();
+function Body({
+  to,
+  symbol,
+  amount,
+  usd,
+  phase,
+  setPhase,
+}: Omit<Props, "onClose"> & { phase: Phase; setPhase: (p: Phase) => void }) {
   const dismiss = useDismiss();
+  const { address, signAndSend } = useSession();
+  const { bySymbol } = useAssets();
+  const { refresh } = usePortfolio();
+  const [error, setError] = useState("");
+  const [sig, setSig] = useState("");
 
-  function confirm() {
-    toast.show("Sending is not connected to the chain yet.");
+  async function confirm() {
+    const asset = bySymbol[symbol];
+    if (!asset || !address) return;
+    setError("");
+    setPhase("signing");
+    try {
+      const tx = await buildTransferTx({ owner: address, to, asset, amount });
+      const signature = await signAndSend(tx);
+      await confirmTx(signature);
+      setSig(signature);
+      refresh();
+      setPhase("done");
+    } catch (e) {
+      setError(describeTxError(e));
+      setPhase("review");
+    }
   }
 
-  if (phase === "signing") return <WaitState title="Confirm in your wallet…" hint={`Signing ${tokenAmountPrecise(amount, symbol)} ${tokenLabel(symbol)}`} />;
-  if (phase === "done") return <DoneState title={"Sent"} hint={`${tokenAmountPrecise(amount, symbol)} ${tokenLabel(symbol)} to ${shortAddress(to, 6, 6)}`} action="Done" />;
+  if (phase === "signing")
+    return (
+      <WaitState
+        title="Confirm in your wallet…"
+        hint={`Signing ${tokenAmountPrecise(amount, symbol)} ${tokenLabel(symbol)}`}
+      />
+    );
+  if (phase === "done")
+    return (
+      <DoneState
+        title={"Sent"}
+        hint={`${tokenAmountPrecise(amount, symbol)} ${tokenLabel(symbol)} to ${shortAddress(to, 6, 6)}${sig ? ` · ${sig.slice(0, 8)}…` : ""}`}
+        action="Done"
+      />
+    );
 
   return (
     <>
@@ -53,6 +101,7 @@ function Body({ to, symbol, amount, usd, phase, setPhase }: Omit<Props, "onClose
         <KeyValue label="Network">Solana</KeyValue>
         <KeyValue label="Network fee">≈ {money(NETWORK_FEE_USD, 3)}</KeyValue>
       </div>
+      {error && <p className="mb-3 text-center text-[13px] text-neg">{error}</p>}
       <div className="grid grid-cols-2 gap-2.5">
         <Button onClick={dismiss}>Cancel</Button>
         <Button variant="primary" onClick={confirm}>

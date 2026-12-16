@@ -1,16 +1,31 @@
 export const HOW_STEPS: Array<{ title: string; body: string; tags: string[] }> = [
-  { title: "You sign one order", body: "Rotate from one stock to another, or rebalance to a target. You set the minimum you accept.", tags: ["1 signature"] },
-  { title: "Sealed until the round closes", body: "Orders are collected into a short round and stay hidden until it closes, so nobody can trade ahead of them.", tags: ["round every 2 min"] },
-  { title: "SAMA matches at a fair price", body: "When the round closes, SAMA's matcher pairs people going opposite ways, including rings across 3 or more stocks, at the reference price.", tags: ["CoinGecko reference"] },
-  { title: "Checked, then settled", body: "A program on Solana checks every fill is within 1% of the reference price and meets each minimum, then settles the whole round at once.", tags: ["atomic on Solana"] },
+  {
+    title: "Sign each order",
+    body: "Choose the amount to sell and the minimum to receive. A rebalance may need several orders.",
+    tags: ["One signature per order"],
+  },
+  {
+    title: "Wait for the round to close",
+    body: "SAMA groups orders in a round. The public order record hides your buy token and minimum until settlement.",
+    tags: ["Sealed orders"],
+  },
+  {
+    title: "Find a match",
+    body: "SAMA looks for opposite orders first, then checks whether three wallets can complete a trade together. One order can fill in several parts.",
+    tags: ["Direct and three-way matches"],
+  },
+  {
+    title: "Review the result",
+    body: "Check how much traded and what remains. You can keep the rest or review a new quote and sign a separate swap if a route is available.",
+    tags: ["Optional external swap"],
+  },
 ];
 
 export const PROGRAM_CHECKS: Array<[string, string]> = [
   ["Price", "Every fill within 1.0% of the reference price"],
-  ["Your minimum", "You never get less than you set"],
-  ["All or nothing", "The round settles at once, or not at all"],
-  ["Leftovers", "Fill on Jupiter after your max wait"],
-  ["Saving", "Measured against the Jupiter quote at close"],
+  ["Your minimum", "Each fill must meet the minimum for its share of the order"],
+  ["Settlement", "All transfers in a ring succeed together. Other rings settle separately."],
+  ["Leftovers", "The unmatched amount stays in your wallet"],
 ];
 
 export const OPEN_QUESTIONS: Array<[string, string]> = [

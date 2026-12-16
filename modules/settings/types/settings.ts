@@ -4,8 +4,6 @@ export type TrackMode = "button" | "full";
 /** Everything the Settings drawer edits. Theme is kept by the theme provider. */
 export type Settings = {
   slip: Slippage;
-  /** Minutes an order waits in rounds before the rest goes to Jupiter. */
-  wait: 1 | 3 | 5;
   track: TrackMode;
   jup: boolean;
   nSwap: boolean;
